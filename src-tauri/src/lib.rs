@@ -1,0 +1,38 @@
+pub mod physics;
+
+// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+#[tauri::command]
+fn greet(name: &str) -> String {
+    format!("Hello, {}! You've been greeted from Rust!", name)
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            physics::simulate_drilling_telemetry,
+            physics::geology::get_formations,
+            physics::geology::get_casing_program,
+            physics::geology::get_formation_at_depth,
+            physics::geology::check_well_control,
+            physics::geology::get_pressure_window_profile,
+            physics::geology::calculate_kill_mud_weight,
+            physics::hydraulics::calculate_hydraulics,
+            physics::rheology::calculate_rheology,
+            physics::drilling::calculate_drilling_mechanics,
+            physics::equipment::get_all_equipment,
+            physics::equipment::get_equipment_by_id,
+            physics::equipment::get_equipment_by_category,
+            physics::campaign::init_campaign_state,
+            physics::campaign::step_campaign_tick,
+            physics::campaign::run_lot_step,
+            physics::campaign::trigger_campaign_event,
+            physics::campaign::replace_bit_or_pipe,
+            physics::campaign::reset_campaign_to_safe,
+            physics::campaign::calculate_kill_sheet,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
