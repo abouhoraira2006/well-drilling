@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useSimulatorStore } from "../stores/simulatorStore";
 
+const { t } = useI18n();
 const { s3d, st, sendEvent, refreshKillSheet } = useSim3dStore();
 const { openEquipmentDrawer } = useSimulatorStore();
 </script>
@@ -11,7 +13,7 @@ const { openEquipmentDrawer } = useSimulatorStore();
     <!-- Left Card: Koomey BOP Control Panel -->
     <section class="bc-card">
       <header class="bc-hdr">
-        <h3>🛡️ لوحة تحكم مانع الانفجار | Koomey 10,000 psi BOP</h3>
+        <h3>{{ t("bopChoke.title") }}</h3>
         <span class="mono acc-badge">Accumulator: 3,000 psi</span>
       </header>
 
@@ -21,7 +23,7 @@ const { openEquipmentDrawer } = useSimulatorStore();
           :class="st.bop_closed ? 'closed' : 'open'"
           @click="sendEvent(st.bop_closed ? 'open_bop' : 'shut_in_bop')"
         >
-          <span>Annular Preventer (الحلقي)</span>
+          <span>{{ t("bopChoke.annular") }}</span>
           <strong class="mono">{{ st.bop_closed ? "CLOSED" : "OPEN" }}</strong>
         </button>
 
@@ -30,7 +32,7 @@ const { openEquipmentDrawer } = useSimulatorStore();
           :class="st.bop_closed ? 'closed' : 'open'"
           @click="sendEvent(st.bop_closed ? 'open_bop' : 'shut_in_bop')"
         >
-          <span>Upper Pipe Rams (فكوك الأنابيب)</span>
+          <span>{{ t("bopChoke.pipeRams") }}</span>
           <strong class="mono">{{ st.bop_closed ? "CLOSED" : "OPEN" }}</strong>
         </button>
 
@@ -39,7 +41,7 @@ const { openEquipmentDrawer } = useSimulatorStore();
           :class="st.choke_open ? 'warn' : 'open'"
           @click="sendEvent('toggle_choke')"
         >
-          <span>Choke HCR Valve (صمام الخانق)</span>
+          <span>{{ t("bopChoke.chokeValve") }}</span>
           <strong class="mono">{{ st.choke_open ? "OPEN" : "CLOSED" }}</strong>
         </button>
 
@@ -47,7 +49,7 @@ const { openEquipmentDrawer } = useSimulatorStore();
           class="bop-valve-btn open"
           @click="openEquipmentDrawer('kill_line')"
         >
-          <span>Kill Line Check Valve (خط القتل)</span>
+          <span>{{ t("bopChoke.killValve") }}</span>
           <strong class="mono">STANDBY</strong>
         </button>
       </div>
@@ -55,7 +57,7 @@ const { openEquipmentDrawer } = useSimulatorStore();
       <!-- Remote Choke Opening Slider -->
       <div class="choke-box">
         <div class="choke-top">
-          <span>فتحة الخانق عن بعد (Remote Choke Opening)</span>
+          <span>{{ t("bopChoke.remoteChoke") }}</span>
           <strong class="mono">{{ s3d.chokeOpeningPct }}%</strong>
         </div>
         <input v-model.number="s3d.chokeOpeningPct" type="range" min="0" max="100" step="2" />
@@ -67,10 +69,10 @@ const { openEquipmentDrawer } = useSimulatorStore();
           :disabled="!st.kick_active"
           @click="sendEvent('pump_kill_mud')"
         >
-          🧪 ضخ طين القتل (Pump Kill Mud)
+          {{ t("bopChoke.pumpKillMud") }}
         </button>
         <button class="act-btn" @click="openEquipmentDrawer('annular_preventer')">
-          🔍 مواصفات BOP
+          {{ t("bopChoke.bopSpecs") }}
         </button>
       </div>
     </section>
@@ -78,46 +80,46 @@ const { openEquipmentDrawer } = useSimulatorStore();
     <!-- Right Card: Auto Kill Sheet -->
     <section class="bc-card">
       <header class="bc-hdr">
-        <h3>📋 ورقة القتل التلقائية | Auto Kill Sheet (IWCF)</h3>
-        <button class="calc-btn" @click="refreshKillSheet">↻ تحديث الحساب</button>
+        <h3>{{ t("bopChoke.killSheetTitle") }}</h3>
+        <button class="calc-btn" @click="refreshKillSheet">↻ {{ t("bopChoke.refreshCalc") }}</button>
       </header>
 
       <div v-if="s3d.killSheet" class="ks-grid">
         <div class="ks-item">
-          <span>كثافة الطين الحالية (MW)</span>
+          <span>{{ t("bopChoke.currentMw") }}</span>
           <strong class="mono">{{ s3d.killSheet.current_mw_sg.toFixed(2) }} g/cm³</strong>
         </div>
         <div class="ks-item highlight">
-          <span>كثافة طين القتل (KMW)</span>
+          <span>{{ t("bopChoke.kmw") }}</span>
           <strong class="mono">{{ s3d.killSheet.kill_mud_weight_sg.toFixed(2) }} g/cm³</strong>
         </div>
         <div class="ks-item">
-          <span>ضغط الضخ البطيء (SCR)</span>
+          <span>{{ t("bopChoke.scr") }}</span>
           <strong class="mono">{{ s3d.killSheet.slow_pump_pressure_bar.toFixed(1) }} bar</strong>
         </div>
         <div class="ks-item highlight">
-          <span>ICP (الضغط الابتدائي)</span>
+          <span>{{ t("bopChoke.icp") }}</span>
           <strong class="mono">{{ s3d.killSheet.icp_bar.toFixed(1) }} bar</strong>
         </div>
         <div class="ks-item highlight">
-          <span>FCP (الضغط النهائي)</span>
+          <span>{{ t("bopChoke.fcp") }}</span>
           <strong class="mono">{{ s3d.killSheet.fcp_bar.toFixed(1) }} bar</strong>
         </div>
         <div class="ks-item">
-          <span>ضربات السطح ← الدقاق</span>
+          <span>{{ t("bopChoke.stbStrokes") }}</span>
           <strong class="mono">{{ s3d.killSheet.surface_to_bit_strokes }} STK</strong>
         </div>
         <div class="ks-item">
-          <span>ضربات الدقاق ← السطح</span>
+          <span>{{ t("bopChoke.btsStrokes") }}</span>
           <strong class="mono">{{ s3d.killSheet.bit_to_surface_strokes }} STK</strong>
         </div>
         <div class="ks-item">
-          <span>إجمالي ضربات الدورة</span>
+          <span>{{ t("bopChoke.totalStrokes") }}</span>
           <strong class="mono">{{ s3d.killSheet.total_circulation_strokes }} STK</strong>
         </div>
       </div>
       <div v-else class="ks-empty">
-        اضغط "تحديث الحساب" لعرض بيانات ورقة القتل للعمق الحالي.
+        {{ t("bopChoke.emptyHint") }}
       </div>
     </section>
   </div>

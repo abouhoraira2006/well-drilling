@@ -49,6 +49,7 @@ export class RigScene {
   private rigModels: RigModelRefs;
   private wellbore: SubsurfaceWellboreRefs;
   private container: HTMLElement;
+  private resizeObs: ResizeObserver;
   private raycaster = new THREE.Raycaster();
   private pointerDownPos = new THREE.Vector2();
 
@@ -132,6 +133,8 @@ export class RigScene {
     this.wellbore = createSubsurfaceWellbore(formations);
     this.scene.add(this.wellbore.root);
 
+    this.resizeObs = new ResizeObserver(() => this.handleResize());
+    this.resizeObs.observe(container);
     window.addEventListener("resize", this.handleResize);
     this.renderer.domElement.addEventListener("pointerdown", this.handlePointerDown);
     this.renderer.domElement.addEventListener("pointerup", this.handlePointerUp);
@@ -187,6 +190,7 @@ export class RigScene {
     if (w > 0 && h > 0) {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this.renderer.setSize(w, h);
     }
   };
@@ -282,6 +286,7 @@ export class RigScene {
 
   public dispose() {
     if (this.animId !== null) cancelAnimationFrame(this.animId);
+    this.resizeObs.disconnect();
     window.removeEventListener("resize", this.handleResize);
     this.renderer.domElement.removeEventListener("pointerdown", this.handlePointerDown);
     this.renderer.domElement.removeEventListener("pointerup", this.handlePointerUp);

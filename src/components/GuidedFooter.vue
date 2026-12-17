@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useSim3dStore } from "../stores/sim3dStore";
 
+const { t } = useI18n();
 const { s3d, st, currentStepIndex, isCompleted, isNotStarted } = useSim3dStore();
 
 const hasAlert = computed(() =>
@@ -10,30 +12,30 @@ const hasAlert = computed(() =>
 
 const statusBannerText = computed(() => {
   if (st.value?.blowout_reason_ar) {
-    return `${st.value.blowout_reason_ar} — اضغط «🛡️ الضبط الآمن (Reset to Default)» لاستعادة السيطرة.`;
+    return `${st.value.blowout_reason_ar} — ${t("footer.blowoutAction")}`;
   }
   if (st.value?.guided_hint_ar) return st.value.guided_hint_ar;
   if (!s3d.isRunning) {
     if (isCompleted.value) {
-      return "✅ انتهت العملية بنجاح — تم إتمام حفر وتغليف البئر بالكامل (3,500 م).";
+      return t("footer.completed");
     }
     if (isNotStarted.value) {
-      return "⏸️ لم تبدأ العملية بعد — اضغط «▶ تشغيل تلقائي» أو «▶ يدوي» لبدء الحفر.";
+      return t("footer.notStarted");
     }
-    return "⏸️ العملية متوقفة مؤقتاً — اضغط تشغيل للمتابعة.";
+    return t("footer.paused");
   }
   return (
     s3d.narrationAr ||
     (s3d.primaryModule === "drilling"
-      ? "جاري الحفر في البئر..."
-      : "وضع السيطرة على البئر (IWCF) نشط — راقب Flow Out و Pit Gain وأغلق الـ BOP عند حدوث تدفق.")
+      ? t("footer.drillingActive")
+      : t("footer.wcActive"))
   );
 });
 </script>
 
 <template>
   <footer class="guided-footer" :class="{ alert: hasAlert, paused: !s3d.isRunning && !hasAlert }">
-    <span class="step-tag mono">المرحلة {{ currentStepIndex + 1 }} من 8</span>
+    <span class="step-tag mono">{{ t("footer.stageOf", { current: currentStepIndex + 1, total: 8 }) }}</span>
     <span class="guide-msg">{{ statusBannerText }}</span>
   </footer>
 </template>

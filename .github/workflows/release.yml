@@ -10,7 +10,43 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: bun install
+
+      - name: Run Rust physics unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Run TypeScript typecheck
+        run: bun run typecheck
+
+      - name: Run Vitest suite
+        run: bun run test
+
+      - name: Verify production frontend build
+        run: bun run build
+
   publish-tauri:
+    needs: test
     runs-on: windows-latest
 
     steps:

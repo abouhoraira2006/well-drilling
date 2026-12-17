@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { Maximize2, Minimize2 } from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useSimulatorStore } from "../stores/simulatorStore";
 import { RigScene, type CameraPreset } from "../three/RigScene";
 import { BitCamScene } from "../three/BitCamScene";
 import type { WellboreLabel2D } from "../three/SubsurfaceWellbore";
 
+const { t, locale } = useI18n();
 const { s3d, st, out, isBlowout, isCompleted, isNotStarted } = useSim3dStore();
 const { state: simState, openEquipmentDrawer } = useSimulatorStore();
 
@@ -16,13 +19,13 @@ const labels2D = ref<WellboreLabel2D[]>([]);
 let rigScene: RigScene | null = null;
 let bitCam: BitCamScene | null = null;
 
-const presets: { id: CameraPreset; label: string }[] = [
-  { id: "overview", label: "نظرة عامة" },
+const presets = computed<{ id: CameraPreset; label: string }[]>(() => [
+  { id: "overview", label: t("rig3d.overview") },
   { id: "rig_floor", label: "RIG FLOOR" },
   { id: "bop", label: "BOP" },
   { id: "bit", label: "BIT" },
   { id: "returns", label: "RETURNS" },
-];
+]);
 
 const isCasingOrCementing = computed(
   () =>
@@ -87,7 +90,18 @@ function toggleRotate() {
   }
 }
 
+function toggleSimFullscreen() {
+  s3d.simFullscreen = !s3d.simFullscreen;
+}
+
+function handleKeyDown(e: KeyboardEvent) {
+  if (e.key === "Escape" && s3d.simFullscreen) {
+    s3d.simFullscreen = false;
+  }
+}
+
 onMounted(() => {
+  window.addEventListener("keydown", handleKeyDown);
   if (sceneContainer.value) {
     rigScene = new RigScene(
       sceneContainer.value,
@@ -118,7 +132,10 @@ onMounted(() => {
         kickActive: st.value?.kick_active ?? false,
         influxVolumeM3: st.value?.influx_volume_m3 ?? 0,
         saltCreepActive: st.value?.salt_creep_active ?? false,
-        formationName: out.value?.formation.name_ar ?? "الميو-بليوسين",
+        formationName:
+          locale.value === "ar"
+            ? out.value?.formation.name_ar ?? "الميو-بليوسين"
+            : out.value?.formation.name_en ?? "Mio-Pliocene",
       }),
       (eqId) => openEquipmentDrawer(eqId),
       (lbls) => {
@@ -140,6 +157,8 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("keydown", handleKeyDown);
+  s3d.simFullscreen = false;
   rigScene?.dispose();
   bitCam?.dispose();
 });
@@ -164,19 +183,19 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Connection / Tripping Status Badge -->
-    <div v-if="s3d.connectionStatusText" class="conn-status-badge">
-      🔧 {{ s3d.connectionStatusText }}
+    <div v-if="!s3d.simFullscreen && s3d.connectionStatusText" class="conn-status-badge">
+      {{ s3d.connectionStatusText }}
     </div>
 
     <!-- Auto-Build Timer & Active Speed Badge -->
-    <div v-if="s3d.autoBuildActive" class="autobuild-hud-pill">
+    <div v-if="!s3d.simFullscreen && s3d.autoBuildActive" class="autobuild-hud-pill">
       <span>
-        ⚡ بناء تلقائي ({{
+        {{ t("rig3d.autoBuild") }} ({{
           s3d.autoBuildSpeed === "fast"
-            ? "فائق 75ث"
+            ? t("rig3d.fast")
             : s3d.autoBuildSpeed === "medium"
-              ? "سريع 3د"
-              : "عادي 5د"
+              ? t("rig3d.medium")
+              : t("rig3d.slow")
         }})
       </span>
       <span class="mono">
@@ -187,12 +206,12 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Auto 1x Slowdown Badge -->
-    <div v-if="s3d.autoSlowdownActive" class="slowdown-badge">
-      ⏱️ تباطؤ تلقائي لمراقبة العملية — 1x
+    <div v-if="!s3d.simFullscreen && s3d.autoSlowdownActive" class="slowdown-badge">
+      {{ t("rig3d.slowdown") }}
     </div>
 
     <!-- Top-Left Floating Mini Telemetry HUD -->
-    <div v-if="st && out" class="mini-hud">
+    <div v-if="!s3d.simFullscreen && st && out" class="mini-hud">
       <div class="hud-cell"><span>Block</span><strong class="mono">{{ (s3d.blockNormalizedY * 28).toFixed(1) }} m</strong></div>
       <div class="hud-cell"><span>Hookload</span><strong class="mono">{{ out.drilling.hookload_tons.toFixed(1) }} t</strong></div>
       <div class="hud-cell"><span>WOB</span><strong class="mono">{{ s3d.isRunning ? st.wob_tons.toFixed(1) : "0.0" }} t</strong></div>
@@ -217,30 +236,41 @@ onBeforeUnmount(() => {
       <div class="cam-divider"></div>
       <button class="cam-btn mono" @click="zoomIn">+</button>
       <button class="cam-btn mono" @click="zoomOut">−</button>
-      <button class="cam-btn" :class="{ active: s3d.autoRotate }" @click="toggleRotate">⟳ دوران</button>
+      <button class="cam-btn" :class="{ active: s3d.autoRotate }" @click="toggleRotate">⟳ {{ t("rig3d.rotate") }}</button>
       <button
         class="cam-btn"
         :class="{ active: s3d.autoCameraFollow }"
-        title="تتبع تلقائي للكاميرا حسب العملية الجارية"
+        :title="t('rig3d.autoFollowTitle')"
         @click="toggleAutoCameraFollow"
       >
-        🎥 تتبع آلي
+        {{ t("rig3d.autoFollow") }}
+      </button>
+      <div class="cam-divider"></div>
+      <button
+        class="cam-btn cam-fullscreen-btn"
+        :class="{ active: s3d.simFullscreen }"
+        :title="s3d.simFullscreen ? t('rig3d.exitFullscreen') : t('rig3d.fullscreen')"
+        @click="toggleSimFullscreen"
+      >
+        <Minimize2 v-if="s3d.simFullscreen" :size="14" />
+        <Maximize2 v-else :size="14" />
+        <span>{{ s3d.simFullscreen ? t("rig3d.exitFullscreen") : t("rig3d.fullscreen") }}</span>
       </button>
     </div>
 
     <!-- Bottom-Left Picture-in-Picture BIT CAM -->
-    <div class="bit-cam-pip">
+    <div v-show="!s3d.simFullscreen" class="bit-cam-pip">
       <div class="pip-hdr">
         <span class="mono">BIT CAM</span>
         <span class="pip-dot" :class="{ off: !s3d.isRunning }">
           {{
             s3d.isRunning
-              ? "● LIVE"
+              ? `● ${t("rig3d.live")}`
               : isCompleted
-                ? "✓ DONE"
+                ? `✓ ${t("rig3d.done")}`
                 : isNotStarted
-                  ? "○ STANDBY"
-                  : "❚❚ PAUSED"
+                  ? `○ ${t("rig3d.standby")}`
+                  : `❚❚ ${t("rig3d.paused")}`
           }}
         </span>
       </div>
@@ -248,8 +278,8 @@ onBeforeUnmount(() => {
       <div v-if="isCasingOrCementing || isTripping" class="bitcam-overlay">
         {{
           isCasingOrCementing
-            ? "خارج البئر — جاري التغليف والتسميت"
-            : "جاري سحب/إنزال الدقاق"
+            ? t("rig3d.casingOverlay")
+            : t("rig3d.trippingOverlay")
         }}
       </div>
     </div>
@@ -261,7 +291,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 360px;
+  min-height: 240px;
   overflow: hidden;
   background: #0b1120;
   border-radius: 10px;
@@ -403,6 +433,14 @@ onBeforeUnmount(() => {
   color: var(--oil-gold);
 }
 
+.cam-fullscreen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
 .cam-divider {
   height: 1px;
   background: var(--border-subtle);
@@ -457,5 +495,39 @@ onBeforeUnmount(() => {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--oil-gold);
+}
+
+@media (max-width: 1366px), (max-height: 760px) {
+  .mini-hud {
+    gap: 4px;
+    padding: 4px 7px;
+  }
+
+  .hud-cell {
+    padding: 0 4px;
+  }
+
+  .hud-cell strong {
+    font-size: 0.7rem;
+  }
+
+  .bit-cam-pip {
+    width: 148px;
+  }
+
+  .pip-host {
+    width: 148px;
+    height: 106px;
+  }
+}
+
+@media (max-width: 780px) {
+  .mini-hud {
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .bit-cam-pip {
+    display: none;
+  }
 }
 </style>

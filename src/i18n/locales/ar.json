@@ -1,0 +1,288 @@
+{
+  "app": {
+    "title": "منصة محاكاة هندسة البترول",
+    "subtitle": "حاسي مسعود 3D — الحفر والسيطرة على الآبار",
+    "backToHub": "العودة للمنصة الرئيسية",
+    "settings": "الإعدادات",
+    "readyBadge": "جاهز",
+    "betaBadge": "تجريبي",
+    "soonBadge": "قريباً"
+  },
+  "hub": {
+    "heroTitle": "مجموعة محاكاة هندسة البترول التفاعلية",
+    "heroDesc": "بيئة ثلاثية الأبعاد متكاملة للتدريب على عمليات الحفر، السيطرة على الآبار (IWCF)، وفحص المعدات النفطية وفق البيانات الجيولوجية لحقل حاسي مسعود (0 – 3,500 م).",
+    "readySection": "الوحدات الجاهزة للاستخدام",
+    "upcomingSection": "الوحدات القادمة في المنصة",
+    "launchBtn": "فتح الوحدة",
+    "previewBtn": "عرض المعاينة",
+    "comingSoonNote": "قيد التطوير في الإصدارات القادمة"
+  },
+  "modules": {
+    "well-drilling": {
+      "title": "محاكاة الحفر وبناء البئر",
+      "desc": "حملة حفر كاملة من السطح حتى 3,500 م مع التغليف، التسميت، اختبار LOT، وتتبع البلى."
+    },
+    "well-control": {
+      "title": "محاكاة السيطرة على البئر (IWCF)",
+      "desc": "كشف التدفق (Kick)، إغلاق BOP، التحكم بالخانق، وبطاقة القتل (Kill Sheet) بطريقة الحفار."
+    },
+    "equipment-library": {
+      "title": "مكتبة المعدات ثلاثية الأبعاد",
+      "desc": "مستعرض تفاعلي ثلاثي الأبعاد لمعدات الحفر (PDC Bit، BOP Stack، مضخات الطين، الهزازات)."
+    },
+    "well-completion": {
+      "title": "إتمام الآبار (Well Completion)",
+      "desc": "تصميم أنابيب الإنتاج، الحشوات (Packers)، التثقيب، وصمامات الأمان تحت السطحية."
+    },
+    "well-testing": {
+      "title": "اختبارات الآبار (Well Testing)",
+      "desc": "تحليل تغيرات الضغط (Drawdown & Buildup)، حساب النفاذية، ومعامل الجلد (Skin Factor)."
+    },
+    "reservoir-sim": {
+      "title": "محاكاة المكامن (Reservoir Simulation)",
+      "desc": "نمذجة تدفق الموائع في الوسط المسامي وتوزيع الضغوط والتشبع عبر شبكة ثلاثية الأبعاد."
+    },
+    "sandbox": {
+      "title": "مساحة العمل الحرة (Sandbox)",
+      "desc": "لوحة تصميم حرة بسحب وإفلات المعدات والطبقات لإنشاء تمارين تعليمية مخصصة."
+    }
+  },
+  "subTabs": {
+    "rig3d": "موقع الحفر 3D",
+    "bopChoke": "BOP والخانق",
+    "equipment": "فحص المعدات",
+    "lab": "المختبر والمنحنيات"
+  },
+  "steps": {
+    "drilling": [
+      "1. السطحي (0–100m)",
+      "2. تغليف 18-5/8\"",
+      "3. المتوسط (100–1650m)",
+      "4. تغليف 13-3/8\" + LOT",
+      "5. الملح (1650–3200m)",
+      "6. تغليف 9-5/8\" + LOT",
+      "7. الكمبري (3200–3500m)",
+      "8. بطانة 7\" وإتمام"
+    ],
+    "wc": [
+      "1. الحفر",
+      "2. كشف الـ Kick",
+      "3. إغلاق البئر",
+      "4. SIDPP / SICP",
+      "5. Kill Sheet",
+      "6. الدورة 1",
+      "7. الدورة 2",
+      "8. البئر آمن"
+    ],
+    "scenarios": {
+      "guided_driller": "سيناريو 1: تدفق غازي في مكمن الكمبري (Driller's Method)",
+      "guided_swab": "سيناريو 2: تدفق شفط أثناء السحب (Swab Kick)",
+      "guided_lot": "سيناريو 3: اختبار التسرب وحماية الحذاء (LOT & MAASP)",
+      "free_wc": "اختبار حر (Free Well Control Test)"
+    },
+    "geohazards": "مفاجآت جيولوجية",
+    "lagTime": "تأخير الطين الواقعي"
+  },
+  "kpi": {
+    "tvd": "العمق الرأسي (TVD)",
+    "rop": "سرعة الحفر (ROP)",
+    "mwEcd": "كثافة الطين (MW / ECD)",
+    "spp": "ضغط الضخ (SPP)",
+    "wobTorque": "الوزن والعزم (WOB / Torque)",
+    "bitHealth": "صحة الدقاق (Bit Health)",
+    "bhp": "ضغط القاع (BHP)",
+    "pitGain": "زيادة الحوض (Pit Gain)",
+    "strokes": "ضربات المضخة (Strokes)",
+    "reset": "تصفير"
+  },
+  "rig3d": {
+    "overview": "نظرة عامة",
+    "rotate": "دوران",
+    "autoFollow": "تتبع آلي",
+    "autoFollowTitle": "تتبع تلقائي للكاميرا حسب العملية الجارية",
+    "autoBuild": "بناء تلقائي",
+    "fast": "فائق 75ث",
+    "medium": "سريع 3د",
+    "slow": "عادي 5د",
+    "slowdown": "تباطؤ تلقائي لمراقبة العملية — 1x",
+    "live": "مباشر",
+    "done": "مكتمل",
+    "standby": "جاهز",
+    "paused": "متوقف",
+    "casingOverlay": "خارج البئر — جاري التغليف والتسميت",
+    "trippingOverlay": "جاري سحب/إنزال الدقاق",
+    "fullscreen": "تكبير المشهد",
+    "exitFullscreen": "إنهاء التكبير"
+  },
+  "bopChoke": {
+    "title": "لوحة تحكم مانع الانفجار | Koomey 10,000 psi BOP",
+    "annular": "Annular Preventer (الحلقي)",
+    "pipeRams": "Upper Pipe Rams (فكوك الأنابيب)",
+    "chokeValve": "Choke HCR Valve (صمام الخانق)",
+    "killValve": "Kill Line Check Valve (خط القتل)",
+    "remoteChoke": "فتحة الخانق عن بعد (Remote Choke)",
+    "pumpKillMud": "ضخ طين القتل",
+    "bopSpecs": "مواصفات BOP",
+    "killSheetTitle": "ورقة القتل التلقائية | Kill Sheet (IWCF)",
+    "refreshCalc": "تحديث الحساب",
+    "currentMw": "كثافة الطين الحالية (MW)",
+    "kmw": "كثافة طين القتل (KMW)",
+    "scr": "ضغط الضخ البطيء (SCR)",
+    "icp": "الضغط الابتدائي (ICP)",
+    "fcp": "الضغط النهائي (FCP)",
+    "stbStrokes": "ضربات السطح ← الدقاق",
+    "btsStrokes": "ضربات الدقاق ← السطح",
+    "totalStrokes": "إجمالي ضربات الدورة",
+    "emptyHint": "اضغط «تحديث الحساب» لعرض بيانات ورقة القتل للعمق الحالي."
+  },
+  "leftPanel": {
+    "livePressureTitle": "الضغط الحي وجدول القتل",
+    "strataTitle": "طبقات حاسي مسعود والتغليف",
+    "limitsTitle": "حدود البئر وصحة المعدات",
+    "formation": "الطبقة",
+    "bitHealth": "صحة الدقاق (Bit)",
+    "pipeFatigue": "إجهاد الأنابيب",
+    "casingShoe": "حذاء التغليف",
+    "scorecardTitle": "تقييم الأداء (Scorecard)"
+  },
+  "controls": {
+    "stopAuto": "إيقاف التلقائي",
+    "startAuto": "تشغيل تلقائي",
+    "manual": "يدوي",
+    "speedSlow": "عادي (5د)",
+    "speedMedium": "سريع (3د)",
+    "speedFast": "فائق (75ث)",
+    "resetToDefault": "الضبط الآمن (Reset to Default)",
+    "mw": "كثافة الطين (MW)",
+    "spm": "سرعة المضخات (SPM)",
+    "wob": "الوزن (WOB)",
+    "rpm": "الدوران (RPM)",
+    "tripping": "السحب (Tripping)",
+    "drill": "حفر (Drill)",
+    "makeConnection": "تركيب أنبوب",
+    "replaceBit": "تبديل الدقاق",
+    "runCasing": "إنزال التغليف والتسميت",
+    "lotTest": "اختبار التسرب (LOT)",
+    "pooh": "سحب (POOH)",
+    "openBop": "فتح BOP",
+    "closeBop": "إغلاق BOP",
+    "openChoke": "فتح الخانق",
+    "closeChoke": "إغلاق الخانق",
+    "pumpKillMud": "ضخ طين القتل"
+  },
+  "footer": {
+    "stageOf": "المرحلة {current} من {total}",
+    "blowoutAction": "اضغط «الضبط الآمن (Reset to Default)» لاستعادة السيطرة.",
+    "completed": "انتهت العملية بنجاح — تم إتمام حفر وتغليف البئر بالكامل (3,500 م).",
+    "notStarted": "لم تبدأ العملية بعد — اضغط «تشغيل تلقائي» أو «يدوي» لبدء الحفر.",
+    "paused": "العملية متوقفة مؤقتاً — اضغط تشغيل للمتابعة.",
+    "drillingActive": "جاري الحفر في البئر...",
+    "wcActive": "وضع السيطرة على البئر (IWCF) نشط — راقب Flow Out و Pit Gain وأغلق BOP عند حدوث تدفق."
+  },
+  "lot": {
+    "title": "اختبار التسرب وتحديد ضغط التشقق | LOT",
+    "volume": "الحجم المضغوط",
+    "surfaceP": "ضغط السطح",
+    "maaspAllowed": "MAASP المسموح",
+    "leakedOffMsg": "تم الوصول إلى نقطة التسرب! تم تحديث MAASP. أوقف الضخ وعد للحفر.",
+    "pumpStep": "ضخ +40 لتر",
+    "finish": "إنهاء الاختبار والعودة للحفر"
+  },
+  "lab": {
+    "title": "المختبر الهندسي ولوحة الحفار | Engineering Lab",
+    "desc": "تحكم في معاملات الحفر لحظياً لمراقبة نافذة الضغط، منحنى الريولوجيا، وتحذيرات التدفق وفقدان السائل.",
+    "albian": "الألبيان (1,350 م)",
+    "trias": "الملح الثلاثي (2,800 م)",
+    "cambrian": "مكمن الكمبري (3,420 م)",
+    "stopKick": "إيقاف التدفق (+45 bar)",
+    "simKick": "محاكاة Kick",
+    "paramsTitle": "معاملات التشغيل",
+    "tvd": "العمق الرأسي (TVD)",
+    "mw": "كثافة الطين (MW)",
+    "flowRate": "معدل الضخ"
+  },
+  "settings": {
+    "title": "إعدادات التطبيق",
+    "subtitle": "تفضيلات المنصة، اللغة، التحديثات والتوثيق",
+    "backToSim": "العودة",
+    "navAbout": "حول التطبيق والتحديثات",
+    "navAboutSub": "Version & Updates",
+    "navSim": "تفضيلات المحاكاة",
+    "navSimSub": "Physics & Camera",
+    "navAppearance": "المظهر والثيم",
+    "navAppearanceSub": "Theme & Display",
+    "navLang": "اللغة والوحدات",
+    "navLangSub": "Language & Units",
+    "navItDocs": "التوثيق التقني (IT)",
+    "navItDocsSub": "Technical README",
+    "aboutTitle": "Well Drilling Simulator",
+    "aboutDesc": "محاكي حفر الآبار والسيطرة على البئر — حاسي مسعود (0 – 3,500 م)",
+    "updatesTitle": "التحديثات وسجل الإصدارات",
+    "updatesDesc": "تحقق من توفر تحديث رسمي جديد للتطبيق أو استعرض التحسينات في الإصدار الحالي.",
+    "simTitle": "تفضيلات المحاكاة والفيزياء",
+    "simDesc": "ضبط خيارات الكاميرا ثلاثية الأبعاد والنماذج الفيزيائية بدون التأثير على الأداء.",
+    "autoFollowTitle": "تتبع الكاميرا الآلي",
+    "autoFollowDesc": "توجيه الكاميرا تلقائياً نحو المنصة أو الدقاق حسب العملية النشطة",
+    "lagTimeTitle": "تأخير الطين الواقعي",
+    "lagTimeDesc": "تطبيق زمن انتقال الطين الفعلي من المضخات حتى البئر",
+    "geoTitle": "المفاجآت الجيولوجية",
+    "geoDesc": "تفعيل تغيرات ضغط مسام عشوائية في وحدة السيطرة على البئر (IWCF)",
+    "themeTitle": "المظهر والألوان",
+    "themeDesc": "اختر سمة الواجهة المناسبة لبيئة العمل.",
+    "langTitle": "اللغة والوحدات الهندسية",
+    "langDesc": "اختر لغة عرض المنصة وسيتم تطبيق الاتجاه فوراً.",
+    "uiLangLabel": "لغة واجهة المستخدم",
+    "unitsLabel": "نظام الوحدات الهندسية",
+    "itTitle": "التوثيق التقني والأكاديمي — Technical README",
+    "itDesc": "مرجع مخصص لمسؤولي تقنية المعلومات والمطورين (مُحمّل من README.md)."
+  },
+  "updater": {
+    "checkBtn": "التحقق من التحديثات",
+    "checking": "جاري الفحص...",
+    "upToDate": "التطبيق محدّث (v{version})",
+    "offlineErr": "تعذر الاتصال بخادم التحديثات (تحقق من الإنترنت)",
+    "browserOnly": "التحديث التلقائي متاح في تطبيق سطح المكتب فقط",
+    "modalTitle": "تحديث جديد متاح — New Update Available",
+    "releaseNotes": "ملاحظات الإصدار:",
+    "downloading": "جاري التحميل والتثبيت...",
+    "updateNow": "تحديث الآن",
+    "updating": "جاري التحديث...",
+    "later": "لاحقاً",
+    "installErr": "فشل تثبيت التحديث. حاول مجدداً لاحقاً."
+  },
+  "changelog": {
+    "buttonLabel": "سجل التحديثات (What's New)",
+    "modalTitle": "سجل التحديثات — What's New",
+    "installedVer": "الإصدار المثبت:",
+    "currentBadge": "Current",
+    "close": "إغلاق"
+  },
+  "equipmentLib": {
+    "title": "مكتبة المعدات النفطية 3D",
+    "subtitle": "معاينة تفاعلية لمكونات منصة الحفر ومواصفاتها الهندسية",
+    "searchPlaceholder": "ابحث عن معدة أو مواصفة...",
+    "allCategories": "الكل",
+    "autoRotate": "دوران تلقائي",
+    "resetView": "إعادة ضبط الكاميرا",
+    "specsTitle": "المواصفات الهندسية",
+    "subtypesTitle": "الأنواع والنماذج الفرعية",
+    "no3dNote": "المعاينة ثلاثية الأبعاد لهذه المعدة قيد الإعداد — المواصفات الفنية متاحة أدناه."
+  },
+  "eqInspector": {
+    "title": "نظام فحص المعدات الميداني | Field Equipment Inspector",
+    "desc": "مرر المؤشر لمعاينة الحالة الحية أو انقر على أي معدة لفتح اللوحة الهندسية الكاملة.",
+    "searchPlaceholder": "ابحث عن معدة (مثال: Shale Shaker, BOP, Top Drive)...",
+    "quickPreview": "معاينة سريعة",
+    "countPrefix": "عدد المعدات المعروضة:",
+    "inspect": "فحص",
+    "geoHeading": "الجيولوجيا وبرنامج التغليف — حاسي مسعود (0 – 3,500 م)",
+    "liveTel": "القراءات الحية المتزامنة",
+    "techSpecs": "المواصفات والمقاسات الحقيقية",
+    "model": "الطراز / النوع",
+    "pressure": "تصنيف الضغط",
+    "dimensions": "الأبعاد والسعة",
+    "power": "القدرة",
+    "particleCut": "نطاق الفصل",
+    "close": "إغلاق"
+  }
+}

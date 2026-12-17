@@ -555,3 +555,47 @@ pub fn calculate_kill_mud_weight(
     let kmw_sg = ppg_to_sg(kmw_ppg);
     (kmw_sg, kmw_ppg)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_hydrostatic_strictly_increases_with_tvd() {
+        let profile = generate_pressure_window(1.30, 1.34, 100.0);
+        assert!(profile.len() >= 35);
+        for w in profile.windows(2) {
+            assert!(w[1].depth_m > w[0].depth_m);
+            assert!(
+                w[1].hydrostatic_pressure_bar > w[0].hydrostatic_pressure_bar,
+                "Hydrostatic pressure must strictly increase with TVD"
+            );
+        }
+    }
+
+    #[test]
+    fn test_formations_contiguous_and_valid_pressure_window() {
+        let formations = hassi_messaoud_formations();
+        assert_eq!(formations.len(), 7);
+        assert_eq!(formations[0].top_m, 0.0);
+        assert_eq!(formations[6].bottom_m, 3500.0);
+
+        for i in 0..formations.len() {
+            let f = &formations[i];
+            assert!(f.bottom_m > f.top_m);
+            if i > 0 {
+                assert!(
+                    (f.top_m - formations[i - 1].bottom_m).abs() < 1e-6,
+                    "Formations must be contiguous without gaps"
+                );
+            }
+            let mid_tvd = (f.top_m + f.bottom_m) * 0.5;
+            let wc = evaluate_well_control(mid_tvd, f.recommended_mw_sg, f.recommended_mw_sg + 0.03, 0.0);
+            assert!(
+                wc.pore_pressure_bar < wc.fracture_pressure_bar,
+                "Pp must be strictly less than Pf in {}",
+                f.name_en
+            );
+        }
+    }
+}

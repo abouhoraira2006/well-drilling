@@ -1,5 +1,5 @@
 import { computed, reactive } from "vue";
-import { physicsApi } from "../services/physicsApi";
+import { physicsBridge as physicsApi } from "../core/physicsBridge";
 import type {
   CampaignEvent,
   CampaignState,

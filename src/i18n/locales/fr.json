@@ -1,0 +1,288 @@
+{
+  "app": {
+    "title": "Suite de Simulation Pétrolière",
+    "subtitle": "Hassi Messaoud 3D — Forage & Contrôle de Puits",
+    "backToHub": "Retour à l'accueil",
+    "settings": "Paramètres",
+    "readyBadge": "Prêt",
+    "betaBadge": "Bêta",
+    "soonBadge": "Bientôt"
+  },
+  "hub": {
+    "heroTitle": "Suite Interactive 3D d'Ingénierie Pétrolière",
+    "heroDesc": "Environnement de simulation 3D intégré pour le forage, le contrôle de puits (IWCF) et l'inspection des équipements pétroliers sur le profil géologique de Hassi Messaoud (0 – 3 500 m TVD).",
+    "readySection": "Modules Prêts",
+    "upcomingSection": "Modules à Venir",
+    "launchBtn": "Ouvrir le module",
+    "previewBtn": "Ouvrir l'aperçu",
+    "comingSoonNote": "Prévu dans les prochaines versions"
+  },
+  "modules": {
+    "well-drilling": {
+      "title": "Forage & Construction de Puits",
+      "desc": "Campagne complète de 0 à 3 500 m avec tubage, cimentation, tests LOT et usure du trépan."
+    },
+    "well-control": {
+      "title": "Contrôle de Puits (IWCF)",
+      "desc": "Détection de venue (Kick), fermeture BOP, duse télécommandée et Kill Sheet (Driller's Method)."
+    },
+    "equipment-library": {
+      "title": "Bibliothèque d'Équipements 3D",
+      "desc": "Inspecteur 3D interactif des équipements (PDC Bit, BOP Stack, pompes à boue, tamis vibrants)."
+    },
+    "well-completion": {
+      "title": "Complétion de Puits",
+      "desc": "Conception du tubing de production, packers, perforations et vannes de sécurité."
+    },
+    "well-testing": {
+      "title": "Essais de Puits (Well Testing)",
+      "desc": "Analyse transitoire de pression (Drawdown & Buildup), perméabilité et effet de skin."
+    },
+    "reservoir-sim": {
+      "title": "Simulation de Réservoir",
+      "desc": "Modélisation 3D des écoulements en milieu poreux, pression et saturation."
+    },
+    "sandbox": {
+      "title": "Espace Libre (Sandbox)",
+      "desc": "Canevas 3D glisser-déposer pour des exercices pédagogiques personnalisés."
+    }
+  },
+  "subTabs": {
+    "rig3d": "Chantier 3D",
+    "bopChoke": "BOP & Duse",
+    "equipment": "Inspecteur",
+    "lab": "Laboratoire"
+  },
+  "steps": {
+    "drilling": [
+      "1. Surface (0–100m)",
+      "2. Tubage 18-5/8\"",
+      "3. Intermédiaire (100–1650m)",
+      "4. Tubage 13-3/8\" + LOT",
+      "5. Sel Trias (1650–3200m)",
+      "6. Tubage 9-5/8\" + LOT",
+      "7. Cambrien (3200–3500m)",
+      "8. Liner 7\" & Fin"
+    ],
+    "wc": [
+      "1. Forage",
+      "2. Détection Kick",
+      "3. Fermeture Puits",
+      "4. SIDPP / SICP",
+      "5. Kill Sheet",
+      "6. 1re Circulation",
+      "7. 2e Circulation",
+      "8. Puits Sécurisé"
+    ],
+    "scenarios": {
+      "guided_driller": "Scénario 1 : Venue de gaz au Cambrien (Driller's Method)",
+      "guided_swab": "Scénario 2 : Pistonage lors de la remontée (Swab Kick)",
+      "guided_lot": "Scénario 3 : Test de fuite (LOT & MAASP)",
+      "free_wc": "Test Libre (Contrôle de Puits)"
+    },
+    "geohazards": "Aléas Géologiques",
+    "lagTime": "Délai Boue Réaliste"
+  },
+  "kpi": {
+    "tvd": "Profondeur Verticale (TVD)",
+    "rop": "Vitesse d'Avancement (ROP)",
+    "mwEcd": "Densité Boue (MW / ECD)",
+    "spp": "Pression Colonne (SPP)",
+    "wobTorque": "WOB / Couple",
+    "bitHealth": "État du Trépan (PDC)",
+    "bhp": "Pression de Fond (BHP)",
+    "pitGain": "Gain de Bac (Pit Gain)",
+    "strokes": "Coups de Pompe (STK)",
+    "reset": "RàZ"
+  },
+  "rig3d": {
+    "overview": "Vue Générale",
+    "rotate": "Rotation",
+    "autoFollow": "Suivi Auto",
+    "autoFollowTitle": "Suivre automatiquement l'opération active",
+    "autoBuild": "Forage Auto",
+    "fast": "Rapide 75s",
+    "medium": "Moyen 3m",
+    "slow": "Normal 5m",
+    "slowdown": "Ralentissement Auto 1x",
+    "live": "DIRECT",
+    "done": "TERMINÉ",
+    "standby": "ATTENTE",
+    "paused": "PAUSE",
+    "casingOverlay": "Hors Puits — Tubage & Cimentation",
+    "trippingOverlay": "Manœuvre Garniture (POOH / RIH)",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter plein écran"
+  },
+  "bopChoke": {
+    "title": "Panneau de Contrôle Koomey 10 000 psi BOP",
+    "annular": "Obturateur Annulaire (Annular)",
+    "pipeRams": "Mâchoires à Tiges (Pipe Rams)",
+    "chokeValve": "Vanne HCR Duse",
+    "killValve": "Clapet Ligne de Tuerie",
+    "remoteChoke": "Ouverture Duse Télécommandée",
+    "pumpKillMud": "Pomper Boue Lourde",
+    "bopSpecs": "Spécifications BOP",
+    "killSheetTitle": "Kill Sheet Automatique (IWCF)",
+    "refreshCalc": "Recalculer",
+    "currentMw": "Densité Actuelle (MW)",
+    "kmw": "Densité de Tuerie (KMW)",
+    "scr": "Pression Débit Réduit (SCR)",
+    "icp": "Pression Initiale (ICP)",
+    "fcp": "Pression Finale (FCP)",
+    "stbStrokes": "Coups Surface → Trépan",
+    "btsStrokes": "Coups Trépan → Surface",
+    "totalStrokes": "Total Coups Circulation",
+    "emptyHint": "Cliquez sur « Recalculer » pour générer la Kill Sheet."
+  },
+  "leftPanel": {
+    "livePressureTitle": "Pression Live & Programme",
+    "strataTitle": "Strates Hassi Messaoud & Tubages",
+    "limitsTitle": "Limites du Puits & État",
+    "formation": "Formation",
+    "bitHealth": "État Trépan",
+    "pipeFatigue": "Fatigue Tiges",
+    "casingShoe": "Sabot Tubage",
+    "scorecardTitle": "Score de Performance"
+  },
+  "controls": {
+    "stopAuto": "Arrêter Auto",
+    "startAuto": "Forage Auto",
+    "manual": "Manuel",
+    "speedSlow": "Normal (5m)",
+    "speedMedium": "Rapide (3m)",
+    "speedFast": "Turbo (75s)",
+    "resetToDefault": "Réinitialiser (Safe Default)",
+    "mw": "Densité (MW)",
+    "spm": "Pompes (SPM)",
+    "wob": "WOB",
+    "rpm": "RPM",
+    "tripping": "Manœuvre",
+    "drill": "Forer (Drill)",
+    "makeConnection": "Ajout Tige",
+    "replaceBit": "Changer Trépan",
+    "runCasing": "Tubage & Ciment",
+    "lotTest": "Test LOT",
+    "pooh": "Remontée (POOH)",
+    "openBop": "Ouvrir BOP",
+    "closeBop": "Fermer BOP",
+    "openChoke": "Ouvrir Duse",
+    "closeChoke": "Fermer Duse",
+    "pumpKillMud": "Boue Lourde"
+  },
+  "footer": {
+    "stageOf": "Étape {current} sur {total}",
+    "blowoutAction": "Cliquez sur « Réinitialiser (Safe Default) » pour reprendre le contrôle.",
+    "completed": "Campagne terminée — Puits foré et tubé jusqu'à 3 500 m TVD.",
+    "notStarted": "En attente — Lancez « Forage Auto » ou « Manuel » pour démarrer.",
+    "paused": "Simulation en pause — Appuyez sur Lecture pour continuer.",
+    "drillingActive": "Forage en cours...",
+    "wcActive": "Contrôle de puits IWCF actif — Surveillez Flow Out & Pit Gain."
+  },
+  "lot": {
+    "title": "Test de Fuite (LOT) & Marge de Fracturation",
+    "volume": "Volume Pompé",
+    "surfaceP": "Pression Surface",
+    "maaspAllowed": "MAASP Autorisée",
+    "leakedOffMsg": "Point de fuite atteint ! MAASP mise à jour. Arrêtez le pompage.",
+    "pumpStep": "Pomper +40 L",
+    "finish": "Terminer LOT & Reprendre Forage"
+  },
+  "lab": {
+    "title": "Laboratoire d'Ingénierie & Console",
+    "desc": "Ajustez les paramètres en direct pour observer la fenêtre de pression et la rhéologie.",
+    "albian": "Albien (1 350 m)",
+    "trias": "Trias Salifère (2 800 m)",
+    "cambrian": "Cambrien (3 420 m)",
+    "stopKick": "Arrêter Venue (+45 bar)",
+    "simKick": "Simuler Kick",
+    "paramsTitle": "Paramètres de Forage",
+    "tvd": "TVD",
+    "mw": "MW",
+    "flowRate": "Débit"
+  },
+  "settings": {
+    "title": "Paramètres de l'Application",
+    "subtitle": "Préférences, langue, mises à jour et documentation",
+    "backToSim": "Retour",
+    "navAbout": "À propos & Mises à jour",
+    "navAboutSub": "Version & Updates",
+    "navSim": "Préférences Simulation",
+    "navSimSub": "Physics & Camera",
+    "navAppearance": "Apparence",
+    "navAppearanceSub": "Theme & Display",
+    "navLang": "Langue & Unités",
+    "navLangSub": "Language & Units",
+    "navItDocs": "Documentation IT",
+    "navItDocsSub": "Technical README",
+    "aboutTitle": "Well Drilling Simulator",
+    "aboutDesc": "Simulateur 3D de Forage & Contrôle de Puits — Hassi Messaoud (0 – 3 500 m TVD)",
+    "updatesTitle": "Mises à jour & Notes de version",
+    "updatesDesc": "Vérifiez les mises à jour signées ou consultez les nouveautés de cette version.",
+    "simTitle": "Préférences Simulation & Physique",
+    "simDesc": "Configurez la caméra 3D et les options physiques sans perte de performance.",
+    "autoFollowTitle": "Suivi Caméra Automatique",
+    "autoFollowDesc": "Cadrer automatiquement le plancher, le BOP ou le trépan selon l'opération",
+    "lagTimeTitle": "Délai de Boue Réaliste",
+    "lagTimeDesc": "Simuler le temps de transit de la boue des pompes au fond",
+    "geoTitle": "Aléas Géologiques Aléatoires",
+    "geoDesc": "Activer des variations de pression de pores dans le module IWCF",
+    "themeTitle": "Apparence & Thème",
+    "themeDesc": "Choisissez le thème adapté à votre poste de travail.",
+    "langTitle": "Langue & Unités d'Ingénierie",
+    "langDesc": "Sélectionnez la langue ; la direction du texte est mise à jour immédiatement.",
+    "uiLangLabel": "Langue de l'interface",
+    "unitsLabel": "Système d'unités",
+    "itTitle": "Documentation Technique & Académique — README",
+    "itDesc": "Référence pour les administrateurs IT et développeurs (depuis README.md)."
+  },
+  "updater": {
+    "checkBtn": "Vérifier les mises à jour",
+    "checking": "Vérification...",
+    "upToDate": "À jour (v{version})",
+    "offlineErr": "Impossible de joindre le serveur de mises à jour",
+    "browserOnly": "Mise à jour automatique disponible uniquement dans l'app bureau",
+    "modalTitle": "Nouvelle Mise à Jour Disponible",
+    "releaseNotes": "Notes de version :",
+    "downloading": "Téléchargement & Installation...",
+    "updateNow": "Mettre à jour",
+    "updating": "Mise à jour...",
+    "later": "Plus tard",
+    "installErr": "Échec de l'installation. Réessayez plus tard."
+  },
+  "changelog": {
+    "buttonLabel": "Nouveautés (Changelog)",
+    "modalTitle": "Historique des Versions",
+    "installedVer": "Version installée :",
+    "currentBadge": "Current",
+    "close": "Fermer"
+  },
+  "equipmentLib": {
+    "title": "Bibliothèque d'Équipements Pétroliers 3D",
+    "subtitle": "Inspection 3D interactive des équipements de forage et fiches techniques",
+    "searchPlaceholder": "Rechercher un équipement...",
+    "allCategories": "Tous",
+    "autoRotate": "Rotation auto",
+    "resetView": "Réinitialiser la vue",
+    "specsTitle": "Spécifications Techniques",
+    "subtypesTitle": "Variantes & Sous-types",
+    "no3dNote": "Le modèle 3D de cet équipement sera ajouté prochainement — les spécifications sont disponibles ci-dessous."
+  },
+  "eqInspector": {
+    "title": "Inspecteur d'Équipements sur Site",
+    "desc": "Survolez pour les mesures en direct ou cliquez pour afficher la fiche technique complète.",
+    "searchPlaceholder": "Rechercher (ex: Shale Shaker, BOP, Top Drive)...",
+    "quickPreview": "Aperçu rapide",
+    "countPrefix": "Équipements affichés :",
+    "inspect": "Inspecter",
+    "geoHeading": "Stratigraphie & Tubages — Hassi Messaoud (0 – 3 500 m)",
+    "liveTel": "Télémétrie en Direct",
+    "techSpecs": "Spécifications Techniques",
+    "model": "Modèle / Type",
+    "pressure": "Pression Nominale",
+    "dimensions": "Dimensions & Capacité",
+    "power": "Puissance",
+    "particleCut": "Seuil de Coupure",
+    "close": "Fermer"
+  }
+}

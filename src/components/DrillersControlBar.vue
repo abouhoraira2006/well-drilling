@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   Activity,
   ArrowUp,
@@ -17,6 +18,7 @@ import {
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useCampaignStore } from "../stores/campaignStore";
 
+const { t } = useI18n();
 const {
   s3d,
   st,
@@ -81,9 +83,9 @@ function openLotModal() {
           >
             <Pause v-if="s3d.autoBuildActive" :size="14" />
             <Play v-else :size="14" />
-            <span>{{ s3d.autoBuildActive ? "إيقاف التلقائي" : "تشغيل تلقائي" }}</span>
+            <span>{{ s3d.autoBuildActive ? t("controls.stopAuto") : t("controls.startAuto") }}</span>
           </button>
-          <span class="mono auto-timer ico-btn" title="مدة التشغيل التلقائي">
+          <span class="mono auto-timer ico-btn">
             <Clock :size="13" />
             <span>{{ formattedAutoTimer }}</span>
           </span>
@@ -95,21 +97,21 @@ function openLotModal() {
             :class="{ active: s3d.autoBuildSpeed === 'slow' }"
             @click="setAutoBuildSpeed('slow')"
           >
-            عادي (5د)
+            {{ t("controls.speedSlow") }}
           </button>
           <button
             class="aspd-btn"
             :class="{ active: s3d.autoBuildSpeed === 'medium' }"
             @click="setAutoBuildSpeed('medium')"
           >
-            سريع (3د)
+            {{ t("controls.speedMedium") }}
           </button>
           <button
             class="aspd-btn"
             :class="{ active: s3d.autoBuildSpeed === 'fast' }"
             @click="setAutoBuildSpeed('fast')"
           >
-            فائق (75ث)
+            {{ t("controls.speedFast") }}
           </button>
         </div>
       </div>
@@ -126,7 +128,7 @@ function openLotModal() {
         >
           <Pause v-if="!s3d.autoBuildActive && s3d.isRunning" :size="13" />
           <Play v-else :size="13" />
-          <span>يدوي</span>
+          <span>{{ t("controls.manual") }}</span>
         </button>
         <div class="spd-grp">
           <button
@@ -146,7 +148,7 @@ function openLotModal() {
 
       <button class="reset-default-btn ico-btn" @click="resetToSafe">
         <ShieldCheck :size="15" />
-        <span>الضبط الآمن (Reset to Default)</span>
+        <span>{{ t("controls.resetToDefault") }}</span>
       </button>
     </div>
 
@@ -154,7 +156,7 @@ function openLotModal() {
     <div class="ctrl-block sliders-blk">
       <div class="sl-box">
         <div class="sl-top">
-          <span>كثافة الطين (MW)</span>
+          <span>{{ t("controls.mw") }}</span>
           <strong class="mono">{{ (s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg).toFixed(2) }} g/cm³</strong>
         </div>
         <input
@@ -169,7 +171,7 @@ function openLotModal() {
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>سرعة المضخات (SPM)</span>
+          <span>{{ t("controls.spm") }}</span>
           <strong class="mono">{{ currentSpm }} SPM</strong>
         </div>
         <input
@@ -184,7 +186,7 @@ function openLotModal() {
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>الوزن (WOB)</span>
+          <span>{{ t("controls.wob") }}</span>
           <strong class="mono">{{ st.wob_tons.toFixed(1) }} t</strong>
         </div>
         <input v-model.number="st.wob_tons" type="range" min="0" max="35" step="0.5" />
@@ -192,7 +194,7 @@ function openLotModal() {
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>الدوران (RPM)</span>
+          <span>{{ t("controls.rpm") }}</span>
           <strong class="mono">{{ st.rpm.toFixed(0) }} RPM</strong>
         </div>
         <input v-model.number="st.rpm" type="range" min="0" max="200" step="5" />
@@ -200,7 +202,7 @@ function openLotModal() {
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>السحب (Tripping)</span>
+          <span>{{ t("controls.tripping") }}</span>
           <strong class="mono">{{ st.tripping_speed_m_min }} m/m</strong>
         </div>
         <input v-model.number="st.tripping_speed_m_min" type="range" min="5" max="40" step="1" />
@@ -210,31 +212,31 @@ function openLotModal() {
     <!-- Module-Specific Action Buttons -->
     <div v-if="s3d.primaryModule === 'drilling'" class="ctrl-block ops-blk">
       <button class="op-btn ico-btn" @click="sendEvent('start_drilling')">
-        <Drill :size="14" /><span>حفر (Drill)</span>
+        <Drill :size="14" /><span>{{ t("controls.drill") }}</span>
       </button>
       <button class="op-btn ico-btn" @click="sendEvent('make_connection')">
-        <Wrench :size="14" /><span>تركيب أنبوب</span>
+        <Wrench :size="14" /><span>{{ t("controls.makeConnection") }}</span>
       </button>
       <button class="op-btn ico-btn" @click="replaceAssets(true, true)">
-        <RefreshCw :size="14" /><span>تبديل الدقاق</span>
+        <RefreshCw :size="14" /><span>{{ t("controls.replaceBit") }}</span>
       </button>
       <button class="op-btn gold ico-btn" @click="sendEvent('run_casing_and_cement')">
-        <Layers :size="14" /><span>إنزال التغليف والتسميت</span>
+        <Layers :size="14" /><span>{{ t("controls.runCasing") }}</span>
       </button>
       <button class="op-btn gold ico-btn" @click="openLotModal">
-        <Activity :size="14" /><span>اختبار التسرب (LOT)</span>
+        <Activity :size="14" /><span>{{ t("controls.lotTest") }}</span>
       </button>
     </div>
 
     <div v-else class="ctrl-block ops-blk">
       <button class="op-btn ico-btn" @click="sendEvent('start_drilling')">
-        <Drill :size="14" /><span>حفر</span>
+        <Drill :size="14" /><span>{{ t("controls.drill") }}</span>
       </button>
       <button class="op-btn ico-btn" @click="sendEvent('start_pooh')">
-        <ArrowUp :size="14" /><span>سحب (POOH)</span>
+        <ArrowUp :size="14" /><span>{{ t("controls.pooh") }}</span>
       </button>
       <button class="op-btn gold ico-btn" @click="openLotModal">
-        <Activity :size="14" /><span>اختبار LOT</span>
+        <Activity :size="14" /><span>{{ t("controls.lotTest") }}</span>
       </button>
       <button
         class="op-btn ico-btn"
@@ -242,14 +244,14 @@ function openLotModal() {
         @click="sendEvent(st.bop_closed ? 'open_bop' : 'shut_in_bop')"
       >
         <ShieldCheck :size="14" />
-        <span>{{ st.bop_closed ? "فتح BOP" : "إغلاق BOP" }}</span>
+        <span>{{ st.bop_closed ? t("controls.openBop") : t("controls.closeBop") }}</span>
       </button>
       <button class="op-btn ico-btn" @click="sendEvent('toggle_choke')">
         <Gauge :size="14" />
-        <span>{{ st.choke_open ? "إغلاق الخانق" : "فتح الخانق" }}</span>
+        <span>{{ st.choke_open ? t("controls.closeChoke") : t("controls.openChoke") }}</span>
       </button>
       <button class="op-btn safe ico-btn" :disabled="!st.kick_active" @click="sendEvent('pump_kill_mud')">
-        <Droplets :size="14" /><span>ضخ طين القتل</span>
+        <Droplets :size="14" /><span>{{ t("controls.pumpKillMud") }}</span>
       </button>
     </div>
   </section>
@@ -261,19 +263,49 @@ function openLotModal() {
   border-top: 2px solid var(--border-strong);
   padding: 8px 14px;
   display: grid;
-  grid-template-columns: 270px 1.55fr 1fr;
+  grid-template-columns: minmax(220px, 270px) minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 10px;
   align-items: center;
   flex-shrink: 0;
+  min-width: 0;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1366px) {
+  .control-strip {
+    padding: 6px 10px;
+    gap: 8px;
+    grid-template-columns: minmax(205px, 240px) minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .ctrl-block {
+    padding: 5px 8px;
+  }
+
+  .sl-top {
+    font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 1150px) {
+  .control-strip {
+    grid-template-columns: 1fr 1fr;
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+
+  .ops-blk {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 780px) {
   .control-strip {
     grid-template-columns: 1fr;
   }
 }
 
 .ctrl-block {
+  min-width: 0;
   background: var(--bg-primary);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
@@ -424,17 +456,30 @@ function openLotModal() {
 
 .sliders-blk {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1366px) {
   .sliders-blk {
-    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+}
+
+@media (max-width: 1150px) {
+  .sliders-blk {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .sliders-blk {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .sl-box {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Cpu,
@@ -11,6 +13,7 @@ import {
   Sliders,
   Video,
 } from "lucide-vue-next";
+import { setAppLocale, type AppLocale } from "../i18n";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { renderMarkdownDocument } from "../utils/markdown";
 import readmeRaw from "../../README.md?raw";
@@ -21,17 +24,18 @@ import pkg from "../../package.json";
 
 type SettingsSection = "about" | "simulation" | "appearance" | "language" | "it_docs";
 
+const { t, locale } = useI18n();
 const { s3d } = useSim3dStore();
 
 const activeSection = ref<SettingsSection>("about");
 const selectedTheme = ref("dark_industrial");
-const selectedLang = ref("ar");
 const selectedUnit = ref("metric");
 const currentVersion = pkg.version;
 
 const langOptions: SelectOption[] = [
-  { value: "ar", label: "العربية (RTL) — النشطة" },
-  { value: "en", label: "English (LTR) — قريباً", disabled: true },
+  { value: "ar", label: "العربية (RTL)" },
+  { value: "en", label: "English (LTR)" },
+  { value: "fr", label: "Français (LTR)" },
 ];
 
 const unitOptions: SelectOption[] = [
@@ -40,13 +44,13 @@ const unitOptions: SelectOption[] = [
 
 const renderedReadme = computed(() => renderMarkdownDocument(readmeRaw));
 
-const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[] = [
-  { id: "about", label: "حول التطبيق والتحديثات", sub: "Version & Updates", icon: Info },
-  { id: "simulation", label: "تفضيلات المحاكاة", sub: "Physics & Camera", icon: Sliders },
-  { id: "appearance", label: "المظهر والثيم", sub: "Theme & Display", icon: Palette },
-  { id: "language", label: "اللغة والوحدات", sub: "Language & Units", icon: Globe },
-  { id: "it_docs", label: "التوثيق التقني (IT)", sub: "Technical & Academic README", icon: BookOpen },
-];
+const navItems = computed<{ id: SettingsSection; label: string; sub: string; icon: any }[]>(() => [
+  { id: "about", label: t("settings.navAbout"), sub: t("settings.navAboutSub"), icon: Info },
+  { id: "simulation", label: t("settings.navSim"), sub: t("settings.navSimSub"), icon: Sliders },
+  { id: "appearance", label: t("settings.navAppearance"), sub: t("settings.navAppearanceSub"), icon: Palette },
+  { id: "language", label: t("settings.navLang"), sub: t("settings.navLangSub"), icon: Globe },
+  { id: "it_docs", label: t("settings.navItDocs"), sub: t("settings.navItDocsSub"), icon: BookOpen },
+]);
 </script>
 
 <template>
@@ -59,14 +63,15 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
             <Settings :size="20" :stroke-width="2" />
           </div>
           <div>
-            <h2>إعدادات التطبيق</h2>
-            <p class="ltr-inline">Well Drilling Simulator — Preferences &amp; System Info</p>
+            <h2>{{ t("settings.title") }}</h2>
+            <p>{{ t("settings.subtitle") }}</p>
           </div>
         </div>
 
         <button class="sp-back-btn" @click="s3d.showSettingsPage = false">
-          <ArrowRight :size="16" />
-          <span>العودة إلى المحاكي</span>
+          <ArrowRight v-if="locale === 'ar'" :size="16" />
+          <ArrowLeft v-else :size="16" />
+          <span>{{ t("settings.backToSim") }}</span>
         </button>
       </header>
 
@@ -96,8 +101,8 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
             <div class="sp-card highlight">
               <div class="sp-about-hero">
                 <div class="hero-info">
-                  <h3>Well Drilling Simulator</h3>
-                  <p>محاكي حفر الآبار والسيطرة على البئر — حاسي مسعود (0 – 3,500 م)</p>
+                  <h3>{{ t("settings.aboutTitle") }}</h3>
+                  <p>{{ t("settings.aboutDesc") }}</p>
                 </div>
                 <span class="sp-ver-badge mono ltr-inline">v{{ currentVersion }}</span>
               </div>
@@ -106,12 +111,12 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
 
               <div class="sp-update-zone">
                 <div class="uz-text">
-                  <strong>التحديثات وسجل الإصدارات</strong>
-                  <span>تحقق من توفر تحديث رسمي جديد للتطبيق أو استعرض التحسينات في الإصدار الحالي.</span>
+                  <strong>{{ t("settings.updatesTitle") }}</strong>
+                  <span>{{ t("settings.updatesDesc") }}</span>
                 </div>
                 <div class="sp-actions-row">
                   <AppUpdater />
-                  <ChangelogModal button-label="سجل التحديثات (What's New)" />
+                  <ChangelogModal :button-label="t('changelog.buttonLabel')" />
                 </div>
               </div>
             </div>
@@ -120,16 +125,16 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
           <!-- 2. Simulation Preferences -->
           <div v-else-if="activeSection === 'simulation'" class="sp-panel">
             <div class="sp-card">
-              <h3>تفضيلات المحاكاة والفيزياء</h3>
-              <p class="sp-card-desc">ضبط خيارات الكاميرا ثلاثية الأبعاد والنماذج الفيزيائية بدون التأثير على الأداء.</p>
+              <h3>{{ t("settings.simTitle") }}</h3>
+              <p class="sp-card-desc">{{ t("settings.simDesc") }}</p>
 
               <div class="sp-toggle-list">
                 <label class="sp-toggle-item">
                   <div class="st-info">
                     <Video :size="16" class="st-ico" />
                     <div>
-                      <strong>تتبع الكاميرا الآلي (Auto Camera Follow)</strong>
-                      <span>توجيه الكاميرا تلقائياً نحو المنصة أو الدقاق حسب العملية النشطة</span>
+                      <strong>{{ t("settings.autoFollowTitle") }}</strong>
+                      <span>{{ t("settings.autoFollowDesc") }}</span>
                     </div>
                   </div>
                   <input v-model="s3d.autoCameraFollow" type="checkbox" class="st-check" />
@@ -139,8 +144,8 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
                   <div class="st-info">
                     <Sliders :size="16" class="st-ico" />
                     <div>
-                      <strong>تأخير الطين الواقعي (Realistic Lag Time)</strong>
-                      <span>تطبيق زمن انتقال الطين الفعلي من المضخات حتى البئر</span>
+                      <strong>{{ t("settings.lagTimeTitle") }}</strong>
+                      <span>{{ t("settings.lagTimeDesc") }}</span>
                     </div>
                   </div>
                   <input v-model="s3d.realisticLagTime" type="checkbox" class="st-check" />
@@ -150,8 +155,8 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
                   <div class="st-info">
                     <Cpu :size="16" class="st-ico" />
                     <div>
-                      <strong>المفاجآت الجيولوجية (Random Geohazards)</strong>
-                      <span>تفعيل تغيرات ضغط مسام عشوائية في وحدة السيطرة على البئر</span>
+                      <strong>{{ t("settings.geoTitle") }}</strong>
+                      <span>{{ t("settings.geoDesc") }}</span>
                     </div>
                   </div>
                   <input v-model="s3d.randomGeohazards" type="checkbox" class="st-check" />
@@ -165,10 +170,10 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
             <div class="sp-card">
               <div class="sp-card-top">
                 <div>
-                  <h3>المظهر والألوان (Appearance)</h3>
-                  <p>اختر سمة الواجهة المناسبة لبيئة العمل.</p>
+                  <h3>{{ t("settings.themeTitle") }}</h3>
+                  <p>{{ t("settings.themeDesc") }}</p>
                 </div>
-                <span class="sp-pill">قابل للتوسيع</span>
+                <span class="sp-pill">{{ t("app.readyBadge") }}</span>
               </div>
 
               <div class="sp-theme-grid">
@@ -200,19 +205,23 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
             <div class="sp-card">
               <div class="sp-card-top">
                 <div>
-                  <h3>اللغة والوحدات الهندسية</h3>
-                  <p>إعداد لغة الواجهة ونظام الوحدات القياسي.</p>
+                  <h3>{{ t("settings.langTitle") }}</h3>
+                  <p>{{ t("settings.langDesc") }}</p>
                 </div>
-                <span class="sp-pill">قريباً</span>
               </div>
 
               <div class="sp-field-row">
-                <label>لغة واجهة المستخدم</label>
-                <CustomSelect v-model="selectedLang" :options="langOptions" min-width="260px" />
+                <label>{{ t("settings.uiLangLabel") }}</label>
+                <CustomSelect
+                  :model-value="locale"
+                  :options="langOptions"
+                  min-width="260px"
+                  @update:model-value="setAppLocale($event as AppLocale)"
+                />
               </div>
 
               <div class="sp-field-row">
-                <label>نظام الوحدات الهندسية</label>
+                <label>{{ t("settings.unitsLabel") }}</label>
                 <CustomSelect v-model="selectedUnit" :options="unitOptions" min-width="260px" />
               </div>
             </div>
@@ -223,8 +232,8 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
             <div class="sp-card">
               <div class="sp-card-top">
                 <div>
-                  <h3>التوثيق التقني والأكاديمي — Technical README</h3>
-                  <p>مرجع مخصص لمسؤولي تقنية المعلومات والمطورين (مُحمّل من README.md).</p>
+                  <h3>{{ t("settings.itTitle") }}</h3>
+                  <p>{{ t("settings.itDesc") }}</p>
                 </div>
                 <span class="sp-pill ltr-inline">Markdown</span>
               </div>

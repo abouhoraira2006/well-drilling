@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { Download, Loader2, RefreshCw, X } from "lucide-vue-next";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { renderMarkdownDocument } from "../utils/markdown";
 import pkg from "../../package.json";
 
+const { t } = useI18n();
 const isTauri =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -29,7 +31,7 @@ async function checkForUpdates(silent = false) {
   if (!isTauri) {
     if (!silent) {
       statusKind.value = "info";
-      statusMsg.value = "التحديث التلقائي متاح في تطبيق سطح المكتب فقط";
+      statusMsg.value = t("updater.browserOnly");
       setTimeout(() => (statusMsg.value = null), 3500);
     }
     return;
@@ -45,13 +47,13 @@ async function checkForUpdates(silent = false) {
       showModal.value = true;
     } else if (!silent) {
       statusKind.value = "ok";
-      statusMsg.value = `التطبيق محدّث (v${currentVersion})`;
+      statusMsg.value = t("updater.upToDate", { version: currentVersion });
       setTimeout(() => (statusMsg.value = null), 3500);
     }
   } catch (err) {
     if (!silent) {
       statusKind.value = "err";
-      statusMsg.value = "تعذر الاتصال بخادم التحديثات (تحقق من الإنترنت)";
+      statusMsg.value = t("updater.offlineErr");
       setTimeout(() => (statusMsg.value = null), 4500);
     }
     console.warn("Updater check failed:", err);
@@ -87,7 +89,7 @@ async function installUpdate() {
   } catch (err) {
     installing.value = false;
     statusKind.value = "err";
-    statusMsg.value = "فشل تثبيت التحديث. حاول مجدداً لاحقاً.";
+    statusMsg.value = t("updater.installErr");
     console.error("Update install failed:", err);
   }
 }
@@ -109,8 +111,8 @@ onMounted(() => {
       title="التحقق من توفر تحديث جديد"
       @click="checkForUpdates(false)"
     >
-      <span v-if="checking" class="ico-row"><Loader2 :size="14" class="spin" /> جاري الفحص...</span>
-      <span v-else class="ico-row"><RefreshCw :size="14" /> التحقق من التحديثات</span>
+      <span v-if="checking" class="ico-row"><Loader2 :size="14" class="spin" /> {{ t("updater.checking") }}</span>
+      <span v-else class="ico-row"><RefreshCw :size="14" /> {{ t("updater.checkBtn") }}</span>
     </button>
 
     <span v-if="statusMsg" class="upd-toast" :class="statusKind">
@@ -122,7 +124,7 @@ onMounted(() => {
         <div class="upd-modal">
           <div class="upd-hdr">
             <div>
-              <h3>تحديث جديد متاح — New Update Available</h3>
+              <h3>{{ t("updater.modalTitle") }}</h3>
               <p class="upd-ver mono ltr-inline">
                 v{{ currentVersion }} → v{{ pendingUpdate.version }}
               </p>
@@ -137,7 +139,7 @@ onMounted(() => {
           </div>
 
           <div class="upd-body">
-            <p class="upd-label">Release Notes:</p>
+            <p class="upd-label">{{ t("updater.releaseNotes") }}</p>
             <div
               class="upd-notes md-content"
               dir="ltr"
@@ -146,7 +148,7 @@ onMounted(() => {
 
             <div v-if="installing" class="upd-progress-box">
               <div class="upd-progress-meta mono ltr-inline">
-                <span>Downloading &amp; Installing...</span>
+                <span>{{ t("updater.downloading") }}</span>
                 <span>
                   {{ progressPct }}%
                   <template v-if="totalBytes > 0">
@@ -171,14 +173,14 @@ onMounted(() => {
             >
               <Download v-if="!installing" :size="15" />
               <Loader2 v-else :size="15" class="spin" />
-              <span>{{ installing ? "جاري التحديث..." : "تحديث الآن" }}</span>
+              <span>{{ installing ? t("updater.updating") : t("updater.updateNow") }}</span>
             </button>
             <button
               class="upd-btn secondary"
               :disabled="installing"
               @click="showModal = false"
             >
-              لاحقاً
+              {{ t("updater.later") }}
             </button>
           </div>
         </div>

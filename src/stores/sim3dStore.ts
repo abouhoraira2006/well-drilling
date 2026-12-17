@@ -1,5 +1,5 @@
 import { computed, reactive } from "vue";
-import { physicsApi } from "../services/physicsApi";
+import { physicsBridge as physicsApi } from "../core/physicsBridge";
 import type {
   CampaignEvent,
   CampaignState,
@@ -7,6 +7,7 @@ import type {
   KillSheetResult,
 } from "../types/physics";
 import type { CameraPreset } from "../three/RigScene";
+import type { SuiteModuleId } from "../modules/registry";
 
 export type PrimaryModule = "drilling" | "well_control";
 export type WellControlScenario = "guided_driller" | "guided_swab" | "guided_lot" | "free_wc";
@@ -34,9 +35,11 @@ interface Sim3DState {
   autoBuildSpeed: AutoBuildSpeed;
   autoBuildElapsedSec: number;
   primaryModule: PrimaryModule;
+  activeModuleId: "hub" | SuiteModuleId;
   wcScenario: WellControlScenario;
   speedMultiplier: 1 | 5 | 20 | 50;
   activeSubTab: MainSubTab;
+  simFullscreen: boolean;
   showSettingsPage: boolean;
   randomGeohazards: boolean;
   realisticLagTime: boolean;
@@ -81,9 +84,11 @@ const s3d = reactive<Sim3DState>({
   autoBuildSpeed: "fast",
   autoBuildElapsedSec: 0,
   primaryModule: "drilling",
+  activeModuleId: "hub",
   wcScenario: "guided_driller",
   speedMultiplier: 1,
   activeSubTab: "rig_3d",
+  simFullscreen: false,
   showSettingsPage: false,
   randomGeohazards: false,
   realisticLagTime: false,
@@ -671,6 +676,26 @@ export function useSim3dStore() {
     await stepOnce(0.1);
   }
 
+  async function openSuiteModule(id: SuiteModuleId) {
+    s3d.showSettingsPage = false;
+    s3d.activeModuleId = id;
+    if (id === "well-drilling") {
+      await switchPrimaryModule("drilling");
+    } else if (id === "well-control") {
+      await switchPrimaryModule("well_control");
+    } else {
+      s3d.isRunning = false;
+      s3d.autoBuildActive = false;
+    }
+  }
+
+  function goToHub() {
+    s3d.showSettingsPage = false;
+    s3d.isRunning = false;
+    s3d.autoBuildActive = false;
+    s3d.activeModuleId = "hub";
+  }
+
   return {
     s3d,
     st,
@@ -687,6 +712,8 @@ export function useSim3dStore() {
     toggleAutoBuild,
     setAutoBuildSpeed,
     switchPrimaryModule,
+    openSuiteModule,
+    goToHub,
     loadWellControlScenario,
     sendEvent,
     resetToSafe,

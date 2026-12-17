@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createPdcBitMesh, type PdcBitAssembly } from "./PdcBitMesh";
+import { createPdcBitMesh, type PdcBitAssembly } from "./models/drillBit";
 
 export class BitCamScene {
   private renderer: THREE.WebGLRenderer;
@@ -11,6 +11,8 @@ export class BitCamScene {
   private animId: number | null = null;
   private lastTs = 0;
   private phase = 0;
+  private container: HTMLElement;
+  private resizeObs: ResizeObserver;
   private getState: () => {
     isRunning: boolean;
     isCasingOrCementing: boolean;
@@ -31,6 +33,7 @@ export class BitCamScene {
       formationColor: string;
     }
   ) {
+    this.container = container;
     this.getState = getState;
     const w = container.clientWidth || 184;
     const h = container.clientHeight || 132;
@@ -75,8 +78,21 @@ export class BitCamScene {
       this.cuttings.push(m);
     }
 
+    this.resizeObs = new ResizeObserver(() => this.handleResize());
+    this.resizeObs.observe(container);
     this.animId = requestAnimationFrame(this.tick);
   }
+
+  private handleResize = () => {
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (w > 0 && h > 0) {
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.renderer.setSize(w, h);
+    }
+  };
 
   private tick = (ts: number) => {
     if (!this.lastTs) this.lastTs = ts;
@@ -113,6 +129,7 @@ export class BitCamScene {
 
   public dispose() {
     if (this.animId !== null) cancelAnimationFrame(this.animId);
+    this.resizeObs.disconnect();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement) {
       this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);

@@ -1,0 +1,25 @@
+:root {
+  /* Semantic Surface Tokens */
+  --bg-app: #0b1120;
+  --bg-panel: #111827;
+  --bg-panel-elevated: #151f32;
+  --bg-control: #0f172a;
+  --bg-hover: #1e293b;
+
+  /* Borders */
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(245, 158, 11, 0.42);
+
+  /* Typography */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  /* Petroleum Industrial Accents & Status */
+  --accent-gold: #f59e0b;
+  --accent-orange: #ea580c;
+  --status-safe: #10b981;
+  --status-warn: #f59e0b;
+  --status-danger: #ef4444;
+  --status-info: #06b6d4;
+}

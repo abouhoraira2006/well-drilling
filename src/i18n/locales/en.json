@@ -1,0 +1,288 @@
+{
+  "app": {
+    "title": "Petroleum Engineering Simulator Suite",
+    "subtitle": "Hassi Messaoud 3D — Drilling & Well Control",
+    "backToHub": "Back to Hub",
+    "settings": "Settings",
+    "readyBadge": "Ready",
+    "betaBadge": "Beta",
+    "soonBadge": "Coming Soon"
+  },
+  "hub": {
+    "heroTitle": "Interactive 3D Petroleum Engineering Suite",
+    "heroDesc": "Integrated 3D simulation environment for well drilling, IWCF well control, and oilfield equipment inspection modeled on the Hassi Messaoud geological profile (0 – 3,500 m TVD).",
+    "readySection": "Ready to Use",
+    "upcomingSection": "Upcoming Modules",
+    "launchBtn": "Launch Module",
+    "previewBtn": "Open Preview",
+    "comingSoonNote": "Planned for upcoming releases"
+  },
+  "modules": {
+    "well-drilling": {
+      "title": "Well Drilling & Construction",
+      "desc": "Full 0 – 3,500 m well campaign with casing, cementing, LOT testing, and bit/pipe wear."
+    },
+    "well-control": {
+      "title": "Well Control (IWCF)",
+      "desc": "Kick detection, BOP shut-in, remote choke control, and Driller's Method Kill Sheet."
+    },
+    "equipment-library": {
+      "title": "3D Equipment Library",
+      "desc": "Interactive 3D inspector for drilling hardware (PDC Bit, BOP Stack, Mud Pumps, Shakers)."
+    },
+    "well-completion": {
+      "title": "Well Completion",
+      "desc": "Production tubing design, packers, perforation intervals, and subsurface safety valves."
+    },
+    "well-testing": {
+      "title": "Well Testing",
+      "desc": "Transient pressure analysis (Drawdown & Buildup), permeability, and skin factor evaluation."
+    },
+    "reservoir-sim": {
+      "title": "Reservoir Simulation",
+      "desc": "3D grid porous-media fluid flow, pressure depletion, and saturation tracking."
+    },
+    "sandbox": {
+      "title": "Engineering Sandbox",
+      "desc": "Freeform drag-and-drop 3D canvas for custom professor-guided drilling & completion exercises."
+    }
+  },
+  "subTabs": {
+    "rig3d": "Rig Site 3D",
+    "bopChoke": "BOP & Remote Choke",
+    "equipment": "Equipment Inspector",
+    "lab": "Engineering Lab"
+  },
+  "steps": {
+    "drilling": [
+      "1. Surface (0–100m)",
+      "2. 18-5/8\" Casing",
+      "3. Intermediate (100–1650m)",
+      "4. 13-3/8\" Casing + LOT",
+      "5. Salt Zone (1650–3200m)",
+      "6. 9-5/8\" Casing + LOT",
+      "7. Cambrian (3200–3500m)",
+      "8. 7\" Liner & Complete"
+    ],
+    "wc": [
+      "1. Drilling",
+      "2. Kick Detection",
+      "3. Shut-In Well",
+      "4. SIDPP / SICP",
+      "5. Kill Sheet",
+      "6. 1st Circulation",
+      "7. 2nd Circulation",
+      "8. Well Secured"
+    ],
+    "scenarios": {
+      "guided_driller": "Scenario 1: Cambrian Gas Kick (Driller's Method)",
+      "guided_swab": "Scenario 2: Swab Kick During POOH",
+      "guided_lot": "Scenario 3: Leak-Off Test (LOT & MAASP)",
+      "free_wc": "Free Well Control Test"
+    },
+    "geohazards": "Random Geohazards",
+    "lagTime": "Realistic Lag Time"
+  },
+  "kpi": {
+    "tvd": "True Vertical Depth (TVD)",
+    "rop": "Rate of Penetration (ROP)",
+    "mwEcd": "Mud Weight (MW / ECD)",
+    "spp": "Standpipe Pressure (SPP)",
+    "wobTorque": "WOB / Torque",
+    "bitHealth": "PDC Bit Health",
+    "bhp": "Bottomhole Pressure (BHP)",
+    "pitGain": "Pit Gain",
+    "strokes": "Pump Strokes",
+    "reset": "Reset"
+  },
+  "rig3d": {
+    "overview": "Overview",
+    "rotate": "Rotate",
+    "autoFollow": "Auto Follow",
+    "autoFollowTitle": "Automatically follow active rig operation with camera",
+    "autoBuild": "Auto Build",
+    "fast": "Fast 75s",
+    "medium": "Medium 3m",
+    "slow": "Normal 5m",
+    "slowdown": "Auto 1x Slowdown for Event Observation",
+    "live": "LIVE",
+    "done": "DONE",
+    "standby": "STANDBY",
+    "paused": "PAUSED",
+    "casingOverlay": "Out of Hole — Casing & Cementing",
+    "trippingOverlay": "Tripping Drill String (POOH / RIH)",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit Fullscreen"
+  },
+  "bopChoke": {
+    "title": "Koomey 10,000 psi BOP Control Panel",
+    "annular": "Annular Preventer",
+    "pipeRams": "Upper Pipe Rams",
+    "chokeValve": "Choke HCR Valve",
+    "killValve": "Kill Line Check Valve",
+    "remoteChoke": "Remote Choke Opening",
+    "pumpKillMud": "Pump Kill Mud",
+    "bopSpecs": "BOP Specs",
+    "killSheetTitle": "Auto Kill Sheet (IWCF)",
+    "refreshCalc": "Recalculate",
+    "currentMw": "Current MW",
+    "kmw": "Kill Mud Weight (KMW)",
+    "scr": "Slow Pump Pressure (SCR)",
+    "icp": "Initial Circulating Pressure (ICP)",
+    "fcp": "Final Circulating Pressure (FCP)",
+    "stbStrokes": "Surface to Bit Strokes",
+    "btsStrokes": "Bit to Surface Strokes",
+    "totalStrokes": "Total Circulation Strokes",
+    "emptyHint": "Click 'Recalculate' to generate Kill Sheet data for current depth."
+  },
+  "leftPanel": {
+    "livePressureTitle": "Live Pressure & Kill Schedule",
+    "strataTitle": "Hassi Messaoud Strata & Casing",
+    "limitsTitle": "Wellbore Limits & Asset Health",
+    "formation": "Formation",
+    "bitHealth": "Bit Health",
+    "pipeFatigue": "Pipe Fatigue",
+    "casingShoe": "Casing Shoe",
+    "scorecardTitle": "Performance Scorecard"
+  },
+  "controls": {
+    "stopAuto": "Stop Auto",
+    "startAuto": "Auto Build",
+    "manual": "Manual",
+    "speedSlow": "Normal (5m)",
+    "speedMedium": "Fast (3m)",
+    "speedFast": "Turbo (75s)",
+    "resetToDefault": "Reset to Default (Safe)",
+    "mw": "Mud Weight (MW)",
+    "spm": "Pump Speed (SPM)",
+    "wob": "WOB",
+    "rpm": "RPM",
+    "tripping": "Tripping",
+    "drill": "Drill",
+    "makeConnection": "Make Connection",
+    "replaceBit": "Replace Bit",
+    "runCasing": "Run Casing & Cement",
+    "lotTest": "LOT Test",
+    "pooh": "POOH",
+    "openBop": "Open BOP",
+    "closeBop": "Close BOP",
+    "openChoke": "Open Choke",
+    "closeChoke": "Close Choke",
+    "pumpKillMud": "Pump Kill Mud"
+  },
+  "footer": {
+    "stageOf": "Stage {current} of {total}",
+    "blowoutAction": "Click 'Reset to Default (Safe)' to regain well control.",
+    "completed": "Campaign completed — Well drilled & cased to 3,500 m TVD.",
+    "notStarted": "Standby — Press 'Auto Build' or 'Manual' to begin drilling.",
+    "paused": "Simulation paused — Press Play to continue.",
+    "drillingActive": "Drilling ahead in wellbore...",
+    "wcActive": "IWCF Well Control active — Monitor Flow Out & Pit Gain and shut in BOP on kick."
+  },
+  "lot": {
+    "title": "Leak-Off Test (LOT) & Fracture Margin",
+    "volume": "Volume Pumped",
+    "surfaceP": "Surface Pressure",
+    "maaspAllowed": "Allowed MAASP",
+    "leakedOffMsg": "Leak-Off Point reached! MAASP updated. Stop pumping and resume drilling.",
+    "pumpStep": "Pump +40 L",
+    "finish": "Finish LOT & Resume Drilling"
+  },
+  "lab": {
+    "title": "Engineering Lab & Driller's Console",
+    "desc": "Adjust live drilling parameters to inspect pressure windows, rheology curves, and kick/loss margins.",
+    "albian": "Albian (1,350 m)",
+    "trias": "Trias Salifère (2,800 m)",
+    "cambrian": "Cambrian (3,420 m)",
+    "stopKick": "Stop Kick (+45 bar)",
+    "simKick": "Simulate Kick",
+    "paramsTitle": "Drilling Parameters",
+    "tvd": "TVD",
+    "mw": "MW",
+    "flowRate": "Flow Rate"
+  },
+  "settings": {
+    "title": "Application Settings",
+    "subtitle": "Suite preferences, language, updates & documentation",
+    "backToSim": "Back",
+    "navAbout": "About & Updates",
+    "navAboutSub": "Version & Updates",
+    "navSim": "Simulation Preferences",
+    "navSimSub": "Physics & Camera",
+    "navAppearance": "Appearance",
+    "navAppearanceSub": "Theme & Display",
+    "navLang": "Language & Units",
+    "navLangSub": "Language & Units",
+    "navItDocs": "Technical Docs (IT)",
+    "navItDocsSub": "Technical README",
+    "aboutTitle": "Well Drilling Simulator",
+    "aboutDesc": "Hassi Messaoud 3D Drilling & Well Control Simulator (0 – 3,500 m TVD)",
+    "updatesTitle": "Updates & Release Notes",
+    "updatesDesc": "Check for official signed updates or review what's new in the installed release.",
+    "simTitle": "Simulation & Physics Preferences",
+    "simDesc": "Configure 3D camera behavior and physics options with zero performance overhead.",
+    "autoFollowTitle": "Auto Camera Follow",
+    "autoFollowDesc": "Automatically frame the rig floor, BOP, or drill bit based on active operation",
+    "lagTimeTitle": "Realistic Lag Time",
+    "lagTimeDesc": "Simulate mud transit delay from surface pumps to downhole",
+    "geoTitle": "Random Geohazards",
+    "geoDesc": "Enable stochastic pore-pressure variations inside IWCF Well Control",
+    "themeTitle": "Appearance & Theme",
+    "themeDesc": "Choose the interface theme suited for your workspace.",
+    "langTitle": "Language & Engineering Units",
+    "langDesc": "Select interface language; text direction updates immediately.",
+    "uiLangLabel": "Interface Language",
+    "unitsLabel": "Engineering Units",
+    "itTitle": "Technical & Academic Documentation — README",
+    "itDesc": "Reference guide for IT administrators and developers (loaded from README.md)."
+  },
+  "updater": {
+    "checkBtn": "Check for Updates",
+    "checking": "Checking...",
+    "upToDate": "Up to date (v{version})",
+    "offlineErr": "Unable to reach update server (check internet connection)",
+    "browserOnly": "Auto-updater is available in the desktop app only",
+    "modalTitle": "New Update Available",
+    "releaseNotes": "Release Notes:",
+    "downloading": "Downloading & Installing...",
+    "updateNow": "Update Now",
+    "updating": "Updating...",
+    "later": "Later",
+    "installErr": "Update installation failed. Please try again later."
+  },
+  "changelog": {
+    "buttonLabel": "What's New (Changelog)",
+    "modalTitle": "Version History — What's New",
+    "installedVer": "Installed version:",
+    "currentBadge": "Current",
+    "close": "Close"
+  },
+  "equipmentLib": {
+    "title": "3D Oilfield Equipment Library",
+    "subtitle": "Interactive 3D inspection of drilling hardware and engineering specifications",
+    "searchPlaceholder": "Search equipment or specs...",
+    "allCategories": "All",
+    "autoRotate": "Auto Rotate",
+    "resetView": "Reset View",
+    "specsTitle": "Engineering Specifications",
+    "subtypesTitle": "Subtypes & Variants",
+    "no3dNote": "Interactive 3D mesh for this item is scheduled next — technical specifications are available below."
+  },
+  "eqInspector": {
+    "title": "Field Equipment Inspector",
+    "desc": "Hover for live telemetry or click any unit to open full engineering specifications.",
+    "searchPlaceholder": "Search equipment (e.g. Shale Shaker, BOP, Top Drive)...",
+    "quickPreview": "Quick Preview",
+    "countPrefix": "Displayed equipment:",
+    "inspect": "Inspect",
+    "geoHeading": "Hassi Messaoud Stratigraphy & Casing Program (0 – 3,500 m)",
+    "liveTel": "Live Operating Telemetry",
+    "techSpecs": "Technical Specifications",
+    "model": "Model / Type",
+    "pressure": "Pressure Rating",
+    "dimensions": "Dimensions & Capacity",
+    "power": "Power Rating",
+    "particleCut": "Particle Cut",
+    "close": "Close"
+  }
+}

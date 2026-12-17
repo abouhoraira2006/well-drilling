@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useCampaignStore } from "../stores/campaignStore";
 
+const { t } = useI18n();
 const { cState, pumpLotStep, sendEvent } = useCampaignStore();
 
 const st = computed(() => cState.campaignState);
@@ -53,7 +55,7 @@ async function finishLot() {
       <div class="lot-modal" role="dialog" aria-modal="true">
         <header class="lot-hdr">
           <div>
-            <h3>📈 اختبار التسرب وتحديد ضغط التشقق | Leak-Off Test (LOT)</h3>
+            <h3>{{ t("lot.title") }}</h3>
             <p class="lot-sub mono">
               Casing Shoe: {{ st.last_casing_shoe_m.toFixed(0) }} m • MW: {{ st.mud_weight_sg.toFixed(2) }} g/cm³
             </p>
@@ -128,11 +130,11 @@ async function finishLot() {
           <!-- Live LOT Metrics -->
           <div class="lot-stats">
             <div class="l-stat">
-              <span>الحجم المضغوط (Volume)</span>
+              <span>{{ t("lot.volume") }}</span>
               <strong class="mono">{{ st.lot_volume_pumped_l.toFixed(0) }} L</strong>
             </div>
             <div class="l-stat">
-              <span>ضغط السطح (Surface P)</span>
+              <span>{{ t("lot.surfaceP") }}</span>
               <strong class="mono">{{ (latestPoint?.pressureBar ?? 0).toFixed(1) }} bar</strong>
             </div>
             <div class="l-stat">
@@ -140,21 +142,21 @@ async function finishLot() {
               <strong class="mono">{{ st.lot_emw_sg.toFixed(2) }} g/cm³</strong>
             </div>
             <div class="l-stat">
-              <span>MAASP المسموح</span>
+              <span>{{ t("lot.maaspAllowed") }}</span>
               <strong class="mono">{{ st.maasp_bar.toFixed(1) }} bar</strong>
             </div>
           </div>
 
           <div v-if="latestPoint?.leakedOff" class="lot-alert">
-            ✅ تم الوصول إلى نقطة التسرب (Leak-Off Point)! تم تحديث <strong>MAASP = {{ st.maasp_bar.toFixed(1) }} bar</strong>. أوقف الضخ وعد للحفر.
+            {{ t("lot.leakedOffMsg") }} (MAASP = {{ st.maasp_bar.toFixed(1) }} bar)
           </div>
 
           <div class="lot-actions">
             <button class="pump-btn" @click="pumpLotStep(40)">
-              💧 ضخ +40 لتر (Pump +40 L)
+              {{ t("lot.pumpStep") }}
             </button>
             <button class="done-btn" @click="finishLot">
-              ⛏️ إنهاء الاختبار والعودة للحفر
+              {{ t("lot.finish") }}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { createApp } from "vue";
 import "./styles/theme.css";
+import { i18n } from "./i18n";
 import App from "./App.vue";
 
-createApp(App).mount("#app");
+createApp(App).use(i18n).mount("#app");

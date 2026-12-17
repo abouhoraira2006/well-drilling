@@ -969,4 +969,50 @@ mod tests {
         assert!(!safe.kick_active);
         assert!((safe.mud_weight_sg - 1.98).abs() < 1e-6);
     }
+
+    #[test]
+    fn test_cambrian_underbalanced_triggers_organic_kick() {
+        let mut s = CampaignState::default();
+        s.tvd_m = 3400.0;
+        s.bit_depth_m = 3400.0;
+        s.last_casing_shoe_m = 3200.0;
+        s.mud_weight_sg = 1.15; // Below Cambrian pore pressure (~1.40)
+        let out = step_campaign(s, 1.0);
+        assert!(out.state.kick_active, "Low MW in Cambrian must trigger organic kick");
+    }
+
+    #[test]
+    fn test_realistic_bit_wear_100m_drilling() {
+        let mut s = CampaignState::default();
+        s.tvd_m = 500.0;
+        s.bit_depth_m = 500.0;
+        s.mud_weight_sg = 1.08;
+        s.wob_tons = 12.0;
+        s.rpm = 110.0;
+        // Simulate ~100 m of drilling in Senonian
+        while s.tvd_m < 600.0 {
+            let out = step_campaign(s, 30.0);
+            s = out.state;
+        }
+        assert!(
+            s.bit_health_pct > 50.0,
+            "PDC bit should retain >50% health after 100m normal drilling, got {}",
+            s.bit_health_pct
+        );
+    }
+
+    #[test]
+    fn test_reset_to_safe_across_all_formations() {
+        let depths = [50.0, 600.0, 1350.0, 2000.0, 2800.0, 3220.0, 3400.0];
+        for d in depths {
+            let mut s = CampaignState::default();
+            s.tvd_m = d;
+            s.bit_depth_m = d;
+            let safe = reset_campaign_to_safe(s);
+            let out = step_campaign(safe, 1.0);
+            assert!(!out.state.kick_active, "Safe reset must not kick at {d}m");
+            assert!(!out.state.salt_creep_active, "Safe reset must not salt-creep at {d}m");
+            assert!(!out.state.lost_circulation_active, "Safe reset must not lose circulation at {d}m");
+        }
+    }
 }

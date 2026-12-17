@@ -1,21 +1,17 @@
+@import "./tokens.css";
+
 :root {
-  --bg-primary: #0b1120;
-  --bg-secondary: #111827;
-  --bg-panel: #151f32;
-  --bg-elevated: #1e293b;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(245, 158, 11, 0.4);
+  --bg-primary: var(--bg-app);
+  --bg-secondary: var(--bg-panel);
+  --bg-panel: var(--bg-panel-elevated);
+  --bg-elevated: var(--bg-hover);
 
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-
-  --oil-gold: #f59e0b;
-  --safety-orange: #ea580c;
+  --oil-gold: var(--accent-gold);
+  --safety-orange: var(--accent-orange);
   --mud-brown: #78350f;
-  --gas-red: #ef4444;
-  --safe-emerald: #10b981;
-  --info-cyan: #06b6d4;
+  --gas-red: var(--status-danger);
+  --safe-emerald: var(--status-safe);
+  --info-cyan: var(--status-info);
 
   --font-sans: "Cairo", "Tajawal", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -30,13 +26,23 @@
 html,
 body,
 #app {
-  height: 100%;
   width: 100%;
+  height: 100vh;
+  max-width: 100vw;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Touch / tablet-friendly tap targets */
+@media (pointer: coarse) {
+  button,
+  select,
+  input[type="range"] {
+    min-height: 36px;
+  }
 }
 
 .mono {
@@ -62,7 +68,7 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--bg-hover);
   border-radius: 4px;
 }
 

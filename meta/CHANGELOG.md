@@ -16,6 +16,23 @@ TEMPLATE FOR FUTURE RELEASES:
 - ...
 -->
 
+## [Unreleased]
+
+### Added
+- **Multi-Module Suite Architecture & Home Hub (`src/views/HomeHub.vue`):** Centralized module registry (`src/modules/registry.ts`) grouping active (`well-drilling`, `well-control`), beta (`equipment-library`), and upcoming (`well-completion`, `well-testing`, `reservoir-sim`, `sandbox`) modules with a `Back to Hub` navigation flow.
+- **Centralized Rust IPC Bridge (`src/core/physicsBridge.ts`):** Unified entry point for all Tauri `invoke(...)` physics commands.
+- **Modular 3D Models & Registry (`src/three/models/`):** Split `RigModels.ts` into `shared.ts`, `derrick.ts`, `rigFloor.ts`, `bopStack.ts`, `mudSystem.ts`, and `drillBit.ts`, registered in `src/three/models/registry.ts` alongside placeholder directories (`completion/`, `well-test/`, `reservoir/`).
+- **Prototype 3D Equipment Library (`src/modules/equipment-library/`):** Searchable catalog with category filters, subtype variants, engineering specs, and an interactive Three.js `EquipmentViewer3D`.
+- **Multi-Language Support (`vue-i18n`):** Added `ar` (`RTL`), `en` (`LTR`), and `fr` (`LTR`) locales with a persistent `AR | EN | FR` header switcher while preserving universal petroleum abbreviations (`BOP`, `SPP`, `SIDPP`, `SICP`, `BHP`, `ECD`, `MW`, `ROP`, `WOB`, `RPM`, `SPM`, `LOT`, `MAASP`, `PDC`, `IWCF`).
+- **CSS Design Tokens (`src/styles/tokens.css`):** Semantic CSS variables for consistent future theming.
+- **Planning Docs (`Docs/ROADMAP.md`, `Docs/SANDBOX_SPEC.md`):** Architecture summary and Sandbox workspace specification.
+- **3D Simulation Fullscreen / Zen Mode (`RigSite3DView.vue`):** Added a Fullscreen toggle button (and `Escape` shortcut) to view the 3D drilling simulation without surrounding telemetry panels or numeric HUD overlays.
+- **Automated Test Suite & CI Release Gate:** Added Vitest unit tests (`src/__tests__/`) and Rust physics tests (`cargo test`) enforced by `bun run check` and `.github/workflows/release.yml` prior to release packaging.
+- **Open-Source Licensing & SignPath Documentation:** Added GNU GPL-3.0 `LICENSE` and updated `README.md` with reproducible build instructions and SignPath Foundation code signing policy.
+
+### Fixed
+- **Responsive Layout & Multi-Screen Compatibility:** Configured `src-tauri/tauri.conf.json` (`maximized: true`, `center: true`, `resizable: true`, `width: 1280`, `height: 720`, `minWidth: 960`, `minHeight: 600`), added flexible sizing/breakpoints across `theme.css`, `App.vue`, `HomeHub.vue`, `TopStepTracker.vue`, `KpiStrip.vue`, `LeftAnalyticsPanel.vue`, `DrillersControlBar.vue`, and `EquipmentLibraryView.vue` (supporting 12"–18" laptops, 1366x768–4K, 100%–150% DPI, unmaximized windows, and touch targets), and added `ResizeObserver` + DPI-aware pixel ratio updates to `RigScene.ts` and `BitCamScene.ts`.
+
 ## [0.1.3] - 2026-12-17
 
 ### Added

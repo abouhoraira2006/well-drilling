@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { physicsApi } from "../services/physicsApi";
+import { useI18n } from "vue-i18n";
+import { physicsBridge } from "../core/physicsBridge";
 import { useSimulatorStore } from "../stores/simulatorStore";
 import type { PressureWindowPoint } from "../types/physics";
 
+const { t, locale } = useI18n();
 const { state, currentFormation, refreshTelemetry } = useSimulatorStore();
 
 const pressureProfile = ref<PressureWindowPoint[]>([]);
@@ -13,7 +15,7 @@ async function updateLabSimulation() {
   state.params.simulate_kick_offset_bar = kickToggle.value ? 45.0 : null;
   await refreshTelemetry();
   if (state.telemetry) {
-    pressureProfile.value = await physicsApi.getPressureWindowProfile(
+    pressureProfile.value = await physicsBridge.getPressureWindowProfile(
       state.params.mud_weight_sg,
       state.telemetry.hydraulics.ecd_sg,
       100
@@ -167,54 +169,49 @@ const alertClass = computed(() => {
     <!-- Top Header & Formation Presets -->
     <div class="lab-header">
       <div>
-        <h2 class="lab-title">
-          📊 المختبر الهندسي ولوحة الحفار | Engineering Lab &amp; Driller's Console
-        </h2>
-        <p class="lab-desc">
-          تحكم في معاملات الحفر لحظياً لمراقبة نافذة الضغط، منحنى الريولوجيا، وتحذيرات التدفق وفقدان السائل.
-        </p>
+        <h2 class="lab-title">{{ t("lab.title") }}</h2>
+        <p class="lab-desc">{{ t("lab.desc") }}</p>
       </div>
 
       <div class="preset-bar">
-        <button class="preset-btn" @click="applyPreset('albian')">الألبيان (1,350 م)</button>
-        <button class="preset-btn" @click="applyPreset('trias')">الملح الثلاثي (2,800 م)</button>
-        <button class="preset-btn" @click="applyPreset('cambrian')">مكمن الكمبري (3,420 م)</button>
+        <button class="preset-btn" @click="applyPreset('albian')">{{ t("lab.albian") }}</button>
+        <button class="preset-btn" @click="applyPreset('trias')">{{ t("lab.trias") }}</button>
+        <button class="preset-btn" @click="applyPreset('cambrian')">{{ t("lab.cambrian") }}</button>
         <button
           class="kick-btn"
           :class="{ active: kickToggle }"
           @click="kickToggle = !kickToggle"
         >
-          🚨 {{ kickToggle ? "إيقاف التدفق (+45 bar)" : "محاكاة Kick" }}
+          {{ kickToggle ? t("lab.stopKick") : t("lab.simKick") }}
         </button>
       </div>
     </div>
 
     <!-- Real-Time Well Control Alert Banner -->
     <div v-if="state.telemetry" class="wc-banner" :class="alertClass">
-      <div class="wc-msg-ar">{{ state.telemetry.well_control.message_ar }}</div>
-      <div class="wc-msg-en ltr-inline">{{ state.telemetry.well_control.message_en }}</div>
+      <div class="wc-msg-ar">{{ locale === 'ar' ? state.telemetry.well_control.message_ar : state.telemetry.well_control.message_en }}</div>
     </div>
 
     <!-- Main 3-Column Grid: Sliders | Driller's Console | Charts -->
     <div class="lab-grid">
       <!-- Column 1: Parameter Sliders -->
       <section class="panel sliders-panel">
-        <h3 class="panel-title">معاملات التشغيل | Drilling Parameters</h3>
+        <h3 class="panel-title">{{ t("lab.paramsTitle") }}</h3>
 
         <div class="slider-item">
           <div class="slider-lbl">
-            <span>العمق الرأسي (TVD)</span>
+            <span>{{ t("lab.tvd") }}</span>
             <span class="mono val">{{ state.params.tvd_m }} m</span>
           </div>
           <input v-model.number="state.params.tvd_m" type="range" min="50" max="3500" step="10" />
           <div class="slider-sub" v-if="currentFormation">
-            {{ currentFormation.name_ar }} • {{ state.telemetry?.well_control.temperature_c.toFixed(0) }}°C
+            {{ locale === 'ar' ? currentFormation.name_ar : currentFormation.name_en }} • {{ state.telemetry?.well_control.temperature_c.toFixed(0) }}°C
           </div>
         </div>
 
         <div class="slider-item">
           <div class="slider-lbl">
-            <span>كثافة الطين (Mud Weight)</span>
+            <span>{{ t("lab.mw") }}</span>
             <span class="mono val">{{ state.params.mud_weight_sg.toFixed(2) }} g/cm³ ({{ mwPpg }} ppg)</span>
           </div>
           <input v-model.number="state.params.mud_weight_sg" type="range" min="0.95" max="2.30" step="0.01" />
@@ -222,7 +219,7 @@ const alertClass = computed(() => {
 
         <div class="slider-item">
           <div class="slider-lbl">
-            <span>معدل الضخ (Flow Rate)</span>
+            <span>{{ t("lab.flowRate") }}</span>
             <span class="mono val">{{ state.params.flow_rate_lpm }} L/min ({{ flowGpm }} GPM)</span>
           </div>
           <input v-model.number="state.params.flow_rate_lpm" type="range" min="500" max="4000" step="50" />

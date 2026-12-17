@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import { History, X } from "lucide-vue-next";
 import changelogRaw from "../../meta/CHANGELOG.md?raw";
 import { renderInlineMarkdown } from "../utils/markdown";
@@ -20,6 +21,7 @@ defineProps<{
   buttonLabel?: string;
 }>();
 
+const { t } = useI18n();
 const showModal = ref(false);
 const currentVersion = pkg.version;
 
@@ -88,9 +90,9 @@ function badgeClass(type: string): string {
         <div class="cl-modal">
           <div class="cl-hdr">
             <div>
-              <h3>سجل التحديثات — What's New</h3>
+              <h3>{{ t("changelog.modalTitle") }}</h3>
               <p class="cl-sub ltr-inline">
-                Installed version: <strong>v{{ currentVersion }}</strong>
+                {{ t("changelog.installedVer") }} <strong>v{{ currentVersion }}</strong>
               </p>
             </div>
             <button class="cl-close" @click="showModal = false">
@@ -112,7 +114,7 @@ function badgeClass(type: string): string {
                     v-if="entry.version === currentVersion"
                     class="cl-current-pill mono"
                   >
-                    Current
+                    {{ t("changelog.currentBadge") }}
                   </span>
                 </div>
                 <span v-if="entry.date" class="cl-ver-date mono">
@@ -141,7 +143,7 @@ function badgeClass(type: string): string {
 
           <div class="cl-footer">
             <button class="cl-btn close" @click="showModal = false">
-              إغلاق
+              {{ t("changelog.close") }}
             </button>
           </div>
         </div>

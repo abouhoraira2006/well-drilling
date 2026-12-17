@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Formation } from "../types/physics";
-import { createPdcBitMesh } from "./PdcBitMesh";
+import { createPdcBitMesh } from "./models/drillBit";
 
 export interface WellboreLabel2D {
   id: string;

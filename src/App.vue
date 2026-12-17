@@ -1,34 +1,44 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { useSim3dStore, type MainSubTab } from "./stores/sim3dStore";
 import { useSimulatorStore } from "./stores/simulatorStore";
 
+import { SUITE_MODULES } from "./modules/registry";
+import HomeHub from "./views/HomeHub.vue";
+import EquipmentLibraryView from "./modules/equipment-library/EquipmentLibraryView.vue";
+import ComingSoonModule from "./components/ComingSoonModule.vue";
 import TopStepTracker from "./components/TopStepTracker.vue";
 import KpiStrip from "./components/KpiStrip.vue";
 import RigSite3DView from "./components/RigSite3DView.vue";
 import BopChokeView from "./components/BopChokeView.vue";
-import EquipmentInspectorView from "./components/EquipmentInspectorView.vue";
+import EquipmentInspectorView from "./modules/equipment-library/components/EquipmentInspectorView.vue";
 import EngineeringLab from "./components/EngineeringLab.vue";
 import LeftAnalyticsPanel from "./components/LeftAnalyticsPanel.vue";
 import DrillersControlBar from "./components/DrillersControlBar.vue";
 import GuidedFooter from "./components/GuidedFooter.vue";
-import EquipmentDrawer from "./components/EquipmentDrawer.vue";
+import EquipmentDrawer from "./modules/equipment-library/components/EquipmentDrawer.vue";
 import LotChartModal from "./components/LotChartModal.vue";
 import SettingsView from "./components/SettingsView.vue";
 
-const { s3d, init } = useSim3dStore();
+const { t } = useI18n();
+const { s3d, init, openSuiteModule, goToHub } = useSim3dStore();
 const { state: simState, initStore } = useSimulatorStore();
 
-const subTabs = computed<{ id: MainSubTab; labelAr: string; labelEn: string }[]>(() => {
-  const base: { id: MainSubTab; labelAr: string; labelEn: string }[] = [
-    { id: "rig_3d", labelAr: "موقع الحفر 3D", labelEn: "Rig Site 3D" },
+const currentComingSoonModule = computed(() =>
+  SUITE_MODULES.find((m) => m.id === s3d.activeModuleId) ?? SUITE_MODULES[3]
+);
+
+const subTabs = computed<{ id: MainSubTab; label: string }[]>(() => {
+  const base: { id: MainSubTab; label: string }[] = [
+    { id: "rig_3d", label: t("subTabs.rig3d") },
   ];
   if (s3d.primaryModule === "well_control") {
-    base.push({ id: "bop_choke", labelAr: "BOP والخانق", labelEn: "BOP & Remote Choke" });
+    base.push({ id: "bop_choke", label: t("subTabs.bopChoke") });
   }
   base.push(
-    { id: "equipment", labelAr: "فحص المعدات", labelEn: "Equipment Inspector" },
-    { id: "lab", labelAr: "المختبر والمنحنيات", labelEn: "Engineering Lab" }
+    { id: "equipment", label: t("subTabs.equipment") },
+    { id: "lab", label: t("subTabs.lab") }
   );
   return base;
 });
@@ -58,18 +68,36 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="iwcf-shell">
-    <TopStepTracker />
+  <div class="iwcf-shell" :class="{ 'sim-fullscreen': s3d.simFullscreen }">
+    <TopStepTracker v-if="!s3d.simFullscreen" />
 
     <SettingsView v-if="s3d.showSettingsPage" />
 
+    <HomeHub
+      v-else-if="s3d.activeModuleId === 'hub'"
+      @select-module="openSuiteModule"
+    />
+
+    <EquipmentLibraryView
+      v-else-if="s3d.activeModuleId === 'equipment-library'"
+    />
+
+    <ComingSoonModule
+      v-else-if="
+        s3d.activeModuleId !== 'well-drilling' &&
+        s3d.activeModuleId !== 'well-control'
+      "
+      :module="currentComingSoonModule"
+      @back="goToHub"
+    />
+
     <template v-else>
-      <KpiStrip />
+      <KpiStrip v-if="!s3d.simFullscreen" />
 
       <div class="main-workspace">
         <!-- Center-Right: Sub-Tabs & Active Viewport -->
         <main class="center-pane">
-          <nav class="subtab-bar">
+          <nav v-if="!s3d.simFullscreen" class="subtab-bar">
             <button
               v-for="tab in subTabs"
               :key="tab.id"
@@ -77,8 +105,7 @@ onMounted(async () => {
               :class="{ active: s3d.activeSubTab === tab.id }"
               @click="s3d.activeSubTab = tab.id"
             >
-              <span>{{ tab.labelAr }}</span>
-              <span class="ltr-inline sub-en">{{ tab.labelEn }}</span>
+              <span>{{ tab.label }}</span>
             </button>
           </nav>
 
@@ -91,11 +118,11 @@ onMounted(async () => {
         </main>
 
         <!-- Left Column: Live Pressure Chart, Limits & Scorecard -->
-        <LeftAnalyticsPanel />
+        <LeftAnalyticsPanel v-if="!s3d.simFullscreen" />
       </div>
 
-      <DrillersControlBar />
-      <GuidedFooter />
+      <DrillersControlBar v-if="!s3d.simFullscreen" />
+      <GuidedFooter v-if="!s3d.simFullscreen" />
     </template>
 
     <!-- Global Modals & Drawers -->
@@ -109,23 +136,48 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  width: 100vw;
+  width: 100%;
+  max-width: 100vw;
   background: var(--bg-primary);
   overflow: hidden;
 }
 
 .main-workspace {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   padding: 8px 14px;
   display: flex;
   gap: 10px;
 }
 
+.iwcf-shell.sim-fullscreen .main-workspace {
+  padding: 0;
+  gap: 0;
+}
+
+@media (max-width: 1366px) {
+  .main-workspace {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+
+  .subtab-btn {
+    padding: 5px 10px;
+    font-size: 0.74rem;
+  }
+}
+
 @media (max-width: 1150px) {
   .main-workspace {
     flex-direction: column;
     overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .iwcf-shell:not(.sim-fullscreen) .center-pane {
+    flex: 1 0 300px;
+    min-height: 280px;
   }
 }
 

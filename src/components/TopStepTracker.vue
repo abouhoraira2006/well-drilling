@@ -1,48 +1,39 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Drill, Flame, Settings, ShieldAlert } from "lucide-vue-next";
+import { useI18n } from "vue-i18n";
+import { Drill, Flame, Home, Settings, ShieldAlert } from "lucide-vue-next";
 import { useSim3dStore, type WellControlScenario } from "../stores/sim3dStore";
 import CustomSelect from "./CustomSelect.vue";
+
+const { t, tm } = useI18n();
 
 const {
   s3d,
   st,
   currentStepIndex,
-  switchPrimaryModule,
+  openSuiteModule,
+  goToHub,
   loadWellControlScenario,
 } = useSim3dStore();
 
-const drillingSteps = [
-  "1. السطحي (0–100m)",
-  "2. تغليف 18-5/8\"",
-  "3. المتوسط (100–1650m)",
-  "4. تغليف 13-3/8\"+LOT",
-  "5. الملح (1650–3200m)",
-  "6. تغليف 9-5/8\"+LOT",
-  "7. الكمبري (3200–3500m)",
-  "8. بطانة 7\" وإتمام",
-];
+const isDrillingOrWc = computed(
+  () =>
+    !s3d.showSettingsPage &&
+    (s3d.activeModuleId === "well-drilling" || s3d.activeModuleId === "well-control")
+);
 
-const wcSteps = [
-  "1. الحفر",
-  "2. كشف الـ Kick",
-  "3. إغلاق البئر",
-  "4. SIDPP / SICP",
-  "5. Kill Sheet",
-  "6. الدورة 1",
-  "7. الدورة 2",
-  "8. البئر آمن",
-];
+const drillingSteps = computed(() => tm("steps.drilling") as string[]);
+const wcSteps = computed(() => tm("steps.wc") as string[]);
 
-const wcScenarios: { value: WellControlScenario; label: string }[] = [
-  { value: "guided_driller", label: "سيناريو 1: تدفق غازي في مكمن الكمبري (Driller's Method)" },
-  { value: "guided_swab", label: "سيناريو 2: تدفق شفط أثناء السحب (Swab Kick)" },
-  { value: "guided_lot", label: "سيناريو 3: اختبار التسرب وحماية الحذاء (LOT & MAASP)" },
-  { value: "free_wc", label: "اختبار حر (Free Well Control Test)" },
-];
+const wcScenarios = computed<{ value: WellControlScenario; label: string }[]>(() => [
+  { value: "guided_driller", label: t("steps.scenarios.guided_driller") },
+  { value: "guided_swab", label: t("steps.scenarios.guided_swab") },
+  { value: "guided_lot", label: t("steps.scenarios.guided_lot") },
+  { value: "free_wc", label: t("steps.scenarios.free_wc") },
+]);
 
 const activeSteps = computed(() =>
-  s3d.primaryModule === "drilling" ? drillingSteps : wcSteps
+  s3d.primaryModule === "drilling" ? drillingSteps.value : wcSteps.value
 );
 
 const progressPct = computed(() => {
@@ -58,68 +49,78 @@ const progressPct = computed(() => {
   <header class="top-header">
     <div class="hdr-row">
       <div class="brand">
+        <button
+          v-if="s3d.activeModuleId !== 'hub' || s3d.showSettingsPage"
+          class="hub-back-btn"
+          :title="t('app.backToHub')"
+          @click="goToHub"
+        >
+          <Home :size="15" />
+          <span>{{ t("app.backToHub") }}</span>
+        </button>
+
         <div class="brand-icon-svg">
           <Flame :size="20" :stroke-width="2.2" />
         </div>
         <div>
-          <h1 class="brand-title">محاكي حاسي مسعود 3D</h1>
-          <p class="brand-sub ltr-inline">Hassi Messaoud 3D Drilling &amp; Well Control</p>
+          <h1 class="brand-title">{{ t("app.title") }}</h1>
+          <p class="brand-sub">{{ t("app.subtitle") }}</p>
         </div>
       </div>
 
-      <!-- Primary 2-Module Switcher -->
-      <div class="primary-switcher">
+      <!-- Primary 2-Module Switcher (shown inside Drilling / Well Control) -->
+      <div v-if="isDrillingOrWc" class="primary-switcher">
         <button
           class="mod-tab"
-          :class="{ active: !s3d.showSettingsPage && s3d.primaryModule === 'drilling' }"
-          @click="switchPrimaryModule('drilling')"
+          :class="{ active: s3d.primaryModule === 'drilling' }"
+          @click="openSuiteModule('well-drilling')"
         >
           <Drill :size="15" />
-          <span>محاكاة الحفر وبناء البئر</span>
+          <span>{{ t("modules.well-drilling.title") }}</span>
         </button>
         <button
           class="mod-tab wc"
-          :class="{ active: !s3d.showSettingsPage && s3d.primaryModule === 'well_control' }"
-          @click="switchPrimaryModule('well_control')"
+          :class="{ active: s3d.primaryModule === 'well_control' }"
+          @click="openSuiteModule('well-control')"
         >
           <ShieldAlert :size="15" />
-          <span>محاكاة السيطرة على البئر (IWCF)</span>
+          <span>{{ t("modules.well-control.title") }}</span>
         </button>
       </div>
 
       <div class="mode-controls">
         <CustomSelect
-          v-if="s3d.primaryModule === 'well_control'"
+          v-if="isDrillingOrWc && s3d.primaryModule === 'well_control'"
           :model-value="s3d.wcScenario"
           :options="wcScenarios"
           min-width="290px"
           @update:model-value="loadWellControlScenario($event as WellControlScenario)"
         />
 
-        <label v-if="s3d.primaryModule === 'well_control'" class="opt-toggle">
+        <label v-if="isDrillingOrWc && s3d.primaryModule === 'well_control'" class="opt-toggle">
           <input v-model="s3d.randomGeohazards" type="checkbox" />
-          <span>مفاجآت جيولوجية</span>
+          <span>{{ t("steps.geohazards") }}</span>
         </label>
 
-        <label class="opt-toggle">
+        <label v-if="isDrillingOrWc" class="opt-toggle">
           <input v-model="s3d.realisticLagTime" type="checkbox" />
-          <span>تأخير الطين الواقعي</span>
+          <span>{{ t("steps.lagTime") }}</span>
         </label>
 
         <button
           class="settings-nav-btn"
           :class="{ active: s3d.showSettingsPage }"
-          title="إعدادات التطبيق والتحديثات"
+          :title="t('app.settings')"
           @click="s3d.showSettingsPage = !s3d.showSettingsPage"
         >
           <Settings :size="15" />
-          <span>الإعدادات</span>
+          <span>{{ t("app.settings") }}</span>
         </button>
       </div>
     </div>
 
     <!-- Horizontal 8-Step Timeline -->
-    <div class="timeline-row">
+    <div v-if="isDrillingOrWc" class="timeline-row">
       <div class="steps-track">
         <div
           v-for="(lbl, idx) in activeSteps"
@@ -208,6 +209,52 @@ const progressPct = computed(() => {
   border-color: #f59e0b;
   color: #f59e0b;
   background: rgba(245, 158, 11, 0.1);
+}
+
+.hub-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-panel-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 6px 11px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hub-back-btn:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: rgba(245, 158, 11, 0.2);
+  color: var(--accent-gold);
 }
 
 .brand-title {
@@ -303,16 +350,19 @@ const progressPct = computed(() => {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
 }
 
 .steps-track {
   flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 5px;
 }
 
 .step-node {
+  min-width: 0;
   background: var(--bg-primary);
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 6px;
@@ -322,6 +372,39 @@ const progressPct = computed(() => {
   justify-content: center;
   font-size: 0.68rem;
   color: #cbd5e1;
+}
+
+.stk-bar-wrap {
+  width: clamp(120px, 13vw, 170px);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+@media (max-width: 1366px) {
+  .timeline-row {
+    gap: 8px;
+  }
+
+  .step-node {
+    font-size: 0.62rem;
+    padding: 3px 4px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .timeline-row {
+    flex-wrap: wrap;
+  }
+
+  .steps-track {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stk-bar-wrap {
+    width: 100%;
+  }
 }
 
 .step-node.done {
@@ -340,13 +423,6 @@ const progressPct = computed(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.stk-bar-wrap {
-  width: 170px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
 }
 
 .stk-lbl {

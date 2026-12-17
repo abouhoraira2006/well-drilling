@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useSimulatorStore } from "../stores/simulatorStore";
 
+const { t, locale } = useI18n();
 const { s3d, st, out, scorePct, checklist } = useSim3dStore();
 const { state: simState } = useSimulatorStore();
 
@@ -41,7 +43,7 @@ const chartData = computed(() => {
     <!-- MODULE B ONLY: Live Pressure & Kill Schedule Chart -->
     <section v-if="s3d.primaryModule === 'well_control'" class="lp-card">
       <div class="lp-hdr">
-        <h3>📈 الضغط الحي وجدول القتل</h3>
+        <h3>{{ t("leftPanel.livePressureTitle") }}</h3>
         <div class="legend mono">
           <span style="color:#06b6d4">● SPP</span>
           <span style="color:#ef4444">● SICP</span>
@@ -65,7 +67,7 @@ const chartData = computed(() => {
 
     <!-- MODULE A ONLY: Hassi Messaoud Strata & Casing Progress -->
     <section v-else class="lp-card">
-      <h3 class="lp-title">🪨 طبقات حاسي مسعود والتغليف</h3>
+      <h3 class="lp-title">{{ t("leftPanel.strataTitle") }}</h3>
       <div class="strata-list">
         <div
           v-for="f in simState.formations"
@@ -74,7 +76,7 @@ const chartData = computed(() => {
           :class="{ current: st && st.tvd_m >= f.top_m && st.tvd_m <= f.bottom_m }"
         >
           <span class="swatch" :style="{ backgroundColor: f.color_hex }"></span>
-          <span class="f-name">{{ f.name_ar }}</span>
+          <span class="f-name">{{ locale === 'ar' ? f.name_ar : f.name_en }}</span>
           <span class="mono f-depth">{{ f.top_m }}–{{ f.bottom_m }}m</span>
         </div>
       </div>
@@ -82,11 +84,11 @@ const chartData = computed(() => {
 
     <!-- SHARED: Wellbore Limits & Asset Health -->
     <section v-if="st && out" class="lp-card">
-      <h3 class="lp-title">⚙️ حدود البئر وصحة المعدات</h3>
+      <h3 class="lp-title">{{ t("leftPanel.limitsTitle") }}</h3>
       <div class="limits-grid">
         <div class="lim-item">
-          <span>الطبقة</span>
-          <strong>{{ out.formation.name_ar }}</strong>
+          <span>{{ t("leftPanel.formation") }}</span>
+          <strong>{{ locale === 'ar' ? out.formation.name_ar : out.formation.name_en }}</strong>
         </div>
         <div class="lim-item">
           <span>Pp / Pf</span>
@@ -97,15 +99,15 @@ const chartData = computed(() => {
           <strong class="mono">{{ st.lot_emw_sg.toFixed(2) }} / {{ st.maasp_bar.toFixed(0) }} bar</strong>
         </div>
         <div class="lim-item" :class="{ warn: st.bit_health_pct < 30 }">
-          <span>صحة الدقاق (Bit)</span>
+          <span>{{ t("leftPanel.bitHealth") }}</span>
           <strong class="mono">{{ st.bit_health_pct.toFixed(1) }}%</strong>
         </div>
         <div class="lim-item" :class="{ warn: st.pipe_fatigue_pct > 75 }">
-          <span>إجهاد الأنابيب</span>
+          <span>{{ t("leftPanel.pipeFatigue") }}</span>
           <strong class="mono">{{ st.pipe_fatigue_pct.toFixed(1) }}%</strong>
         </div>
         <div class="lim-item">
-          <span>حذاء التغليف</span>
+          <span>{{ t("leftPanel.casingShoe") }}</span>
           <strong class="mono">{{ st.last_casing_shoe_m.toFixed(0) }} m</strong>
         </div>
       </div>
@@ -114,7 +116,7 @@ const chartData = computed(() => {
     <!-- MODULE B ONLY: Live Performance Scorecard & Auto Checklist -->
     <section v-if="s3d.primaryModule === 'well_control'" class="lp-card">
       <div class="lp-hdr">
-        <h3>🏆 تقييم الأداء (Scorecard)</h3>
+        <h3>{{ t("leftPanel.scorecardTitle") }}</h3>
         <span
           class="score-pill mono"
           :class="scorePct >= 80 ? 'good' : scorePct >= 50 ? 'mid' : 'bad'"
@@ -140,7 +142,9 @@ const chartData = computed(() => {
 
 <style scoped>
 .left-panel {
-  width: 325px;
+  width: clamp(250px, 23vw, 325px);
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -148,9 +152,26 @@ const chartData = computed(() => {
   flex-shrink: 0;
 }
 
+@media (max-width: 1366px) {
+  .left-panel {
+    width: clamp(235px, 24vw, 285px);
+    gap: 6px;
+  }
+
+  .lp-card {
+    padding: 8px 10px;
+  }
+
+  .sched-svg {
+    height: 112px;
+  }
+}
+
 @media (max-width: 1150px) {
   .left-panel {
     width: 100%;
+    overflow-y: visible;
+    flex-shrink: 0;
   }
 }
 
