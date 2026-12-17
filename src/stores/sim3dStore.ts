@@ -37,6 +37,7 @@ interface Sim3DState {
   wcScenario: WellControlScenario;
   speedMultiplier: 1 | 5 | 20 | 50;
   activeSubTab: MainSubTab;
+  showSettingsPage: boolean;
   randomGeohazards: boolean;
   realisticLagTime: boolean;
   targetMwSg: number;
@@ -83,6 +84,7 @@ const s3d = reactive<Sim3DState>({
   wcScenario: "guided_driller",
   speedMultiplier: 1,
   activeSubTab: "rig_3d",
+  showSettingsPage: false,
   randomGeohazards: false,
   realisticLagTime: false,
   targetMwSg: 1.08,
@@ -538,6 +540,7 @@ export function useSim3dStore() {
   }
 
   async function switchPrimaryModule(mod: PrimaryModule) {
+    s3d.showSettingsPage = false;
     s3d.primaryModule = mod;
     s3d.autoBuildActive = false;
     s3d.autoPhase = "none";

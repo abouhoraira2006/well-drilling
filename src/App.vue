@@ -14,6 +14,7 @@ import DrillersControlBar from "./components/DrillersControlBar.vue";
 import GuidedFooter from "./components/GuidedFooter.vue";
 import EquipmentDrawer from "./components/EquipmentDrawer.vue";
 import LotChartModal from "./components/LotChartModal.vue";
+import SettingsView from "./components/SettingsView.vue";
 
 const { s3d, init } = useSim3dStore();
 const { state: simState, initStore } = useSimulatorStore();
@@ -59,38 +60,43 @@ onMounted(async () => {
 <template>
   <div class="iwcf-shell">
     <TopStepTracker />
-    <KpiStrip />
 
-    <div class="main-workspace">
-      <!-- Center-Right: Sub-Tabs & Active Viewport -->
-      <main class="center-pane">
-        <nav class="subtab-bar">
-          <button
-            v-for="tab in subTabs"
-            :key="tab.id"
-            class="subtab-btn"
-            :class="{ active: s3d.activeSubTab === tab.id }"
-            @click="s3d.activeSubTab = tab.id"
-          >
-            <span>{{ tab.labelAr }}</span>
-            <span class="ltr-inline sub-en">{{ tab.labelEn }}</span>
-          </button>
-        </nav>
+    <SettingsView v-if="s3d.showSettingsPage" />
 
-        <div class="subtab-content">
-          <RigSite3DView v-if="s3d.activeSubTab === 'rig_3d'" />
-          <BopChokeView v-else-if="s3d.activeSubTab === 'bop_choke'" />
-          <EquipmentInspectorView v-else-if="s3d.activeSubTab === 'equipment'" />
-          <EngineeringLab v-else />
-        </div>
-      </main>
+    <template v-else>
+      <KpiStrip />
 
-      <!-- Left Column: Live Pressure Chart, Limits & Scorecard -->
-      <LeftAnalyticsPanel />
-    </div>
+      <div class="main-workspace">
+        <!-- Center-Right: Sub-Tabs & Active Viewport -->
+        <main class="center-pane">
+          <nav class="subtab-bar">
+            <button
+              v-for="tab in subTabs"
+              :key="tab.id"
+              class="subtab-btn"
+              :class="{ active: s3d.activeSubTab === tab.id }"
+              @click="s3d.activeSubTab = tab.id"
+            >
+              <span>{{ tab.labelAr }}</span>
+              <span class="ltr-inline sub-en">{{ tab.labelEn }}</span>
+            </button>
+          </nav>
 
-    <DrillersControlBar />
-    <GuidedFooter />
+          <div class="subtab-content">
+            <RigSite3DView v-if="s3d.activeSubTab === 'rig_3d'" />
+            <BopChokeView v-else-if="s3d.activeSubTab === 'bop_choke'" />
+            <EquipmentInspectorView v-else-if="s3d.activeSubTab === 'equipment'" />
+            <EngineeringLab v-else />
+          </div>
+        </main>
+
+        <!-- Left Column: Live Pressure Chart, Limits & Scorecard -->
+        <LeftAnalyticsPanel />
+      </div>
+
+      <DrillersControlBar />
+      <GuidedFooter />
+    </template>
 
     <!-- Global Modals & Drawers -->
     <EquipmentDrawer />

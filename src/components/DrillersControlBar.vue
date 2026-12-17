@@ -1,5 +1,19 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import {
+  Activity,
+  ArrowUp,
+  Clock,
+  Drill,
+  Droplets,
+  Gauge,
+  Layers,
+  Pause,
+  Play,
+  RefreshCw,
+  ShieldCheck,
+  Wrench,
+} from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useCampaignStore } from "../stores/campaignStore";
 
@@ -61,14 +75,17 @@ function openLotModal() {
       <div v-if="s3d.primaryModule === 'drilling'" class="auto-box">
         <div class="auto-top-row">
           <button
-            class="auto-build-btn"
+            class="auto-build-btn ico-btn"
             :class="{ active: s3d.autoBuildActive }"
             @click="toggleAutoBuild"
           >
-            {{ s3d.autoBuildActive ? "⏸ إيقاف التلقائي" : "▶ تشغيل تلقائي" }}
+            <Pause v-if="s3d.autoBuildActive" :size="14" />
+            <Play v-else :size="14" />
+            <span>{{ s3d.autoBuildActive ? "إيقاف التلقائي" : "تشغيل تلقائي" }}</span>
           </button>
-          <span class="mono auto-timer" title="مدة التشغيل التلقائي">
-            ⏱️ {{ formattedAutoTimer }}
+          <span class="mono auto-timer ico-btn" title="مدة التشغيل التلقائي">
+            <Clock :size="13" />
+            <span>{{ formattedAutoTimer }}</span>
           </span>
         </div>
 
@@ -100,14 +117,16 @@ function openLotModal() {
       <!-- Independent Manual Control Section -->
       <div class="row-gap">
         <button
-          class="btn-main"
+          class="btn-main ico-btn"
           :disabled="isBlowout"
           @click="
             s3d.autoBuildActive = false;
             togglePlayPause();
           "
         >
-          {{ !s3d.autoBuildActive && s3d.isRunning ? "⏸ يدوي" : "▶ يدوي" }}
+          <Pause v-if="!s3d.autoBuildActive && s3d.isRunning" :size="13" />
+          <Play v-else :size="13" />
+          <span>يدوي</span>
         </button>
         <div class="spd-grp">
           <button
@@ -125,8 +144,9 @@ function openLotModal() {
         </div>
       </div>
 
-      <button class="reset-default-btn" @click="resetToSafe">
-        🛡️ الضبط الآمن (Reset to Default)
+      <button class="reset-default-btn ico-btn" @click="resetToSafe">
+        <ShieldCheck :size="15" />
+        <span>الضبط الآمن (Reset to Default)</span>
       </button>
     </div>
 
@@ -189,29 +209,47 @@ function openLotModal() {
 
     <!-- Module-Specific Action Buttons -->
     <div v-if="s3d.primaryModule === 'drilling'" class="ctrl-block ops-blk">
-      <button class="op-btn" @click="sendEvent('start_drilling')">⛏️ حفر (Drill)</button>
-      <button class="op-btn" @click="sendEvent('make_connection')">🔧 تركيب أنبوب</button>
-      <button class="op-btn" @click="replaceAssets(true, true)">🔄 تبديل الدقاق</button>
-      <button class="op-btn gold" @click="sendEvent('run_casing_and_cement')">🧱 إنزال التغليف والتسميت</button>
-      <button class="op-btn gold" @click="openLotModal">📈 اختبار التسرب (LOT)</button>
+      <button class="op-btn ico-btn" @click="sendEvent('start_drilling')">
+        <Drill :size="14" /><span>حفر (Drill)</span>
+      </button>
+      <button class="op-btn ico-btn" @click="sendEvent('make_connection')">
+        <Wrench :size="14" /><span>تركيب أنبوب</span>
+      </button>
+      <button class="op-btn ico-btn" @click="replaceAssets(true, true)">
+        <RefreshCw :size="14" /><span>تبديل الدقاق</span>
+      </button>
+      <button class="op-btn gold ico-btn" @click="sendEvent('run_casing_and_cement')">
+        <Layers :size="14" /><span>إنزال التغليف والتسميت</span>
+      </button>
+      <button class="op-btn gold ico-btn" @click="openLotModal">
+        <Activity :size="14" /><span>اختبار التسرب (LOT)</span>
+      </button>
     </div>
 
     <div v-else class="ctrl-block ops-blk">
-      <button class="op-btn" @click="sendEvent('start_drilling')">⛏️ حفر</button>
-      <button class="op-btn" @click="sendEvent('start_pooh')">▲ سحب (POOH)</button>
-      <button class="op-btn gold" @click="openLotModal">📈 اختبار LOT</button>
+      <button class="op-btn ico-btn" @click="sendEvent('start_drilling')">
+        <Drill :size="14" /><span>حفر</span>
+      </button>
+      <button class="op-btn ico-btn" @click="sendEvent('start_pooh')">
+        <ArrowUp :size="14" /><span>سحب (POOH)</span>
+      </button>
+      <button class="op-btn gold ico-btn" @click="openLotModal">
+        <Activity :size="14" /><span>اختبار LOT</span>
+      </button>
       <button
-        class="op-btn"
+        class="op-btn ico-btn"
         :class="st.bop_closed ? 'danger' : 'safe'"
         @click="sendEvent(st.bop_closed ? 'open_bop' : 'shut_in_bop')"
       >
-        🛡️ {{ st.bop_closed ? "فتح BOP" : "إغلاق BOP" }}
+        <ShieldCheck :size="14" />
+        <span>{{ st.bop_closed ? "فتح BOP" : "إغلاق BOP" }}</span>
       </button>
-      <button class="op-btn" @click="sendEvent('toggle_choke')">
-        🎛️ {{ st.choke_open ? "إغلاق الخانق" : "فتح الخانق" }}
+      <button class="op-btn ico-btn" @click="sendEvent('toggle_choke')">
+        <Gauge :size="14" />
+        <span>{{ st.choke_open ? "إغلاق الخانق" : "فتح الخانق" }}</span>
       </button>
-      <button class="op-btn safe" :disabled="!st.kick_active" @click="sendEvent('pump_kill_mud')">
-        🧪 ضخ طين القتل
+      <button class="op-btn safe ico-btn" :disabled="!st.kick_active" @click="sendEvent('pump_kill_mud')">
+        <Droplets :size="14" /><span>ضخ طين القتل</span>
       </button>
     </div>
   </section>
@@ -245,6 +283,13 @@ function openLotModal() {
 .playback-blk {
   display: flex;
   flex-direction: column;
+  gap: 5px;
+}
+
+.ico-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
 }
 

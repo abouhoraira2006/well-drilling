@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { Drill, Flame, Settings, ShieldAlert } from "lucide-vue-next";
 import { useSim3dStore, type WellControlScenario } from "../stores/sim3dStore";
+import CustomSelect from "./CustomSelect.vue";
 
 const {
   s3d,
@@ -32,11 +34,11 @@ const wcSteps = [
   "8. البئر آمن",
 ];
 
-const wcScenarios: { id: WellControlScenario; label: string }[] = [
-  { id: "guided_driller", label: "سيناريو 1: تدفق غازي في مكمن الكمبري (Driller's Method)" },
-  { id: "guided_swab", label: "سيناريو 2: تدفق شفط أثناء السحب (Swab Kick)" },
-  { id: "guided_lot", label: "سيناريو 3: اختبار التسرب وحماية الحذاء (LOT & MAASP)" },
-  { id: "free_wc", label: "اختبار حر (Free Well Control Test)" },
+const wcScenarios: { value: WellControlScenario; label: string }[] = [
+  { value: "guided_driller", label: "سيناريو 1: تدفق غازي في مكمن الكمبري (Driller's Method)" },
+  { value: "guided_swab", label: "سيناريو 2: تدفق شفط أثناء السحب (Swab Kick)" },
+  { value: "guided_lot", label: "سيناريو 3: اختبار التسرب وحماية الحذاء (LOT & MAASP)" },
+  { value: "free_wc", label: "اختبار حر (Free Well Control Test)" },
 ];
 
 const activeSteps = computed(() =>
@@ -56,7 +58,9 @@ const progressPct = computed(() => {
   <header class="top-header">
     <div class="hdr-row">
       <div class="brand">
-        <span class="brand-icon">🛢️</span>
+        <div class="brand-icon-svg">
+          <Flame :size="20" :stroke-width="2.2" />
+        </div>
         <div>
           <h1 class="brand-title">محاكي حاسي مسعود 3D</h1>
           <p class="brand-sub ltr-inline">Hassi Messaoud 3D Drilling &amp; Well Control</p>
@@ -67,31 +71,30 @@ const progressPct = computed(() => {
       <div class="primary-switcher">
         <button
           class="mod-tab"
-          :class="{ active: s3d.primaryModule === 'drilling' }"
+          :class="{ active: !s3d.showSettingsPage && s3d.primaryModule === 'drilling' }"
           @click="switchPrimaryModule('drilling')"
         >
-          ⛏️ محاكاة الحفر وبناء البئر
+          <Drill :size="15" />
+          <span>محاكاة الحفر وبناء البئر</span>
         </button>
         <button
           class="mod-tab wc"
-          :class="{ active: s3d.primaryModule === 'well_control' }"
+          :class="{ active: !s3d.showSettingsPage && s3d.primaryModule === 'well_control' }"
           @click="switchPrimaryModule('well_control')"
         >
-          🛡️ محاكاة السيطرة على البئر (IWCF)
+          <ShieldAlert :size="15" />
+          <span>محاكاة السيطرة على البئر (IWCF)</span>
         </button>
       </div>
 
       <div class="mode-controls">
-        <select
+        <CustomSelect
           v-if="s3d.primaryModule === 'well_control'"
-          class="mode-select"
-          :value="s3d.wcScenario"
-          @change="loadWellControlScenario(($event.target as HTMLSelectElement).value as WellControlScenario)"
-        >
-          <option v-for="sc in wcScenarios" :key="sc.id" :value="sc.id">
-            {{ sc.label }}
-          </option>
-        </select>
+          :model-value="s3d.wcScenario"
+          :options="wcScenarios"
+          min-width="290px"
+          @update:model-value="loadWellControlScenario($event as WellControlScenario)"
+        />
 
         <label v-if="s3d.primaryModule === 'well_control'" class="opt-toggle">
           <input v-model="s3d.randomGeohazards" type="checkbox" />
@@ -102,6 +105,16 @@ const progressPct = computed(() => {
           <input v-model="s3d.realisticLagTime" type="checkbox" />
           <span>تأخير الطين الواقعي</span>
         </label>
+
+        <button
+          class="settings-nav-btn"
+          :class="{ active: s3d.showSettingsPage }"
+          title="إعدادات التطبيق والتحديثات"
+          @click="s3d.showSettingsPage = !s3d.showSettingsPage"
+        >
+          <Settings :size="15" />
+          <span>الإعدادات</span>
+        </button>
       </div>
     </div>
 
@@ -163,15 +176,38 @@ const progressPct = computed(() => {
   gap: 10px;
 }
 
-.brand-icon {
+.brand-icon-svg {
   width: 34px;
   height: 34px;
   border-radius: 8px;
   background: rgba(245, 158, 11, 0.16);
   border: 1px solid var(--border-strong);
+  color: #f59e0b;
   display: grid;
   place-items: center;
-  font-size: 1.15rem;
+}
+
+.settings-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #151f32;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.settings-nav-btn:hover,
+.settings-nav-btn.active {
+  border-color: #f59e0b;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
 }
 
 .brand-title {
@@ -195,6 +231,9 @@ const progressPct = computed(() => {
 }
 
 .mod-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-secondary);
@@ -227,15 +266,28 @@ const progressPct = computed(() => {
 }
 
 .mode-select {
-  background: var(--bg-primary);
+  color-scheme: dark;
+  background-color: #0f172a;
   border: 1px solid var(--border-strong);
-  color: var(--oil-gold);
+  color: #f8fafc;
   padding: 5px 10px;
   border-radius: 7px;
   font-family: var(--font-sans);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
+  outline: none;
+}
+
+.mode-select:focus {
+  border-color: var(--oil-gold);
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+.mode-select option {
+  background-color: #0f172a;
+  color: #f8fafc;
 }
 
 .opt-toggle {
