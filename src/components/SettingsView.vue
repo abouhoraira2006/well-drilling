@@ -13,7 +13,7 @@ import {
 } from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { renderMarkdownDocument } from "../utils/markdown";
-import readmeRaw from "../../meta/README.md?raw";
+import readmeRaw from "../../README.md?raw";
 import AppUpdater from "./AppUpdater.vue";
 import ChangelogModal from "./ChangelogModal.vue";
 import CustomSelect, { type SelectOption } from "./CustomSelect.vue";
@@ -224,7 +224,7 @@ const navItems: { id: SettingsSection; label: string; sub: string; icon: any }[]
               <div class="sp-card-top">
                 <div>
                   <h3>التوثيق التقني والأكاديمي — Technical README</h3>
-                  <p>مرجع مخصص لمسؤولي تقنية المعلومات والمطورين (مُحمّل من meta/README.md).</p>
+                  <p>مرجع مخصص لمسؤولي تقنية المعلومات والمطورين (مُحمّل من README.md).</p>
                 </div>
                 <span class="sp-pill ltr-inline">Markdown</span>
               </div>
