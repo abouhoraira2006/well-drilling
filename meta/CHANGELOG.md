@@ -18,6 +18,12 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-18
+
+### Fixed
+- **Light Lab Theme Contrast & Surface Consistency (`SettingsView.vue`, `CustomSelect.vue`, `AppUpdater.vue`, `DrillersControlBar.vue`):** Replaced remaining hardcoded dark-mode backgrounds and light text colors with semantic theme tokens so Light Lab mode renders with crisp, legible contrast across all settings panels, dropdowns, and modals.
+- **Smart Installer CI Build Flag (`.github/workflows/release.yml`):** Removed extra `--` before `--no-bundle` in `bun run tauri build --no-bundle` so Cargo no longer rejects `--no-bundle` during Windows release builds.
+
 ## [0.2.24] - 2026-12-18
 
 ### Added

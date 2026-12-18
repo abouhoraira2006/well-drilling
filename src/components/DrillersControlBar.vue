@@ -481,8 +481,8 @@ function openLotModal() {
   flex-direction: column;
   justify-content: space-between;
   gap: 5px;
-  background: rgba(15, 23, 42, 0.45);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 5px 7px;
 }

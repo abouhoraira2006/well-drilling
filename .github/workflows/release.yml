@@ -112,11 +112,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $ErrorActionPreference = "Stop"
           $pkg = Get-Content -Raw package.json | ConvertFrom-Json
           $ver = $pkg.version
           Push-Location installer
           bun install
-          bun run tauri build -- --no-bundle
+          bun run tauri build --no-bundle
           Pop-Location
           $srcExe = "installer/src-tauri/target/release/well-drilling-installer.exe"
           $outExe = "Well-Drilling-Smart-Installer_${ver}_x64.exe"

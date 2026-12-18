@@ -240,9 +240,9 @@ onMounted(() => {
 }
 
 .upd-check-btn {
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 7px 14px;
   font-size: 0.78rem;
@@ -263,8 +263,8 @@ onMounted(() => {
 }
 
 .upd-toast {
-  background: #151f32;
-  border: 1px solid #334155;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 6px 12px;
   font-size: 0.74rem;
@@ -300,11 +300,11 @@ onMounted(() => {
 
 .upd-modal {
   width: min(540px, 100%);
-  background: #0b1120;
-  border: 1px solid #f59e0b;
+  background: var(--bg-primary);
+  border: 1px solid var(--oil-gold);
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
 .upd-hdr {
@@ -312,14 +312,14 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 18px;
-  background: #151f32;
-  border-bottom: 1px solid #1e293b;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .upd-hdr h3 {
   margin: 0;
   font-size: 0.95rem;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .upd-ver {
@@ -351,10 +351,10 @@ onMounted(() => {
 .upd-notes {
   margin: 0;
   padding: 12px;
-  background: #111827;
-  border: 1px solid #1e293b;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  color: #e2e8f0;
+  color: var(--text-secondary);
   font-family: "JetBrains Mono", monospace;
   font-size: 0.75rem;
   line-height: 1.55;

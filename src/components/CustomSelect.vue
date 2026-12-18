@@ -92,9 +92,9 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onDocClick));
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #0f172a;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 6px 12px;
   font-family: var(--font-sans);
@@ -102,13 +102,13 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onDocClick));
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
-  text-align: right;
+  text-align: start;
 }
 
 .cs-trigger:hover,
 .cs-trigger.open {
-  border-color: #f59e0b;
-  background: #131c31;
+  border-color: var(--oil-gold);
+  background: var(--bg-elevated);
 }
 
 .cs-label {
@@ -136,10 +136,10 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onDocClick));
   margin: 0;
   padding: 6px;
   list-style: none;
-  background: #111827;
-  border: 1px solid #334155;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
   z-index: 80;
   display: flex;
   flex-direction: column;
@@ -154,7 +154,7 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onDocClick));
   padding: 8px 10px;
   border-radius: 7px;
   font-size: 0.76rem;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.12s ease, color 0.12s ease;
@@ -162,12 +162,12 @@ onBeforeUnmount(() => document.removeEventListener("mousedown", onDocClick));
 
 .cs-item:hover:not(.disabled) {
   background: rgba(245, 158, 11, 0.12);
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .cs-item.active {
   background: rgba(245, 158, 11, 0.18);
-  color: #fcd34d;
+  color: var(--oil-gold);
   font-weight: 700;
 }
 

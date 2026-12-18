@@ -425,13 +425,13 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 .sp-title-grp h2 {
   margin: 0;
   font-size: 1.05rem;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .sp-title-grp p {
   margin: 2px 0 0;
   font-size: 0.74rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .sp-back-btn {
@@ -439,9 +439,9 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   font-size: 0.82rem;
   font-weight: 700;
@@ -485,14 +485,14 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
   border-radius: 8px;
   background: transparent;
   border: 1px solid transparent;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   cursor: pointer;
-  text-align: right;
+  text-align: start;
   transition: all 0.15s ease;
 }
 
 .sp-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-hover);
 }
 
 .sp-nav-btn.active {
@@ -530,13 +530,13 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 .sp-card h3 {
   margin: 0;
   font-size: 0.98rem;
-  color: #f8fafc;
+  color: var(--text-primary);
 }
 
 .sp-card p {
   margin: 4px 0 0;
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .sp-about-hero {
@@ -548,7 +548,7 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 
 .sp-divider {
   height: 1px;
-  background: #1e293b;
+  background: var(--border-subtle);
   margin: 16px 0;
 }
 
@@ -561,12 +561,12 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 .uz-text strong {
   display: block;
   font-size: 0.86rem;
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 .uz-text span {
   font-size: 0.76rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .sp-card-top {
@@ -617,8 +617,8 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: #0b1120;
-  border: 1px solid #1e293b;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
   padding: 12px 14px;
   cursor: pointer;
@@ -631,19 +631,19 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 }
 
 .st-ico {
-  color: #f59e0b;
+  color: var(--oil-gold);
   flex-shrink: 0;
 }
 
 .st-info strong {
   display: block;
   font-size: 0.82rem;
-  color: #f1f5f9;
+  color: var(--text-primary);
 }
 
 .st-info span {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .st-check {
@@ -663,16 +663,16 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background: #0b1120;
-  border: 1px solid #1e293b;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
   cursor: pointer;
-  text-align: right;
-  color: #e2e8f0;
+  text-align: start;
+  color: var(--text-primary);
 }
 
 .theme-opt.active {
-  border-color: #f59e0b;
+  border-color: var(--oil-gold);
   box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
 }
 
@@ -686,7 +686,7 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
   height: 34px;
   border-radius: 8px;
   flex-shrink: 0;
-  border: 1px solid #334155;
+  border: 1px solid var(--border-subtle);
 }
 
 .theme-swatch.dark {
@@ -700,11 +700,12 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 .theme-meta strong {
   display: block;
   font-size: 0.82rem;
+  color: var(--text-primary);
 }
 
 .theme-meta span {
   font-size: 0.7rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .sp-field-row {
@@ -713,12 +714,13 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-top: 1px solid #1e293b;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
 }
 
 .sp-field-row label {
   font-size: 0.82rem;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .sp-select {
