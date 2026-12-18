@@ -8,6 +8,9 @@ use tauri::{AppHandle, Emitter, Manager};
 const LATEST_JSON_URL: &str =
     "https://github.com/abouhoraira2006/well-drilling/releases/latest/download/latest.json";
 
+#[cfg(has_offline_payload)]
+const EMBEDDED_PAYLOAD: &[u8] = include_bytes!("../offline_payload.exe");
+
 #[derive(Debug, Deserialize)]
 struct LatestPlatform {
     url: String,
@@ -73,29 +76,38 @@ async fn fetch_latest_release() -> Result<ReleaseInfo, String> {
 
 #[tauri::command]
 fn check_offline_payload(app: AppHandle) -> Option<String> {
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Ok(res_dir) = app.path().resource_dir() {
-        candidates.push(res_dir.join("Well-Drilling-Offline-Payload.exe"));
+    #[cfg(has_offline_payload)]
+    {
+        let _ = app;
+        return Some("__EMBEDDED__".to_string());
     }
-    if let Ok(exe_path) = std::env::current_exe() {
-        if let Some(exe_dir) = exe_path.parent() {
-            candidates.push(exe_dir.join("Well-Drilling-Offline-Payload.exe"));
-            if let Ok(entries) = std::fs::read_dir(exe_dir) {
-                for entry in entries.flatten() {
-                    let p = entry.path();
-                    if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                        if name.starts_with("Well-Drilling_") && name.ends_with("-setup.exe") {
-                            candidates.push(p);
+
+    #[cfg(not(has_offline_payload))]
+    {
+        let mut candidates: Vec<PathBuf> = Vec::new();
+        if let Ok(res_dir) = app.path().resource_dir() {
+            candidates.push(res_dir.join("Well-Drilling-Offline-Payload.exe"));
+        }
+        if let Ok(exe_path) = std::env::current_exe() {
+            if let Some(exe_dir) = exe_path.parent() {
+                candidates.push(exe_dir.join("Well-Drilling-Offline-Payload.exe"));
+                if let Ok(entries) = std::fs::read_dir(exe_dir) {
+                    for entry in entries.flatten() {
+                        let p = entry.path();
+                        if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                            if name.starts_with("Well-Drilling_") && name.ends_with("-setup.exe") {
+                                candidates.push(p);
+                            }
                         }
                     }
                 }
             }
         }
+        candidates
+            .into_iter()
+            .find(|p| p.exists())
+            .map(|p| p.to_string_lossy().to_string())
     }
-    candidates
-        .into_iter()
-        .find(|p| p.exists())
-        .map(|p| p.to_string_lossy().to_string())
 }
 
 #[tauri::command]
@@ -108,10 +120,6 @@ async fn run_smart_install(
     let scope_flag = if per_machine { "/ALLUSERS" } else { "/CURRENTUSER" };
 
     if let Some(local_path) = offline_path {
-        let local_exe = PathBuf::from(&local_path);
-        if !local_exe.exists() {
-            return Err("Offline installer payload was not found.".to_string());
-        }
         let _ = app.emit(
             "installer://progress",
             ProgressPayload {
@@ -121,13 +129,32 @@ async fn run_smart_install(
                 pct: 60,
             },
         );
-        let status = Command::new(&local_exe)
-            .args(["/S", scope_flag])
-            .status()
-            .map_err(|e| format!("Failed to launch offline installer: {e}"))?;
-        if !status.success() {
-            return Err(format!("Offline installer exited with status: {status}"));
+
+        #[cfg(has_offline_payload)]
+        if local_path == "__EMBEDDED__" {
+            let temp_offline = std::env::temp_dir().join("Well-Drilling-Offline-Payload.exe");
+            std::fs::write(&temp_offline, EMBEDDED_PAYLOAD)
+                .map_err(|e| format!("Failed to extract embedded offline installer: {e}"))?;
+            let res = run_installer_process(&temp_offline, &["/S", scope_flag], per_machine);
+            let _ = std::fs::remove_file(&temp_offline);
+            res?;
+            let _ = app.emit(
+                "installer://progress",
+                ProgressPayload {
+                    stage: "done".to_string(),
+                    downloaded: 0,
+                    total: 0,
+                    pct: 100,
+                },
+            );
+            return Ok(());
         }
+
+        let local_exe = PathBuf::from(&local_path);
+        if !local_exe.exists() {
+            return Err("Offline installer payload was not found.".to_string());
+        }
+        run_installer_process(&local_exe, &["/S", scope_flag], per_machine)?;
         let _ = app.emit(
             "installer://progress",
             ProgressPayload {
@@ -191,16 +218,9 @@ async fn run_smart_install(
     );
 
     // Run official NSIS installer silently (/S) with per-user or per-machine scope
-    let status = Command::new(&temp_exe)
-        .args(["/S", scope_flag])
-        .status()
-        .map_err(|e| format!("Failed to launch installer: {e}"))?;
-
+    let install_res = run_installer_process(&temp_exe, &["/S", scope_flag], per_machine);
     let _ = std::fs::remove_file(&temp_exe);
-
-    if !status.success() {
-        return Err(format!("Installer exited with status: {status}"));
-    }
+    install_res?;
 
     let _ = app.emit(
         "installer://progress",
@@ -242,6 +262,45 @@ fn find_install_dirs() -> Vec<PathBuf> {
     dirs
 }
 
+/// Runs an installer/uninstaller executable via Windows ShellExecute (`Start-Process`)
+/// so UAC elevation (`os error 740`) is handled cleanly by Windows instead of failing `CreateProcess`.
+fn run_installer_process(exe: &PathBuf, args: &[&str], elevate: bool) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let exe_escaped = exe.to_string_lossy().replace('\'', "''");
+        let args_escaped = args
+            .iter()
+            .map(|a| format!("'{}'", a.replace('\'', "''")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let verb = if elevate { " -Verb RunAs" } else { "" };
+        let ps_cmd = format!(
+            "$p = Start-Process -FilePath '{exe_escaped}' -ArgumentList @({args_escaped}){verb} -Wait -PassThru; exit $p.ExitCode"
+        );
+        let status = Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+            .status()
+            .map_err(|e| format!("Failed to launch Windows ShellExecute: {e}"))?;
+        if !status.success() {
+            return Err(format!("Installer exited with status: {status}"));
+        }
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = elevate;
+        let status = Command::new(exe)
+            .args(args)
+            .status()
+            .map_err(|e| format!("Failed to launch installer: {e}"))?;
+        if !status.success() {
+            return Err(format!("Installer exited with status: {status}"));
+        }
+        Ok(())
+    }
+}
+
 #[tauri::command]
 async fn run_smart_uninstall(app: AppHandle, delete_data: bool) -> Result<(), String> {
     let _ = app.emit(
@@ -260,13 +319,7 @@ async fn run_smart_uninstall(app: AppHandle, delete_data: bool) -> Result<(), St
         .find(|p| p.exists());
 
     if let Some(uninst_path) = uninstaller {
-        let status = Command::new(&uninst_path)
-            .arg("/S")
-            .status()
-            .map_err(|e| format!("Failed to run uninstaller: {e}"))?;
-        if !status.success() {
-            return Err(format!("Uninstaller exited with status: {status}"));
-        }
+        run_installer_process(&uninst_path, &["/S"], false)?;
     } else {
         return Err("Well Drilling is not currently installed on this system.".to_string());
     }

@@ -115,6 +115,10 @@ jobs:
           $ErrorActionPreference = "Stop"
           $pkg = Get-Content -Raw package.json | ConvertFrom-Json
           $ver = $pkg.version
+          $nsisPayload = "src-tauri/target/release/bundle/nsis/Well-Drilling_${ver}_x64-setup.exe"
+          if (Test-Path $nsisPayload) {
+            Copy-Item $nsisPayload "installer/src-tauri/offline_payload.exe" -Force
+          }
           Push-Location installer
           bun install
           bun run tauri build --no-bundle

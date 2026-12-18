@@ -17,6 +17,7 @@ src-tauri/target
 src-tauri/WixTools
 installer/src-tauri/target
 installer/src-tauri/gen
+installer/src-tauri/offline_payload.exe
 
 # Private local documentation
 Docs/

@@ -61,6 +61,33 @@ function onSpmInput(spm: number) {
   stepOnce(0.1);
 }
 
+function nudgeMw(delta: number) {
+  if (!st.value) return;
+  const cur = s3d.realisticLagTime ? s3d.targetMwSg : st.value.mud_weight_sg;
+  const next = Math.min(2.25, Math.max(0.95, Math.round((cur + delta) * 100) / 100));
+  onMwInput(next);
+}
+
+function nudgeSpm(delta: number) {
+  const next = Math.min(200, Math.max(0, currentSpm.value + delta));
+  onSpmInput(next);
+}
+
+function nudgeWob(delta: number) {
+  if (!st.value) return;
+  st.value.wob_tons = Math.min(35, Math.max(0, Math.round((st.value.wob_tons + delta) * 2) / 2));
+}
+
+function nudgeRpm(delta: number) {
+  if (!st.value) return;
+  st.value.rpm = Math.min(200, Math.max(0, st.value.rpm + delta));
+}
+
+function nudgeTripping(delta: number) {
+  if (!st.value) return;
+  st.value.tripping_speed_m_min = Math.min(40, Math.max(5, st.value.tripping_speed_m_min + delta));
+}
+
 function openLotModal() {
   if (!st.value) return;
   cState.campaignState = st.value;
@@ -117,34 +144,18 @@ function openLotModal() {
         </div>
       </div>
 
-      <!-- Independent Manual Control Section -->
-      <div class="row-gap">
+      <!-- Well Control Play/Pause (Emergency IWCF Mode Only) -->
+      <div v-else class="row-gap">
         <button
           class="btn-main ico-btn"
+          style="width: 100%"
           :disabled="isBlowout"
-          @click="
-            s3d.autoBuildActive = false;
-            togglePlayPause();
-          "
+          @click="togglePlayPause()"
         >
-          <Pause v-if="!s3d.autoBuildActive && s3d.isRunning" :size="13" />
+          <Pause v-if="s3d.isRunning" :size="13" />
           <Play v-else :size="13" />
-          <span>{{ t("controls.manual") }}</span>
+          <span>{{ s3d.isRunning ? t("rig3d.pause") : t("rig3d.play") }}</span>
         </button>
-        <div class="spd-grp">
-          <button
-            v-for="spd in ([1, 5, 20, 50] as const)"
-            :key="spd"
-            class="spd-btn mono"
-            :class="{ active: !s3d.autoBuildActive && s3d.speedMultiplier === spd }"
-            @click="
-              s3d.autoBuildActive = false;
-              s3d.speedMultiplier = spd;
-            "
-          >
-            {{ spd }}x
-          </button>
-        </div>
       </div>
 
       <button class="reset-default-btn ico-btn" @click="resetToSafe">
@@ -158,55 +169,75 @@ function openLotModal() {
       <div class="sl-box">
         <div class="sl-top">
           <span :title="t('controls.mw')">{{ t("controls.mw") }}</span>
-          <strong class="mono">{{ fmtMw(s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg, s3d.unitSystem) }}</strong>
+          <strong class="sl-val mono">{{ fmtMw(s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg, s3d.unitSystem) }}</strong>
         </div>
-        <input
-          type="range"
-          min="0.95"
-          max="2.25"
-          step="0.01"
-          :value="s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg"
-          @input="onMwInput(Number(($event.target as HTMLInputElement).value))"
-        />
+        <div class="sl-ctrl">
+          <button class="sl-step mono" type="button" @click="nudgeMw(-0.02)">−</button>
+          <input
+            type="range"
+            min="0.95"
+            max="2.25"
+            step="0.01"
+            :value="s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg"
+            @input="onMwInput(Number(($event.target as HTMLInputElement).value))"
+          />
+          <button class="sl-step mono" type="button" @click="nudgeMw(0.02)">+</button>
+        </div>
       </div>
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>{{ t("controls.spm") }}</span>
-          <strong class="mono">{{ currentSpm }} SPM</strong>
+          <span :title="t('controls.spm')">{{ t("controls.spm") }}</span>
+          <strong class="sl-val mono">{{ currentSpm }} SPM</strong>
         </div>
-        <input
-          type="range"
-          min="0"
-          max="200"
-          step="4"
-          :value="currentSpm"
-          @input="onSpmInput(Number(($event.target as HTMLInputElement).value))"
-        />
+        <div class="sl-ctrl">
+          <button class="sl-step mono" type="button" @click="nudgeSpm(-8)">−</button>
+          <input
+            type="range"
+            min="0"
+            max="200"
+            step="4"
+            :value="currentSpm"
+            @input="onSpmInput(Number(($event.target as HTMLInputElement).value))"
+          />
+          <button class="sl-step mono" type="button" @click="nudgeSpm(8)">+</button>
+        </div>
       </div>
 
       <div class="sl-box">
         <div class="sl-top">
           <span :title="t('controls.wob')">{{ t("controls.wob") }}</span>
-          <strong class="mono">{{ fmtWeight(st.wob_tons, s3d.unitSystem) }}</strong>
+          <strong class="sl-val mono">{{ fmtWeight(st.wob_tons, s3d.unitSystem) }}</strong>
         </div>
-        <input v-model.number="st.wob_tons" type="range" min="0" max="35" step="0.5" />
+        <div class="sl-ctrl">
+          <button class="sl-step mono" type="button" @click="nudgeWob(-1)">−</button>
+          <input v-model.number="st.wob_tons" type="range" min="0" max="35" step="0.5" />
+          <button class="sl-step mono" type="button" @click="nudgeWob(1)">+</button>
+        </div>
       </div>
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>{{ t("controls.rpm") }}</span>
-          <strong class="mono">{{ st.rpm.toFixed(0) }} RPM</strong>
+          <span :title="t('controls.rpm')">{{ t("controls.rpm") }}</span>
+          <strong class="sl-val mono">{{ st.rpm.toFixed(0) }} RPM</strong>
         </div>
-        <input v-model.number="st.rpm" type="range" min="0" max="200" step="5" />
+        <div class="sl-ctrl">
+          <button class="sl-step mono" type="button" @click="nudgeRpm(-10)">−</button>
+          <input v-model.number="st.rpm" type="range" min="0" max="200" step="5" />
+          <button class="sl-step mono" type="button" @click="nudgeRpm(10)">+</button>
+        </div>
       </div>
 
       <div class="sl-box">
         <div class="sl-top">
           <span :title="t('controls.tripping')">{{ t("controls.tripping") }}</span>
-          <strong class="mono">{{ s3d.unitSystem === "us_oilfield" ? `${(st.tripping_speed_m_min * 3.28084).toFixed(0)} ft/m` : `${st.tripping_speed_m_min} m/m` }}</strong>
+          <strong class="sl-val mono">{{ s3d.unitSystem === "us_oilfield" ? `${(st.tripping_speed_m_min * 3.28084).toFixed(0)} ft/m` : `${st.tripping_speed_m_min} m/m` }}</strong>
         </div>
-        <input v-model.number="st.tripping_speed_m_min" type="range" min="5" max="40" step="1" />
+        <div class="sl-ctrl">
+          <button class="sl-step mono" type="button" @click="nudgeTripping(-2)">−</button>
+          <input v-model.number="st.tripping_speed_m_min" type="range" min="5" max="40" step="1" />
+          <button class="sl-step mono" type="button" @click="nudgeTripping(2)">+</button>
+        </div>
       </div>
     </div>
 
@@ -264,9 +295,9 @@ function openLotModal() {
   border-top: 2px solid var(--border-strong);
   padding: 8px 14px;
   display: grid;
-  grid-template-columns: minmax(220px, 270px) minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-columns: minmax(210px, 240px) minmax(0, 1.9fr) minmax(200px, 0.9fr);
   gap: 10px;
-  align-items: center;
+  align-items: stretch;
   flex-shrink: 0;
   min-width: 0;
 }
@@ -480,17 +511,17 @@ function openLotModal() {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 5px;
+  gap: 6px;
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  padding: 5px 7px;
+  border-radius: 8px;
+  padding: 6px 8px;
 }
 
 .sl-top {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 4px;
   font-size: 0.66rem;
   color: var(--text-secondary);
@@ -500,16 +531,51 @@ function openLotModal() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 600;
 }
 
-.sl-top strong {
-  color: var(--text-primary);
+.sl-val {
+  color: var(--oil-gold);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.66rem;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.sl-box input[type="range"] {
-  width: 100%;
+.sl-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sl-step {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.sl-step:hover {
+  border-color: var(--oil-gold);
+  color: var(--oil-gold);
+}
+
+.sl-ctrl input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
   accent-color: var(--oil-gold);
   cursor: pointer;
 }

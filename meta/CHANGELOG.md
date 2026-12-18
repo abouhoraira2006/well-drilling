@@ -18,6 +18,18 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.26] - 2026-12-18
+
+### Added
+- **Single-File Embedded Offline Smart Installer (`installer/`):** Embedded the NSIS setup payload (`include_bytes!`) at build time in CI so `Well-Drilling-Smart-Installer_<version>_x64.exe` works seamlessly both online (fetching latest) and 100% offline on air-gapped lab PCs.
+- **Redesigned Driller Gauge Controls (`DrillersControlBar.vue`):** Upgraded `MW`, `SPM`, `WOB`, `RPM`, and `Tripping` controls with high-contrast value badges and `−` / `+` fine-adjustment buttons.
+
+### Changed
+- **Fast-Only Drilling Playback (`DrillersControlBar.vue`, `RigSite3DView.vue`):** Removed slow real-time manual playback in Drilling mode in favor of the fast Auto-Build speeds (`5m`, `3m`, `75s`), and wired the 3D Fullscreen Play/Pause button to `toggleAutoBuild()`.
+
+### Fixed
+- **Windows UAC Elevation (`os error 740`) in Smart Installer (`installer/src-tauri/src/lib.rs`):** Switched installer/uninstaller process execution to Windows `ShellExecute` (`Start-Process -Wait`) so UAC elevation prompts work cleanly across all Windows configurations.
+
 ## [0.2.25] - 2026-12-18
 
 ### Fixed

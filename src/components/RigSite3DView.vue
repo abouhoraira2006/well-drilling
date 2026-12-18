@@ -10,7 +10,7 @@ import { BitCamScene } from "../three/BitCamScene";
 import type { WellboreLabel2D } from "../three/SubsurfaceWellbore";
 
 const { t, locale } = useI18n();
-const { s3d, st, out, isBlowout, isCompleted, isNotStarted, togglePlayPause } = useSim3dStore();
+const { s3d, st, out, isBlowout, isCompleted, isNotStarted, togglePlayPause, toggleAutoBuild } = useSim3dStore();
 const { state: simState, openEquipmentDrawer } = useSimulatorStore();
 
 const sceneContainer = ref<HTMLElement | null>(null);
@@ -93,6 +93,17 @@ function toggleRotate() {
 
 function toggleSimFullscreen() {
   s3d.simFullscreen = !s3d.simFullscreen;
+}
+
+function handleFullscreenPlayPause() {
+  if (s3d.primaryModule === "drilling") {
+    toggleAutoBuild();
+    if (!s3d.autoBuildActive) {
+      s3d.isRunning = false;
+    }
+  } else {
+    togglePlayPause();
+  }
 }
 
 function handleKeyDown(e: KeyboardEvent) {
@@ -238,12 +249,12 @@ onBeforeUnmount(() => {
       <button
         v-if="s3d.simFullscreen"
         class="cam-btn cam-play-btn"
-        :class="{ active: s3d.isRunning }"
-        @click="togglePlayPause()"
+        :class="{ active: s3d.primaryModule === 'drilling' ? s3d.autoBuildActive : s3d.isRunning }"
+        @click="handleFullscreenPlayPause"
       >
-        <Pause v-if="s3d.isRunning" :size="14" />
+        <Pause v-if="s3d.primaryModule === 'drilling' ? s3d.autoBuildActive : s3d.isRunning" :size="14" />
         <Play v-else :size="14" />
-        <span>{{ s3d.isRunning ? t("rig3d.pause") : t("rig3d.play") }}</span>
+        <span>{{ (s3d.primaryModule === 'drilling' ? s3d.autoBuildActive : s3d.isRunning) ? t("rig3d.pause") : t("rig3d.play") }}</span>
       </button>
       <div class="cam-divider"></div>
       <button
