@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { markRaw, onMounted, ref, shallowRef, toRaw } from "vue";
 import { useI18n } from "vue-i18n";
 import { Download, ExternalLink, Loader2, RefreshCw, X } from "lucide-vue-next";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -16,7 +16,9 @@ const currentVersion = pkg.version;
 const checking = ref(false);
 const installing = ref(false);
 const showModal = ref(false);
-const pendingUpdate = ref<Update | null>(null);
+const pendingUpdate = shallowRef<Update | null>(null);
+const availableVersion = ref("");
+const releaseNotes = ref("");
 const statusMsg = ref<string | null>(null);
 const statusKind = ref<"ok" | "err" | "info">("info");
 const installError = ref<string | null>(null);
@@ -45,7 +47,9 @@ async function checkForUpdates(silent = false) {
   try {
     const update = await check();
     if (update) {
-      pendingUpdate.value = update;
+      pendingUpdate.value = markRaw(update);
+      availableVersion.value = update.version;
+      releaseNotes.value = update.body || "Performance improvements and bug fixes.";
       installError.value = null;
       showModal.value = true;
     } else if (!silent) {
@@ -66,7 +70,8 @@ async function checkForUpdates(silent = false) {
 }
 
 async function installUpdate() {
-  if (!pendingUpdate.value || installing.value) return;
+  const rawUpdate = pendingUpdate.value ? toRaw(pendingUpdate.value) : null;
+  if (!rawUpdate || installing.value) return;
   installing.value = true;
   installError.value = null;
   downloadedBytes.value = 0;
@@ -74,7 +79,7 @@ async function installUpdate() {
   progressPct.value = 0;
 
   try {
-    await pendingUpdate.value.downloadAndInstall((event) => {
+    await rawUpdate.downloadAndInstall((event) => {
       if (event.event === "Started") {
         totalBytes.value = event.data.contentLength ?? 0;
       } else if (event.event === "Progress") {
@@ -147,7 +152,7 @@ onMounted(() => {
             <div>
               <h3>{{ t("updater.modalTitle") }}</h3>
               <p class="upd-ver mono ltr-inline">
-                v{{ currentVersion }} → v{{ pendingUpdate.version }}
+                v{{ currentVersion }} → v{{ availableVersion }}
               </p>
             </div>
             <button
@@ -164,7 +169,7 @@ onMounted(() => {
             <div
               class="upd-notes md-content"
               dir="ltr"
-              v-html="renderMarkdownDocument(pendingUpdate.body || 'Performance improvements and bug fixes.')"
+              v-html="renderMarkdownDocument(releaseNotes)"
             ></div>
 
             <div v-if="installing" class="upd-progress-box">

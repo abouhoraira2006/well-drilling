@@ -18,6 +18,11 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-18
+
+### Fixed
+- **Tauri Auto-Updater Private Field Proxy Error (`AppUpdater.vue`):** Stored the `Update` instance from `check()` using `shallowRef` + `markRaw` and unwrapped it with `toRaw` before calling `downloadAndInstall()`, resolving `"Cannot read private member from an object whose class did not declare it"` when clicking **Update Now**.
+
 ## [0.2.2] - 2026-12-18
 
 ### Added
