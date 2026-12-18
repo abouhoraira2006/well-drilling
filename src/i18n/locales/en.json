@@ -248,7 +248,8 @@
     "updateNow": "Update Now",
     "updating": "Updating...",
     "later": "Later",
-    "installErr": "Update installation failed. Please try again later."
+    "installErr": "Update installation failed. Please try again or download manually.",
+    "downloadManual": "Download Manually"
   },
   "changelog": {
     "buttonLabel": "What's New (Changelog)",

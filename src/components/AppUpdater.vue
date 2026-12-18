@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { Download, Loader2, RefreshCw, X } from "lucide-vue-next";
+import { Download, ExternalLink, Loader2, RefreshCw, X } from "lucide-vue-next";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { renderMarkdownDocument } from "../utils/markdown";
 import pkg from "../../package.json";
 
@@ -18,6 +19,7 @@ const showModal = ref(false);
 const pendingUpdate = ref<Update | null>(null);
 const statusMsg = ref<string | null>(null);
 const statusKind = ref<"ok" | "err" | "info">("info");
+const installError = ref<string | null>(null);
 
 const downloadedBytes = ref(0);
 const totalBytes = ref(0);
@@ -44,6 +46,7 @@ async function checkForUpdates(silent = false) {
     const update = await check();
     if (update) {
       pendingUpdate.value = update;
+      installError.value = null;
       showModal.value = true;
     } else if (!silent) {
       statusKind.value = "ok";
@@ -65,6 +68,7 @@ async function checkForUpdates(silent = false) {
 async function installUpdate() {
   if (!pendingUpdate.value || installing.value) return;
   installing.value = true;
+  installError.value = null;
   downloadedBytes.value = 0;
   totalBytes.value = 0;
   progressPct.value = 0;
@@ -90,7 +94,24 @@ async function installUpdate() {
     installing.value = false;
     statusKind.value = "err";
     statusMsg.value = t("updater.installErr");
+    const detail = err instanceof Error ? err.message : String(err);
+    installError.value = detail
+      ? `${t("updater.installErr")} (${detail})`
+      : t("updater.installErr");
     console.error("Update install failed:", err);
+  }
+}
+
+async function openManualDownload() {
+  const url = "https://github.com/abouhoraira2006/well-drilling/releases/latest";
+  try {
+    if (isTauri) {
+      await openUrl(url);
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  } catch {
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 }
 
@@ -163,6 +184,9 @@ onMounted(() => {
                 ></div>
               </div>
             </div>
+            <div v-if="installError" class="upd-error-box">
+              {{ installError }}
+            </div>
           </div>
 
           <div class="upd-actions">
@@ -174,6 +198,15 @@ onMounted(() => {
               <Download v-if="!installing" :size="15" />
               <Loader2 v-else :size="15" class="spin" />
               <span>{{ installing ? t("updater.updating") : t("updater.updateNow") }}</span>
+            </button>
+            <button
+              v-if="installError"
+              class="upd-btn manual ico-row-center"
+              :disabled="installing"
+              @click="openManualDownload"
+            >
+              <ExternalLink :size="14" />
+              <span>{{ t("updater.downloadManual") }}</span>
             </button>
             <button
               class="upd-btn secondary"
@@ -348,6 +381,17 @@ onMounted(() => {
   transition: width 0.15s ease;
 }
 
+.upd-error-box {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
 .upd-actions {
   display: flex;
   gap: 10px;
@@ -369,6 +413,12 @@ onMounted(() => {
 .upd-btn.primary {
   background: #10b981;
   color: #052e16;
+}
+
+.upd-btn.manual {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid #f59e0b;
+  color: #f59e0b;
 }
 
 .upd-btn.secondary {

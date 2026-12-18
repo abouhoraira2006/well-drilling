@@ -18,6 +18,14 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+### Added
+- **Upgraded App Icon & Modern Windows NSIS Installer Branding:** Redesigned the application icon (`src-tauri/icons/`) and added custom `nsis-sidebar.bmp` (`164x314`), `nsis-header.bmp` (`150x57`), multi-language selector (`English`, `Arabic`, `French`), and per-user/per-machine `installMode: "both"` in `src-tauri/tauri.conf.json`.
+
+### Fixed
+- **Auto-Updater Error Diagnostics & Manual Fallback (`AppUpdater.vue`):** Displayed detailed installation errors directly inside the update modal and added a one-click **Download Manually** fallback button opening the GitHub Releases page.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

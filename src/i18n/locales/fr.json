@@ -248,7 +248,8 @@
     "updateNow": "Mettre à jour",
     "updating": "Mise à jour...",
     "later": "Plus tard",
-    "installErr": "Échec de l'installation. Réessayez plus tard."
+    "installErr": "Échec de l'installation automatique. Réessayez ou téléchargez manuellement.",
+    "downloadManual": "Télécharger manuellement"
   },
   "changelog": {
     "buttonLabel": "Nouveautés (Changelog)",
