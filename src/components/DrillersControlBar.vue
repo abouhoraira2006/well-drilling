@@ -17,6 +17,7 @@ import {
 } from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useCampaignStore } from "../stores/campaignStore";
+import { fmtMw, fmtWeight } from "../utils/units";
 
 const { t } = useI18n();
 const {
@@ -156,8 +157,8 @@ function openLotModal() {
     <div class="ctrl-block sliders-blk">
       <div class="sl-box">
         <div class="sl-top">
-          <span>{{ t("controls.mw") }}</span>
-          <strong class="mono">{{ (s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg).toFixed(2) }} g/cm³</strong>
+          <span :title="t('controls.mw')">{{ t("controls.mw") }}</span>
+          <strong class="mono">{{ fmtMw(s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg, s3d.unitSystem) }}</strong>
         </div>
         <input
           type="range"
@@ -186,8 +187,8 @@ function openLotModal() {
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>{{ t("controls.wob") }}</span>
-          <strong class="mono">{{ st.wob_tons.toFixed(1) }} t</strong>
+          <span :title="t('controls.wob')">{{ t("controls.wob") }}</span>
+          <strong class="mono">{{ fmtWeight(st.wob_tons, s3d.unitSystem) }}</strong>
         </div>
         <input v-model.number="st.wob_tons" type="range" min="0" max="35" step="0.5" />
       </div>
@@ -202,8 +203,8 @@ function openLotModal() {
 
       <div class="sl-box">
         <div class="sl-top">
-          <span>{{ t("controls.tripping") }}</span>
-          <strong class="mono">{{ st.tripping_speed_m_min }} m/m</strong>
+          <span :title="t('controls.tripping')">{{ t("controls.tripping") }}</span>
+          <strong class="mono">{{ s3d.unitSystem === "us_oilfield" ? `${(st.tripping_speed_m_min * 3.28084).toFixed(0)} ft/m` : `${st.tripping_speed_m_min} m/m` }}</strong>
         </div>
         <input v-model.number="st.tripping_speed_m_min" type="range" min="5" max="40" step="1" />
       </div>
@@ -458,6 +459,8 @@ function openLotModal() {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
+  align-items: stretch;
+  height: 100%;
 }
 
 @media (max-width: 1366px) {
@@ -468,13 +471,7 @@ function openLotModal() {
 
 @media (max-width: 1150px) {
   .sliders-blk {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 780px) {
-  .sliders-blk {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   }
 }
 
@@ -482,18 +479,33 @@ function openLotModal() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  justify-content: space-between;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 6px;
+  padding: 5px 7px;
 }
 
 .sl-top {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
   font-size: 0.66rem;
   color: var(--text-secondary);
 }
 
+.sl-top span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sl-top strong {
   color: var(--text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .sl-box input[type="range"] {

@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { useSim3dStore } from "../stores/sim3dStore";
+import {
+  fmtDepth,
+  fmtMw,
+  fmtPressure,
+  fmtRop,
+  fmtVolume,
+  fmtWeight,
+} from "../utils/units";
 
 const { t } = useI18n();
 const { s3d, st, out } = useSim3dStore();
@@ -15,30 +23,30 @@ function resetStrokes() {
   <section v-if="s3d.primaryModule === 'drilling'" class="kpi-strip">
     <div class="kpi-card">
       <span class="kpi-lbl">{{ t("kpi.tvd") }}</span>
-      <strong class="kpi-val mono">{{ st?.tvd_m.toFixed(1) ?? "50.0" }} <small>m</small></strong>
+      <strong class="kpi-val mono">{{ fmtDepth(st?.tvd_m ?? 50, s3d.unitSystem) }}</strong>
     </div>
 
     <div class="kpi-card">
       <span class="kpi-lbl">{{ t("kpi.rop") }}</span>
-      <strong class="kpi-val mono">{{ s3d.isRunning ? (out?.drilling.rop_m_hr.toFixed(1) ?? "0.0") : "0.0" }} <small>m/h</small></strong>
+      <strong class="kpi-val mono">{{ fmtRop(s3d.isRunning ? (out?.drilling.rop_m_hr ?? 0) : 0, s3d.unitSystem) }}</strong>
     </div>
 
     <div class="kpi-card">
       <span class="kpi-lbl">{{ t("kpi.mwEcd") }}</span>
       <strong class="kpi-val mono">
-        {{ st?.mud_weight_sg.toFixed(2) ?? "1.08" }} / {{ s3d.isRunning ? (out?.hydraulics.ecd_sg.toFixed(2) ?? "1.08") : (st?.mud_weight_sg.toFixed(2) ?? "1.08") }}
+        {{ fmtMw(st?.mud_weight_sg ?? 1.08, s3d.unitSystem) }} / {{ fmtMw(s3d.isRunning ? (out?.hydraulics.ecd_sg ?? 1.08) : (st?.mud_weight_sg ?? 1.08), s3d.unitSystem) }}
       </strong>
     </div>
 
     <div class="kpi-card" :class="{ warn: st?.pipe_washout_active || st?.pack_off_active }">
       <span class="kpi-lbl">{{ t("kpi.spp") }}</span>
-      <strong class="kpi-val mono">{{ s3d.isRunning ? (out?.hydraulics.standpipe_pressure_bar.toFixed(1) ?? "0.0") : "0.0" }} <small>bar</small></strong>
+      <strong class="kpi-val mono">{{ fmtPressure(s3d.isRunning ? (out?.hydraulics.standpipe_pressure_bar ?? 0) : 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
     <div class="kpi-card" :class="{ warn: st?.salt_creep_active }">
       <span class="kpi-lbl">{{ t("kpi.wobTorque") }}</span>
       <strong class="kpi-val mono">
-        {{ s3d.isRunning ? (st?.wob_tons.toFixed(0) ?? "0") : "0" }}t / {{ s3d.isRunning ? (out?.drilling.surface_torque_kn_m.toFixed(1) ?? "0.0") : "0.0" }} kN·m
+        {{ fmtWeight(s3d.isRunning ? (st?.wob_tons ?? 0) : 0, s3d.unitSystem) }} / {{ s3d.isRunning ? (out?.drilling.surface_torque_kn_m.toFixed(1) ?? "0.0") : "0.0" }} kN·m
       </strong>
     </div>
 
@@ -52,27 +60,27 @@ function resetStrokes() {
   <section v-else class="kpi-strip">
     <div class="kpi-card">
       <span class="kpi-lbl">{{ t("kpi.spp") }}</span>
-      <strong class="kpi-val mono">{{ out?.hydraulics.standpipe_pressure_bar.toFixed(1) ?? "0.0" }} <small>bar</small></strong>
+      <strong class="kpi-val mono">{{ fmtPressure(out?.hydraulics.standpipe_pressure_bar ?? 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
     <div class="kpi-card" :class="{ warn: (st?.sidpp_bar ?? 0) > 1 }">
       <span class="kpi-lbl">SIDPP</span>
-      <strong class="kpi-val mono">{{ st?.sidpp_bar.toFixed(1) ?? "0.0" }} <small>bar</small></strong>
+      <strong class="kpi-val mono">{{ fmtPressure(st?.sidpp_bar ?? 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
     <div class="kpi-card" :class="{ danger: st && st.last_casing_shoe_m > 0 && st.sicp_bar > st.maasp_bar }">
       <span class="kpi-lbl">SICP</span>
-      <strong class="kpi-val mono">{{ st?.sicp_bar.toFixed(1) ?? "0.0" }} <small>bar</small></strong>
+      <strong class="kpi-val mono">{{ fmtPressure(st?.sicp_bar ?? 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
     <div class="kpi-card">
       <span class="kpi-lbl">{{ t("kpi.bhp") }}</span>
-      <strong class="kpi-val mono">{{ st?.bhp_bar.toFixed(1) ?? "0.0" }} <small>bar</small></strong>
+      <strong class="kpi-val mono">{{ fmtPressure(st?.bhp_bar ?? 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
     <div class="kpi-card" :class="{ danger: (st?.pit_gain_m3 ?? 0) > 0.3 }">
       <span class="kpi-lbl">{{ t("kpi.pitGain") }}</span>
-      <strong class="kpi-val mono">{{ st?.pit_gain_m3.toFixed(2) ?? "0.00" }} <small>m³</small></strong>
+      <strong class="kpi-val mono">{{ fmtVolume(st?.pit_gain_m3 ?? 0, s3d.unitSystem) }}</strong>
     </div>
 
     <div class="kpi-card strokes-card">

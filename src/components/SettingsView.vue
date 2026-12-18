@@ -18,8 +18,9 @@ import {
   Video,
 } from "lucide-vue-next";
 import { setAppLocale, type AppLocale } from "../i18n";
-import { useSim3dStore } from "../stores/sim3dStore";
+import { useSim3dStore, type AppTheme } from "../stores/sim3dStore";
 import { useSimulatorStore } from "../stores/simulatorStore";
+import type { UnitSystem } from "../utils/units";
 import AppUpdater from "./AppUpdater.vue";
 import ChangelogModal from "./ChangelogModal.vue";
 import CustomSelect, { type SelectOption } from "./CustomSelect.vue";
@@ -32,9 +33,24 @@ const { s3d } = useSim3dStore();
 const { state: simState } = useSimulatorStore();
 
 const activeSection = ref<SettingsSection>("about");
-const selectedTheme = ref("dark_industrial");
-const selectedUnit = ref("metric");
 const currentVersion = pkg.version;
+
+function setTheme(next: AppTheme) {
+  s3d.theme = next;
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.theme = next;
+  }
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem("wd_theme", next);
+  }
+}
+
+function setUnitSystem(next: UnitSystem) {
+  s3d.unitSystem = next;
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem("wd_units", next);
+  }
+}
 
 const langCards: { code: AppLocale; name: string; native: string; dir: "RTL" | "LTR" }[] = [
   { code: "ar", name: "Arabic", native: "العربية", dir: "RTL" },
@@ -44,6 +60,7 @@ const langCards: { code: AppLocale; name: string; native: string; dir: "RTL" | "
 
 const unitOptions: SelectOption[] = [
   { value: "metric", label: "Metric / Oilfield (m, bar, g/cm³, L/min)" },
+  { value: "us_oilfield", label: "US Oilfield / API (ft, psi, ppg, gpm)" },
 ];
 
 const stackSpecs = [
@@ -197,8 +214,8 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
               <div class="sp-theme-grid">
                 <button
                   class="theme-opt"
-                  :class="{ active: selectedTheme === 'dark_industrial' }"
-                  @click="selectedTheme = 'dark_industrial'"
+                  :class="{ active: s3d.theme === 'dark' }"
+                  @click="setTheme('dark')"
                 >
                   <div class="theme-swatch dark"></div>
                   <div class="theme-meta">
@@ -207,7 +224,11 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
                   </div>
                 </button>
 
-                <button class="theme-opt disabled" disabled>
+                <button
+                  class="theme-opt"
+                  :class="{ active: s3d.theme === 'light' }"
+                  @click="setTheme('light')"
+                >
                   <div class="theme-swatch light"></div>
                   <div class="theme-meta">
                     <strong>Light Lab</strong>
@@ -250,7 +271,12 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 
               <div class="sp-field-row">
                 <label>{{ t("settings.unitsLabel") }}</label>
-                <CustomSelect v-model="selectedUnit" :options="unitOptions" min-width="240px" />
+                <CustomSelect
+                  :model-value="s3d.unitSystem"
+                  :options="unitOptions"
+                  min-width="260px"
+                  @update:model-value="setUnitSystem($event as UnitSystem)"
+                />
               </div>
             </div>
           </div>

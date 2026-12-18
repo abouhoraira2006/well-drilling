@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Maximize2, Minimize2, Pause, Play } from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
+import { fmtDepth, fmtMw, fmtRop, fmtWeight } from "../utils/units";
 import { useSimulatorStore } from "../stores/simulatorStore";
 import { RigScene, type CameraPreset } from "../three/RigScene";
 import { BitCamScene } from "../three/BitCamScene";
@@ -212,40 +213,28 @@ onBeforeUnmount(() => {
 
     <!-- Top-Left Floating Mini Telemetry HUD -->
     <div v-if="!s3d.simFullscreen && st && out" class="mini-hud">
-      <div class="hud-cell"><span>Block</span><strong class="mono">{{ (s3d.blockNormalizedY * 28).toFixed(1) }} m</strong></div>
-      <div class="hud-cell"><span>Hookload</span><strong class="mono">{{ out.drilling.hookload_tons.toFixed(1) }} t</strong></div>
-      <div class="hud-cell"><span>WOB</span><strong class="mono">{{ s3d.isRunning ? st.wob_tons.toFixed(1) : "0.0" }} t</strong></div>
-      <div class="hud-cell"><span>Bit Depth</span><strong class="mono">{{ st.bit_depth_m.toFixed(1) }} m</strong></div>
-      <div class="hud-cell"><span>Hole Depth</span><strong class="mono">{{ st.tvd_m.toFixed(1) }} m</strong></div>
-      <div class="hud-cell"><span>ROP</span><strong class="mono">{{ s3d.isRunning ? out.drilling.rop_m_hr.toFixed(1) : "0.0" }} m/h</strong></div>
+      <div class="hud-cell"><span>Block</span><strong class="mono">{{ fmtDepth(s3d.blockNormalizedY * 28, s3d.unitSystem) }}</strong></div>
+      <div class="hud-cell"><span>Hookload</span><strong class="mono">{{ fmtWeight(out.drilling.hookload_tons, s3d.unitSystem) }}</strong></div>
+      <div class="hud-cell"><span>WOB</span><strong class="mono">{{ fmtWeight(s3d.isRunning ? st.wob_tons : 0, s3d.unitSystem) }}</strong></div>
+      <div class="hud-cell"><span>Bit Depth</span><strong class="mono">{{ fmtDepth(st.bit_depth_m, s3d.unitSystem) }}</strong></div>
+      <div class="hud-cell"><span>Hole Depth</span><strong class="mono">{{ fmtDepth(st.tvd_m, s3d.unitSystem) }}</strong></div>
+      <div class="hud-cell"><span>ROP</span><strong class="mono">{{ fmtRop(s3d.isRunning ? out.drilling.rop_m_hr : 0, s3d.unitSystem) }}</strong></div>
       <div class="hud-cell"><span>Flow Out</span><strong class="mono">{{ s3d.isRunning ? st.flow_out_pct.toFixed(0) : "0" }}%</strong></div>
-      <div class="hud-cell"><span>ECD</span><strong class="mono">{{ s3d.isRunning ? out.hydraulics.ecd_sg.toFixed(2) : st.mud_weight_sg.toFixed(2) }}</strong></div>
+      <div class="hud-cell"><span>ECD</span><strong class="mono">{{ fmtMw(s3d.isRunning ? out.hydraulics.ecd_sg : st.mud_weight_sg, s3d.unitSystem) }}</strong></div>
     </div>
 
     <!-- Right-Side Camera Preset Buttons & Zoom/Rotate -->
     <div class="cam-dock">
       <button
-        v-for="p in presets"
-        :key="p.id"
-        class="cam-btn"
-        :class="{ active: s3d.cameraPreset === p.id }"
-        @click="selectPreset(p.id)"
+        class="cam-btn cam-fullscreen-btn"
+        :class="{ active: s3d.simFullscreen }"
+        :title="s3d.simFullscreen ? t('rig3d.exitFullscreen') : t('rig3d.fullscreen')"
+        @click="toggleSimFullscreen"
       >
-        {{ p.label }}
+        <Minimize2 v-if="s3d.simFullscreen" :size="14" />
+        <Maximize2 v-else :size="14" />
+        <span>{{ s3d.simFullscreen ? t("rig3d.exitFullscreen") : t("rig3d.fullscreen") }}</span>
       </button>
-      <div class="cam-divider"></div>
-      <button class="cam-btn mono" @click="zoomIn">+</button>
-      <button class="cam-btn mono" @click="zoomOut">−</button>
-      <button class="cam-btn" :class="{ active: s3d.autoRotate }" @click="toggleRotate">⟳ {{ t("rig3d.rotate") }}</button>
-      <button
-        class="cam-btn"
-        :class="{ active: s3d.autoCameraFollow }"
-        :title="t('rig3d.autoFollowTitle')"
-        @click="toggleAutoCameraFollow"
-      >
-        {{ t("rig3d.autoFollow") }}
-      </button>
-      <div class="cam-divider"></div>
       <button
         v-if="s3d.simFullscreen"
         class="cam-btn cam-play-btn"
@@ -256,15 +245,29 @@ onBeforeUnmount(() => {
         <Play v-else :size="14" />
         <span>{{ s3d.isRunning ? t("rig3d.pause") : t("rig3d.play") }}</span>
       </button>
+      <div class="cam-divider"></div>
       <button
-        class="cam-btn cam-fullscreen-btn"
-        :class="{ active: s3d.simFullscreen }"
-        :title="s3d.simFullscreen ? t('rig3d.exitFullscreen') : t('rig3d.fullscreen')"
-        @click="toggleSimFullscreen"
+        v-for="p in presets"
+        :key="p.id"
+        class="cam-btn"
+        :class="{ active: s3d.cameraPreset === p.id }"
+        @click="selectPreset(p.id)"
       >
-        <Minimize2 v-if="s3d.simFullscreen" :size="14" />
-        <Maximize2 v-else :size="14" />
-        <span>{{ s3d.simFullscreen ? t("rig3d.exitFullscreen") : t("rig3d.fullscreen") }}</span>
+        {{ p.label }}
+      </button>
+      <div class="cam-divider"></div>
+      <div class="cam-zoom-row">
+        <button class="cam-btn mono" @click="zoomIn">+</button>
+        <button class="cam-btn mono" @click="zoomOut">−</button>
+      </div>
+      <button class="cam-btn" :class="{ active: s3d.autoRotate }" @click="toggleRotate">⟳ {{ t("rig3d.rotate") }}</button>
+      <button
+        class="cam-btn"
+        :class="{ active: s3d.autoCameraFollow }"
+        :title="t('rig3d.autoFollowTitle')"
+        @click="toggleAutoCameraFollow"
+      >
+        {{ t("rig3d.autoFollow") }}
       </button>
     </div>
 
@@ -413,16 +416,24 @@ onBeforeUnmount(() => {
 
 .cam-dock {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 8px;
+  right: 8px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  background: rgba(11, 17, 32, 0.82);
+  gap: 4px;
+  background: rgba(11, 17, 32, 0.86);
   backdrop-filter: blur(4px);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  padding: 6px;
+  padding: 5px;
+}
+
+.cam-zoom-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
 }
 
 .cam-btn {
@@ -540,6 +551,11 @@ onBeforeUnmount(() => {
   .pip-host {
     width: 148px;
     height: 106px;
+  }
+
+  .cam-btn {
+    padding: 4px 7px;
+    font-size: 0.65rem;
   }
 }
 

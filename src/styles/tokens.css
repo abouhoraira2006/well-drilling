@@ -23,3 +23,25 @@
   --status-danger: #ef4444;
   --status-info: #06b6d4;
 }
+
+:root[data-theme="light"] {
+  --bg-app: #f1f5f9;
+  --bg-panel: #ffffff;
+  --bg-panel-elevated: #f8fafc;
+  --bg-control: #e2e8f0;
+  --bg-hover: #cbd5e1;
+
+  --border-subtle: rgba(15, 23, 42, 0.14);
+  --border-strong: rgba(217, 119, 6, 0.55);
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --accent-gold: #d97706;
+  --accent-orange: #ea580c;
+  --status-safe: #059669;
+  --status-warn: #d97706;
+  --status-danger: #dc2626;
+  --status-info: #0284c7;
+}

@@ -8,6 +8,9 @@ import type {
 } from "../types/physics";
 import type { CameraPreset } from "../three/RigScene";
 import type { SuiteModuleId } from "../modules/registry";
+import type { UnitSystem } from "../utils/units";
+
+export type AppTheme = "dark" | "light";
 
 export type PrimaryModule = "drilling" | "well_control";
 export type WellControlScenario = "guided_driller" | "guided_swab" | "guided_lot" | "free_wc";
@@ -40,6 +43,8 @@ interface Sim3DState {
   speedMultiplier: 1 | 5 | 20 | 50;
   activeSubTab: MainSubTab;
   simFullscreen: boolean;
+  theme: AppTheme;
+  unitSystem: UnitSystem;
   showSettingsPage: boolean;
   randomGeohazards: boolean;
   realisticLagTime: boolean;
@@ -77,6 +82,21 @@ interface Sim3DState {
   error: string | null;
 }
 
+function loadSavedTheme(): AppTheme {
+  if (typeof window === "undefined") return "dark";
+  return window.localStorage.getItem("wd_theme") === "light" ? "light" : "dark";
+}
+
+function loadSavedUnits(): UnitSystem {
+  if (typeof window === "undefined") return "metric";
+  return window.localStorage.getItem("wd_units") === "us_oilfield" ? "us_oilfield" : "metric";
+}
+
+const initialTheme = loadSavedTheme();
+if (typeof document !== "undefined") {
+  document.documentElement.dataset.theme = initialTheme;
+}
+
 const s3d = reactive<Sim3DState>({
   initialized: false,
   isRunning: false,
@@ -89,6 +109,8 @@ const s3d = reactive<Sim3DState>({
   speedMultiplier: 1,
   activeSubTab: "rig_3d",
   simFullscreen: false,
+  theme: initialTheme,
+  unitSystem: loadSavedUnits(),
   showSettingsPage: false,
   randomGeohazards: false,
   realisticLagTime: false,

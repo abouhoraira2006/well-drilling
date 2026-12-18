@@ -18,9 +18,15 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
-## [Unreleased]
+## [0.2.24] - 2026-12-18
+
+### Added
+- **Light Lab Theme (`tokens.css`, `SettingsView.vue`):** Enabled a full `Light Lab` theme alongside `Dark Industrial`, persisted in `localStorage` and synced across UI surfaces.
+- **US Oilfield / API Units (`src/utils/units.ts`, `SettingsView.vue`):** Added live unit conversion between **Metric / Oilfield** (`m`, `bar`, `g/cm³`, `L/min`, `t`) and **US Oilfield / API** (`ft`, `psi`, `ppg`, `gpm`, `klbs`) across KPIs, mini-HUD, and driller readouts.
+- **Smart Installer Light/Dark Mode & License Terms (`installer/src/App.vue`):** Added a Light/Dark theme switcher and a GPL-3.0 License & optional diagnostics acceptance toggle.
 
 ### Fixed
+- **14" Laptop Viewport & Control Bar Alignment (`RigSite3DView.vue`, `DrillersControlBar.vue`):** Moved the 3D Fullscreen button to the top of `.cam-dock` with overflow scrolling so it is never clipped on 14" (1366×768 / 125% DPI) screens, and aligned all 5 driller sliders on a uniform baseline.
 - **Smart Installer Release Pipeline (`.github/workflows/release.yml`):** Added automated build and upload of `Well-Drilling-Smart-Installer_<version>_x64.exe` (`installer/`) alongside the signed NSIS update artifacts in GitHub Releases.
 
 ## [0.2.23] - 2026-12-18

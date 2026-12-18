@@ -14,9 +14,11 @@ import {
   Layers,
   Loader2,
   Minus,
+  Moon,
   Play,
   RefreshCw,
   ShieldCheck,
+  Sun,
   Terminal,
   Trash2,
   UserCheck,
@@ -45,6 +47,8 @@ interface ProgressPayload {
 }
 
 const lang = ref<Lang>("ar");
+const instTheme = ref<"dark" | "light">("dark");
+const acceptedTerms = ref(true);
 const mode = ref<Mode>("install");
 const isInstalled = ref(false);
 const stage = ref<Stage>("checking");
@@ -96,6 +100,7 @@ const copy = computed(() => {
       scopeUserSub: "تثبيت سريع بدون صلاحيات مدير (موصى به)",
       scopeMachine: "جميع المستخدمين",
       scopeMachineSub: "تثبيت على مستوى الجهاز (يتطلب UAC)",
+      termsLabel: "أوافق على اتفاقية ترخيص GNU GPL-3.0 وشروط الاستخدام، بما في ذلك جمع بيانات تشخيصية مجهولة الهوية لتحسين الأداء.",
       installBtn: "تثبيت أحدث نسخة",
       downloading: "جاري تنزيل حزمة التطبيق...",
       installing: "جاري التثبيت في الخلفية...",
@@ -161,6 +166,7 @@ const copy = computed(() => {
       scopeUserSub: "Fast install without admin UAC (Recommended)",
       scopeMachine: "All Users",
       scopeMachineSub: "System-wide install (Requires Admin UAC)",
+      termsLabel: "I agree to the GNU GPL-3.0 License and Software Terms, including optional anonymous crash & performance diagnostics.",
       installBtn: "Install Latest Version",
       downloading: "Downloading application package...",
       installing: "Installing in background...",
@@ -226,6 +232,7 @@ const copy = computed(() => {
       scopeUserSub: "Installation rapide sans droits admin (Recommandé)",
       scopeMachine: "Tous les utilisateurs",
       scopeMachineSub: "Installation système (Droits Admin UAC)",
+      termsLabel: "J'accepte la licence GNU GPL-3.0 et les conditions d'utilisation, incluant les diagnostics anonymes de performance.",
       installBtn: "Installer la dernière version",
       downloading: "Téléchargement du package...",
       installing: "Installation en arrière-plan...",
@@ -447,7 +454,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="inst-shell" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
+  <div class="inst-shell" :class="{ light: instTheme === 'light' }" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
     <!-- Left / Start Brand & Progress Sidebar -->
     <aside class="inst-sidebar" data-tauri-drag-region>
       <div class="sb-brand" data-tauri-drag-region>
@@ -527,6 +534,15 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
+          <button
+            class="win-btn"
+            :aria-label="instTheme === 'dark' ? 'Light Mode' : 'Dark Mode'"
+            @click="instTheme = instTheme === 'dark' ? 'light' : 'dark'"
+          >
+            <Sun v-if="instTheme === 'dark'" :size="14" />
+            <Moon v-else :size="14" />
+          </button>
+
           <button class="win-btn" aria-label="Minimize" @click="minimizeWin">
             <Minus :size="14" />
           </button>
@@ -595,7 +611,12 @@ onBeforeUnmount(() => {
               </label>
             </div>
 
-            <button class="cta-btn" @click="startInstall">
+            <label class="terms-row">
+              <input v-model="acceptedTerms" type="checkbox" class="terms-chk" />
+              <span>{{ copy.termsLabel }}</span>
+            </label>
+
+            <button class="cta-btn" :disabled="!acceptedTerms" @click="startInstall">
               <Download :size="17" />
               <span v-if="release">{{ copy.installBtn }} (v{{ release.version }})</span>
               <span v-else>{{ copy.installOfflineBtn }}</span>
@@ -1181,7 +1202,77 @@ body,
   transition: filter 0.15s ease;
 }
 
-.cta-btn:hover {
+.cta-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.terms-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.terms-chk {
+  margin-top: 2px;
+  accent-color: #22c55e;
+  flex-shrink: 0;
+}
+
+/* Light Lab Mode for Installer */
+.inst-shell.light {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.inst-shell.light .inst-sidebar {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-inline-end-color: rgba(15, 23, 42, 0.12);
+}
+
+.inst-shell.light .sb-titles h1,
+.inst-shell.light .sb-step.active,
+.inst-shell.light .slide-text h2,
+.inst-shell.light .sc-txt strong,
+.inst-shell.light .prog-lbl {
+  color: #0f172a;
+}
+
+.inst-shell.light .inst-content {
+  background: #f1f5f9;
+}
+
+.inst-shell.light .showcase-card,
+.inst-shell.light .action-panel,
+.inst-shell.light .scope-card,
+.inst-shell.light .lang-pills,
+.inst-shell.light .mode-switch {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.inst-shell.light .step-num {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+.inst-shell.light .sec-btn {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.inst-shell.light .terms-row,
+.inst-shell.light .slide-text p,
+.inst-shell.light .sc-txt span {
+  color: #475569;
+}
+
+.cta-btn:hover:not(:disabled) {
   filter: brightness(1.08);
 }
 
