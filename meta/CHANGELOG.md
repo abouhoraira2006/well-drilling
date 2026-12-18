@@ -18,6 +18,8 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 - **Multi-Module Suite Architecture & Home Hub (`src/views/HomeHub.vue`):** Centralized module registry (`src/modules/registry.ts`) grouping active (`well-drilling`, `well-control`), beta (`equipment-library`), and upcoming (`well-completion`, `well-testing`, `reservoir-sim`, `sandbox`) modules with a `Back to Hub` navigation flow.
 - **Centralized Rust IPC Bridge (`src/core/physicsBridge.ts`):** Unified entry point for all Tauri `invoke(...)` physics commands.
