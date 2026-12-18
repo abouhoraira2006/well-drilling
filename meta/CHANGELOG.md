@@ -18,6 +18,11 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- **Smart Installer Release Pipeline (`.github/workflows/release.yml`):** Added automated build and upload of `Well-Drilling-Smart-Installer_<version>_x64.exe` (`installer/`) alongside the signed NSIS update artifacts in GitHub Releases.
+
 ## [0.2.23] - 2026-12-18
 
 ### Added

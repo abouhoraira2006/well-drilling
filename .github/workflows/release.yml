@@ -45,6 +45,12 @@ jobs:
       - name: Verify production frontend build
         run: bun run build
 
+      - name: Verify Smart Installer frontend build
+        run: |
+          cd installer
+          bun install
+          bun run build
+
   publish-tauri:
     needs: test
     runs-on: windows-latest
@@ -100,3 +106,19 @@ jobs:
           releaseBody: ${{ steps.changelog.outputs.body }}
           releaseDraft: false
           prerelease: false
+
+      - name: Build & Upload Smart Dark-Mode Installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $pkg = Get-Content -Raw package.json | ConvertFrom-Json
+          $ver = $pkg.version
+          Push-Location installer
+          bun install
+          bun run tauri build -- --no-bundle
+          Pop-Location
+          $srcExe = "installer/src-tauri/target/release/well-drilling-installer.exe"
+          $outExe = "Well-Drilling-Smart-Installer_${ver}_x64.exe"
+          Copy-Item $srcExe $outExe -Force
+          gh release upload "v$ver" $outExe --clobber
