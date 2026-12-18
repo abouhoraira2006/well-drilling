@@ -18,7 +18,7 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
-## [0.2.3] - 2026-12-18
+## [0.2.23] - 2026-12-18
 
 ### Added
 - **Modern Dark-Mode Smart Web Installer & Uninstaller (`installer/`):** Standalone Tauri v2 bootstrapper with a custom frameless dark UI, rotating feature showcase, `AR`/`EN`/`FR` language switcher, live `latest.json` version check prior to installation, per-user/per-machine install scope, real-time download progress, silent NSIS (`/S`) execution, and an integrated **Uninstaller** mode letting users choose between keeping or deleting local user data/settings.
