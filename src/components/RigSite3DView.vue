@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Maximize2, Minimize2 } from "lucide-vue-next";
+import { Maximize2, Minimize2, Pause, Play } from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useSimulatorStore } from "../stores/simulatorStore";
 import { RigScene, type CameraPreset } from "../three/RigScene";
@@ -9,7 +9,7 @@ import { BitCamScene } from "../three/BitCamScene";
 import type { WellboreLabel2D } from "../three/SubsurfaceWellbore";
 
 const { t, locale } = useI18n();
-const { s3d, st, out, isBlowout, isCompleted, isNotStarted } = useSim3dStore();
+const { s3d, st, out, isBlowout, isCompleted, isNotStarted, togglePlayPause } = useSim3dStore();
 const { state: simState, openEquipmentDrawer } = useSimulatorStore();
 
 const sceneContainer = ref<HTMLElement | null>(null);
@@ -247,6 +247,16 @@ onBeforeUnmount(() => {
       </button>
       <div class="cam-divider"></div>
       <button
+        v-if="s3d.simFullscreen"
+        class="cam-btn cam-play-btn"
+        :class="{ active: s3d.isRunning }"
+        @click="togglePlayPause()"
+      >
+        <Pause v-if="s3d.isRunning" :size="14" />
+        <Play v-else :size="14" />
+        <span>{{ s3d.isRunning ? t("rig3d.pause") : t("rig3d.play") }}</span>
+      </button>
+      <button
         class="cam-btn cam-fullscreen-btn"
         :class="{ active: s3d.simFullscreen }"
         :title="s3d.simFullscreen ? t('rig3d.exitFullscreen') : t('rig3d.fullscreen')"
@@ -433,12 +443,24 @@ onBeforeUnmount(() => {
   color: var(--oil-gold);
 }
 
+.cam-play-btn,
 .cam-fullscreen-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
   border-color: rgba(245, 158, 11, 0.45);
+}
+
+.cam-play-btn {
+  border-color: rgba(16, 185, 129, 0.55);
+  color: var(--safe-emerald);
+}
+
+.cam-play-btn.active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: var(--safe-emerald);
+  color: #34d399;
 }
 
 .cam-divider {

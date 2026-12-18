@@ -112,7 +112,9 @@
     "casingOverlay": "Out of Hole — Casing & Cementing",
     "trippingOverlay": "Tripping Drill String (POOH / RIH)",
     "fullscreen": "Fullscreen",
-    "exitFullscreen": "Exit Fullscreen"
+    "exitFullscreen": "Exit Fullscreen",
+    "play": "Play",
+    "pause": "Pause"
   },
   "bopChoke": {
     "title": "Koomey 10,000 psi BOP Control Panel",

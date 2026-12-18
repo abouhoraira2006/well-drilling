@@ -112,7 +112,9 @@
     "casingOverlay": "Hors Puits — Tubage & Cimentation",
     "trippingOverlay": "Manœuvre Garniture (POOH / RIH)",
     "fullscreen": "Plein écran",
-    "exitFullscreen": "Quitter plein écran"
+    "exitFullscreen": "Quitter plein écran",
+    "play": "Démarrer",
+    "pause": "Pause"
   },
   "bopChoke": {
     "title": "Panneau de Contrôle Koomey 10 000 psi BOP",

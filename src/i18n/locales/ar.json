@@ -112,7 +112,9 @@
     "casingOverlay": "خارج البئر — جاري التغليف والتسميت",
     "trippingOverlay": "جاري سحب/إنزال الدقاق",
     "fullscreen": "تكبير المشهد",
-    "exitFullscreen": "إنهاء التكبير"
+    "exitFullscreen": "إنهاء التكبير",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت"
   },
   "bopChoke": {
     "title": "لوحة تحكم مانع الانفجار | Koomey 10,000 psi BOP",

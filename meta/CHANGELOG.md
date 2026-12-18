@@ -18,6 +18,11 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-18
+
+### Added
+- **Fullscreen Play/Pause Control (`RigSite3DView.vue`):** Added a dedicated Play/Pause toggle button inside the 3D camera dock when viewing the simulation in Fullscreen/Zen mode, allowing users to pause and resume drilling without exiting fullscreen.
+
 ## [0.2.1] - 2026-12-18
 
 ### Added
