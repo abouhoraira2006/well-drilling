@@ -5,18 +5,21 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Check,
   Cpu,
   Globe,
   Info,
+  Layers,
   Palette,
   Settings,
+  ShieldCheck,
   Sliders,
+  Terminal,
   Video,
 } from "lucide-vue-next";
 import { setAppLocale, type AppLocale } from "../i18n";
 import { useSim3dStore } from "../stores/sim3dStore";
-import { renderMarkdownDocument } from "../utils/markdown";
-import readmeRaw from "../../README.md?raw";
+import { useSimulatorStore } from "../stores/simulatorStore";
 import AppUpdater from "./AppUpdater.vue";
 import ChangelogModal from "./ChangelogModal.vue";
 import CustomSelect, { type SelectOption } from "./CustomSelect.vue";
@@ -26,23 +29,38 @@ type SettingsSection = "about" | "simulation" | "appearance" | "language" | "it_
 
 const { t, locale } = useI18n();
 const { s3d } = useSim3dStore();
+const { state: simState } = useSimulatorStore();
 
 const activeSection = ref<SettingsSection>("about");
 const selectedTheme = ref("dark_industrial");
 const selectedUnit = ref("metric");
 const currentVersion = pkg.version;
 
-const langOptions: SelectOption[] = [
-  { value: "ar", label: "العربية (RTL)" },
-  { value: "en", label: "English (LTR)" },
-  { value: "fr", label: "Français (LTR)" },
+const langCards: { code: AppLocale; name: string; native: string; dir: "RTL" | "LTR" }[] = [
+  { code: "ar", name: "Arabic", native: "العربية", dir: "RTL" },
+  { code: "en", name: "English", native: "English", dir: "LTR" },
+  { code: "fr", name: "French", native: "Français", dir: "LTR" },
 ];
 
 const unitOptions: SelectOption[] = [
   { value: "metric", label: "Metric / Oilfield (m, bar, g/cm³, L/min)" },
 ];
 
-const renderedReadme = computed(() => renderMarkdownDocument(readmeRaw));
+const stackSpecs = [
+  { label: "Desktop Runtime", value: "Tauri v2 (NSIS + Signed Auto-Updater)" },
+  { label: "Physics Engine", value: "Rust (Deterministic Core)" },
+  { label: "3D Visualization", value: "Three.js WebGL (PBR Lighting)" },
+  { label: "Frontend UI", value: "Vue 3 + TypeScript + Vite + vue-i18n" },
+];
+
+const physicsModules = [
+  { file: "geology.rs", role: "7-Formation Stratigraphy, Pp / Pf Windows" },
+  { file: "hydraulics.rs", role: "SPP, ECD, Annular Velocity & Cuttings Transport" },
+  { file: "rheology.rs", role: "Bingham Plastic & Power-Law Fluid Models" },
+  { file: "drilling.rs", role: "ROP, WOB, RPM, Torque, Bit Wear & Fatigue" },
+  { file: "equipment.rs", role: "Rig Equipment Specs & Operating Limits" },
+  { file: "campaign.rs", role: "Sequential Well State Machine & IWCF Well Control" },
+];
 
 const navItems = computed<{ id: SettingsSection; label: string; sub: string; icon: any }[]>(() => [
   { id: "about", label: t("settings.navAbout"), sub: t("settings.navAboutSub"), icon: Info },
@@ -185,7 +203,7 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
                   <div class="theme-swatch dark"></div>
                   <div class="theme-meta">
                     <strong>Dark Industrial</strong>
-                    <span>السمة الصناعية الداكنة (#0b1120) — نشطة</span>
+                    <span>{{ t("settings.themeActiveDesc") }}</span>
                   </div>
                 </button>
 
@@ -193,7 +211,7 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
                   <div class="theme-swatch light"></div>
                   <div class="theme-meta">
                     <strong>Light Lab</strong>
-                    <span>السمة الفاتحة للمختبرات — قريباً</span>
+                    <span>{{ t("settings.themeSoonDesc") }}</span>
                   </div>
                 </button>
               </div>
@@ -210,24 +228,34 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
                 </div>
               </div>
 
-              <div class="sp-field-row">
-                <label>{{ t("settings.uiLangLabel") }}</label>
-                <CustomSelect
-                  :model-value="locale"
-                  :options="langOptions"
-                  min-width="260px"
-                  @update:model-value="setAppLocale($event as AppLocale)"
-                />
+              <div class="lang-cards-grid">
+                <button
+                  v-for="lc in langCards"
+                  :key="lc.code"
+                  class="lang-card"
+                  :class="{ active: locale === lc.code }"
+                  @click="setAppLocale(lc.code)"
+                >
+                  <div class="lc-top">
+                    <span class="lc-dir mono">{{ lc.dir }}</span>
+                    <span v-if="locale === lc.code" class="lc-active-badge">
+                      <Check :size="12" />
+                      <span>{{ t("settings.activeLabel") }}</span>
+                    </span>
+                  </div>
+                  <strong class="lc-native">{{ lc.native }}</strong>
+                  <span class="lc-en ltr-inline">{{ lc.name }}</span>
+                </button>
               </div>
 
               <div class="sp-field-row">
                 <label>{{ t("settings.unitsLabel") }}</label>
-                <CustomSelect v-model="selectedUnit" :options="unitOptions" min-width="260px" />
+                <CustomSelect v-model="selectedUnit" :options="unitOptions" min-width="240px" />
               </div>
             </div>
           </div>
 
-          <!-- 5. IT / Technical README Viewer -->
+          <!-- 5. Native IT & Architecture Audit -->
           <div v-else class="sp-panel">
             <div class="sp-card">
               <div class="sp-card-top">
@@ -235,10 +263,75 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
                   <h3>{{ t("settings.itTitle") }}</h3>
                   <p>{{ t("settings.itDesc") }}</p>
                 </div>
-                <span class="sp-pill ltr-inline">Markdown</span>
+                <span class="sp-pill">{{ t("settings.itNativeBadge") }}</span>
               </div>
 
-              <div class="md-viewer" dir="ltr" v-html="renderedReadme"></div>
+              <div class="it-grid">
+                <div class="it-subcard">
+                  <div class="it-subhdr">
+                    <Terminal :size="15" />
+                    <h4>{{ t("settings.itStackTitle") }}</h4>
+                  </div>
+                  <div class="it-kv-list">
+                    <div v-for="item in stackSpecs" :key="item.label" class="it-kv-row">
+                      <span>{{ item.label }}</span>
+                      <strong class="ltr-inline">{{ item.value }}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="it-subcard">
+                  <div class="it-subhdr">
+                    <ShieldCheck :size="15" />
+                    <h4>{{ t("settings.itLicenseTitle") }}</h4>
+                  </div>
+                  <div class="it-kv-list">
+                    <div class="it-kv-row">
+                      <span>{{ t("settings.itAuthorLabel") }}</span>
+                      <strong class="ltr-inline">Hammi Abou Houraira (abouhoraira2006)</strong>
+                    </div>
+                    <div class="it-kv-row">
+                      <span>{{ t("settings.itLicenseLabel") }}</span>
+                      <strong class="mono ltr-inline">GNU GPL-3.0</strong>
+                    </div>
+                    <div class="it-kv-row">
+                      <span>{{ t("settings.itUpdaterLabel") }}</span>
+                      <strong class="ltr-inline">GitHub Releases (Tauri Signed)</strong>
+                    </div>
+                    <div class="it-kv-row">
+                      <span>Version</span>
+                      <strong class="mono ltr-inline">v{{ currentVersion }}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="it-subcard">
+                <div class="it-subhdr">
+                  <Cpu :size="15" />
+                  <h4>{{ t("settings.itPhysicsTitle") }}</h4>
+                </div>
+                <div class="it-mod-grid" dir="ltr">
+                  <div v-for="m in physicsModules" :key="m.file" class="it-mod-pill">
+                    <code class="mono">{{ m.file }}</code>
+                    <span>{{ m.role }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="it-subcard">
+                <div class="it-subhdr">
+                  <Layers :size="15" />
+                  <h4>{{ t("settings.itGeoTitle") }}</h4>
+                </div>
+                <div class="it-geo-list">
+                  <div v-for="f in simState.formations" :key="f.id" class="it-geo-row">
+                    <span class="geo-swatch" :style="{ backgroundColor: f.color_hex }"></span>
+                    <strong class="geo-name">{{ locale === 'ar' ? f.name_ar : f.name_en }}</strong>
+                    <span class="mono geo-depth ltr-inline">{{ f.top_m }} – {{ f.bottom_m }} m</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -619,104 +712,193 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
   cursor: not-allowed;
 }
 
-/* Markdown Viewer for IT README */
-.md-viewer {
-  background: #0b1120;
-  border: 1px solid #1e293b;
+/* Interactive Language Cards */
+.lang-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.lang-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  padding: 18px 22px;
-  text-align: left;
-  color: #cbd5e1;
-  font-size: 0.82rem;
-  line-height: 1.65;
-  max-height: 520px;
-  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
 
-.md-viewer :deep(h1) {
-  margin: 0 0 12px;
-  font-size: 1.25rem;
-  color: #f8fafc;
-  border-bottom: 1px solid #1e293b;
-  padding-bottom: 8px;
+.lang-card:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  transform: translateY(-1px);
 }
 
-.md-viewer :deep(h2) {
-  margin: 18px 0 8px;
-  font-size: 1.02rem;
-  color: #f59e0b;
+.lang-card.active {
+  border-color: var(--oil-gold);
+  background: rgba(245, 158, 11, 0.1);
 }
 
-.md-viewer :deep(h3) {
-  margin: 14px 0 6px;
-  font-size: 0.9rem;
-  color: #34d399;
+.lc-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.md-viewer :deep(p) {
-  margin: 0 0 10px;
+.lc-dir {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--info-cyan);
+  background: rgba(6, 182, 212, 0.12);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  border-radius: 999px;
+  padding: 1px 7px;
 }
 
-.md-viewer :deep(ul),
-.md-viewer :deep(ol) {
-  margin: 0 0 12px;
-  padding-left: 20px;
+.lc-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--safe-emerald);
 }
 
-.md-viewer :deep(li + li) {
+.lc-native {
+  font-size: 0.96rem;
   margin-top: 4px;
 }
 
-.md-viewer :deep(strong) {
-  color: #f8fafc;
+.lc-en {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
-.md-viewer :deep(code) {
-  background: rgba(148, 163, 184, 0.14);
-  color: #fcd34d;
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-family: "JetBrains Mono", monospace;
+/* Native IT & Architecture Audit */
+.it-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px;
+}
+
+.it-subcard {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.it-subhdr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--oil-gold);
+}
+
+.it-subhdr h4 {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.it-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.it-kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
   font-size: 0.76rem;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }
 
-.md-viewer :deep(pre) {
-  background: #111827;
-  border: 1px solid #1e293b;
+.it-kv-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.it-kv-row span {
+  color: var(--text-muted);
+}
+
+.it-kv-row strong {
+  color: var(--text-primary);
+  text-align: end;
+}
+
+.it-mod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 8px;
+}
+
+.it-mod-pill {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  padding: 12px;
-  overflow-x: auto;
-  margin: 10px 0;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.md-viewer :deep(pre code) {
-  background: transparent;
-  color: #e2e8f0;
-  padding: 0;
+.it-mod-pill code {
+  font-size: 0.76rem;
+  color: var(--oil-gold);
+  font-weight: 700;
 }
 
-.md-viewer :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.78rem;
-  margin: 12px 0;
+.it-mod-pill span {
+  font-size: 0.71rem;
+  color: var(--text-secondary);
 }
 
-.md-viewer :deep(th),
-.md-viewer :deep(td) {
-  border: 1px solid #1e293b;
-  padding: 7px 10px;
-  text-align: left;
+.it-geo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 7px;
 }
 
-.md-viewer :deep(th) {
-  background: #151f32;
-  color: #f8fafc;
+.it-geo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  font-size: 0.74rem;
 }
 
-.md-viewer :deep(hr) {
-  border: none;
-  border-top: 1px solid #1e293b;
-  margin: 16px 0;
+.geo-swatch {
+  width: 9px;
+  height: 16px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.geo-name {
+  flex: 1;
+  color: var(--text-primary);
+}
+
+.geo-depth {
+  font-size: 0.7rem;
+  color: var(--info-cyan);
 }
 </style>

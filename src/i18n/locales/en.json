@@ -235,8 +235,21 @@
     "langDesc": "Select interface language; text direction updates immediately.",
     "uiLangLabel": "Interface Language",
     "unitsLabel": "Engineering Units",
-    "itTitle": "Technical & Academic Documentation — README",
-    "itDesc": "Reference guide for IT administrators and developers (loaded from README.md)."
+    "activeLabel": "Active",
+    "dirRtl": "Right-to-Left (RTL)",
+    "dirLtr": "Left-to-Right (LTR)",
+    "themeActiveDesc": "Dark Industrial (#0b1120) — Active",
+    "themeSoonDesc": "Light Lab Theme — Coming Soon",
+    "itTitle": "System Architecture & IT Audit",
+    "itDesc": "Native overview of the application runtime, Rust physics modules, geological profile, and licensing.",
+    "itNativeBadge": "Native Diagnostics",
+    "itStackTitle": "Application Stack & Runtime",
+    "itPhysicsTitle": "Deterministic Rust Physics Core",
+    "itGeoTitle": "Hassi Messaoud Stratigraphic Profile (0 – 3,500 m TVD)",
+    "itLicenseTitle": "Licensing, Maintainer & Security",
+    "itAuthorLabel": "Maintainer",
+    "itLicenseLabel": "License",
+    "itUpdaterLabel": "Update Channel"
   },
   "updater": {
     "checkBtn": "Check for Updates",

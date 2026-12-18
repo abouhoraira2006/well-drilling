@@ -20,6 +20,7 @@ import GuidedFooter from "./components/GuidedFooter.vue";
 import EquipmentDrawer from "./modules/equipment-library/components/EquipmentDrawer.vue";
 import LotChartModal from "./components/LotChartModal.vue";
 import SettingsView from "./components/SettingsView.vue";
+import AppUpdater from "./components/AppUpdater.vue";
 
 const { t } = useI18n();
 const { s3d, init, openSuiteModule, goToHub } = useSim3dStore();
@@ -128,6 +129,7 @@ onMounted(async () => {
     <!-- Global Modals & Drawers -->
     <EquipmentDrawer />
     <LotChartModal />
+    <AppUpdater :auto-check="true" />
   </div>
 </template>
 

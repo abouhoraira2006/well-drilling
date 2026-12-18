@@ -18,6 +18,13 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-18
+
+### Changed
+- **Redesigned Settings & Native IT Audit Workspace (`SettingsView.vue`):** Replaced the raw Markdown README viewer with native diagnostic cards (Application Stack & Runtime, Rust Physics Core modules, live Hassi Messaoud stratigraphic profile, and License/Maintainer details) fully localized in `ar`/`en`/`fr`.
+- **Interactive Language Selector Cards (`SettingsView.vue`):** Upgraded the language selector to visual cards showing native language names, `RTL`/`LTR` direction pills, and active selection indicators.
+- **Once-Per-Startup Update Check (`App.vue`, `AppUpdater.vue`):** Moved the single silent update check to app startup (zero background polling) while keeping manual update checks in Settings.
+
 ## [0.2.21] - 2026-12-18
 
 ### Fixed

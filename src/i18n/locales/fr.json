@@ -235,8 +235,21 @@
     "langDesc": "Sélectionnez la langue ; la direction du texte est mise à jour immédiatement.",
     "uiLangLabel": "Langue de l'interface",
     "unitsLabel": "Système d'unités",
-    "itTitle": "Documentation Technique & Académique — README",
-    "itDesc": "Référence pour les administrateurs IT et développeurs (depuis README.md)."
+    "activeLabel": "Actif",
+    "dirRtl": "Droite à Gauche (RTL)",
+    "dirLtr": "Gauche à Droite (LTR)",
+    "themeActiveDesc": "Thème Industriel Sombre (#0b1120) — Actif",
+    "themeSoonDesc": "Thème Clair Laboratoire — Bientôt",
+    "itTitle": "Architecture Système & Audit IT",
+    "itDesc": "Vue native intégrée du runtime, des modules physiques Rust, du profil géologique et de la licence.",
+    "itNativeBadge": "Diagnostic Natif",
+    "itStackTitle": "Stack Applicative & Runtime",
+    "itPhysicsTitle": "Noyau Physique Déterministe (Rust)",
+    "itGeoTitle": "Colonne Stratigraphique Hassi Messaoud (0 – 3 500 m TVD)",
+    "itLicenseTitle": "Licence, Mainteneur & Sécurité",
+    "itAuthorLabel": "Mainteneur",
+    "itLicenseLabel": "Licence",
+    "itUpdaterLabel": "Canal de Mise à Jour"
   },
   "updater": {
     "checkBtn": "Vérifier les mises à jour",

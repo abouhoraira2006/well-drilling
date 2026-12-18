@@ -8,6 +8,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { renderMarkdownDocument } from "../utils/markdown";
 import pkg from "../../package.json";
 
+const props = defineProps<{ autoCheck?: boolean }>();
+
 const { t } = useI18n();
 const isTauri =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -121,29 +123,31 @@ async function openManualDownload() {
 }
 
 onMounted(() => {
-  if (isTauri) {
+  if (isTauri && props.autoCheck) {
     setTimeout(() => {
       void checkForUpdates(true);
-    }, 1800);
+    }, 2500);
   }
 });
 </script>
 
 <template>
   <div class="updater-wrap">
-    <button
-      class="upd-check-btn"
-      :disabled="checking"
-      title="التحقق من توفر تحديث جديد"
-      @click="checkForUpdates(false)"
-    >
-      <span v-if="checking" class="ico-row"><Loader2 :size="14" class="spin" /> {{ t("updater.checking") }}</span>
-      <span v-else class="ico-row"><RefreshCw :size="14" /> {{ t("updater.checkBtn") }}</span>
-    </button>
+    <template v-if="!autoCheck">
+      <button
+        class="upd-check-btn"
+        :disabled="checking"
+        :title="t('updater.checkBtn')"
+        @click="checkForUpdates(false)"
+      >
+        <span v-if="checking" class="ico-row"><Loader2 :size="14" class="spin" /> {{ t("updater.checking") }}</span>
+        <span v-else class="ico-row"><RefreshCw :size="14" /> {{ t("updater.checkBtn") }}</span>
+      </button>
 
-    <span v-if="statusMsg" class="upd-toast" :class="statusKind">
-      {{ statusMsg }}
-    </span>
+      <span v-if="statusMsg" class="upd-toast" :class="statusKind">
+        {{ statusMsg }}
+      </span>
+    </template>
 
     <Teleport to="body">
       <div v-if="showModal && pendingUpdate" class="upd-backdrop">
