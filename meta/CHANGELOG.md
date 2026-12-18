@@ -18,6 +18,16 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-18
+
+### Added
+- **Modern Dark-Mode Smart Web Installer & Uninstaller (`installer/`):** Standalone Tauri v2 bootstrapper with a custom frameless dark UI, rotating feature showcase, `AR`/`EN`/`FR` language switcher, live `latest.json` version check prior to installation, per-user/per-machine install scope, real-time download progress, silent NSIS (`/S`) execution, and an integrated **Uninstaller** mode letting users choose between keeping or deleting local user data/settings.
+- **Distinct Well Simulation & Installer Icons:** Redesigned the main app icon (`src-tauri/icons/`) to depict 3D subsurface wellbore simulation & reservoir telemetry, and created a separate emerald/cyan package-install icon (`installer/src-tauri/icons/`) for the Smart Installer.
+- **Auto-Open "What's New" After Updates (`ChangelogModal.vue`, `App.vue`):** Automatically displays only the latest release notes once after the app updates to a new version, with improved readability.
+
+### Changed
+- **Passive In-App Updater (`src-tauri/tauri.conf.json`):** Configured `plugins.updater.windows.installMode` to `"passive"` so users see background installation progress during updates without any manual wizard clicks.
+
 ## [0.2.22] - 2026-12-18
 
 ### Changed

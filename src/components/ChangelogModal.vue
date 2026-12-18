@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { History, X } from "lucide-vue-next";
+import { History, Sparkles, X } from "lucide-vue-next";
 import changelogRaw from "../../meta/CHANGELOG.md?raw";
 import { renderInlineMarkdown } from "../utils/markdown";
 import pkg from "../../package.json";
@@ -17,13 +17,27 @@ interface VersionEntry {
   groups: ChangeGroup[];
 }
 
-defineProps<{
+const props = defineProps<{
   buttonLabel?: string;
+  autoShowOnUpdate?: boolean;
 }>();
 
 const { t } = useI18n();
 const showModal = ref(false);
 const currentVersion = pkg.version;
+
+onMounted(() => {
+  if (!props.autoShowOnUpdate || typeof window === "undefined") return;
+  try {
+    const prev = window.localStorage.getItem("wd_last_seen_version");
+    if (prev && prev !== currentVersion) {
+      showModal.value = true;
+    }
+    window.localStorage.setItem("wd_last_seen_version", currentVersion);
+  } catch {
+    // ignore storage errors
+  }
+});
 
 const parsedVersions = computed<VersionEntry[]>(() => {
   const entries: VersionEntry[] = [];
@@ -62,6 +76,13 @@ const parsedVersions = computed<VersionEntry[]>(() => {
   return entries;
 });
 
+const latestVisibleEntries = computed<VersionEntry[]>(() => {
+  const nonEmpty = parsedVersions.value.filter((e) => e.groups.length > 0);
+  const exact = nonEmpty.find((e) => e.version === currentVersion);
+  if (exact) return [exact];
+  return nonEmpty.length > 0 ? [nonEmpty[0]] : [];
+});
+
 function badgeClass(type: string): string {
   const t = type.toLowerCase();
   if (t.includes("add")) return "added";
@@ -73,6 +94,7 @@ function badgeClass(type: string): string {
 <template>
   <div class="cl-wrap">
     <button
+      v-if="!autoShowOnUpdate"
       class="ver-badge"
       title="سجل التحديثات (What's New)"
       @click="showModal = true"
@@ -89,11 +111,16 @@ function badgeClass(type: string): string {
       >
         <div class="cl-modal">
           <div class="cl-hdr">
-            <div>
-              <h3>{{ t("changelog.modalTitle") }}</h3>
-              <p class="cl-sub ltr-inline">
-                {{ t("changelog.installedVer") }} <strong>v{{ currentVersion }}</strong>
-              </p>
+            <div class="cl-hdr-title">
+              <div class="cl-hdr-ico">
+                <Sparkles :size="18" />
+              </div>
+              <div>
+                <h3>{{ t("changelog.modalTitle") }}</h3>
+                <p class="cl-sub ltr-inline">
+                  {{ t("changelog.installedVer") }} <strong>v{{ currentVersion }}</strong>
+                </p>
+              </div>
             </div>
             <button class="cl-close" @click="showModal = false">
               <X :size="16" />
@@ -102,10 +129,9 @@ function badgeClass(type: string): string {
 
           <div class="cl-body" dir="ltr">
             <div
-              v-for="entry in parsedVersions"
+              v-for="entry in latestVisibleEntries"
               :key="entry.version"
-              class="cl-version-card"
-              :class="{ current: entry.version === currentVersion }"
+              class="cl-version-card current"
             >
               <div class="cl-ver-top">
                 <div class="cl-ver-left">
@@ -234,8 +260,26 @@ function badgeClass(type: string): string {
   cursor: pointer;
 }
 
+.cl-hdr-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cl-hdr-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #f59e0b;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
 .cl-body {
-  padding: 16px 20px;
+  padding: 18px 22px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -244,15 +288,15 @@ function badgeClass(type: string): string {
 }
 
 .cl-version-card {
-  background: #111827;
-  border: 1px solid #1e293b;
-  border-radius: 10px;
-  padding: 14px 16px;
+  background: #0b1120;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 12px;
+  padding: 16px 18px;
 }
 
 .cl-version-card.current {
-  border-color: rgba(16, 185, 129, 0.55);
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
 }
 
 .cl-ver-top {
@@ -293,17 +337,21 @@ function badgeClass(type: string): string {
 }
 
 .cl-group {
-  margin-top: 10px;
+  margin-top: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  padding: 12px 14px;
 }
 
 .cl-type-pill {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.7rem;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
   font-weight: 800;
   text-transform: uppercase;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .cl-type-pill.added {
@@ -327,13 +375,13 @@ function badgeClass(type: string): string {
 .cl-list {
   margin: 0;
   padding-left: 18px;
-  color: #cbd5e1;
-  font-size: 0.81rem;
-  line-height: 1.65;
+  color: #e2e8f0;
+  font-size: 0.85rem;
+  line-height: 1.72;
 }
 
 .cl-list li + li {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .cl-list :deep(strong) {

@@ -1,6 +1,6 @@
 [package]
 name = "well-drilling"
-version = "0.2.22"
+version = "0.2.3"
 description = "Well Drilling & Well Control Simulator"
 authors = ["raider"]
 edition = "2024"

@@ -21,6 +21,7 @@ import EquipmentDrawer from "./modules/equipment-library/components/EquipmentDra
 import LotChartModal from "./components/LotChartModal.vue";
 import SettingsView from "./components/SettingsView.vue";
 import AppUpdater from "./components/AppUpdater.vue";
+import ChangelogModal from "./components/ChangelogModal.vue";
 
 const { t } = useI18n();
 const { s3d, init, openSuiteModule, goToHub } = useSim3dStore();
@@ -130,6 +131,7 @@ onMounted(async () => {
     <EquipmentDrawer />
     <LotChartModal />
     <AppUpdater :auto-check="true" />
+    <ChangelogModal :auto-show-on-update="true" />
   </div>
 </template>
 

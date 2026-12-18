@@ -302,6 +302,17 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
                       <span>Version</span>
                       <strong class="mono ltr-inline">v{{ currentVersion }}</strong>
                     </div>
+                    <div class="it-kv-row">
+                      <span>Source Repository</span>
+                      <a
+                        class="it-repo-link mono ltr-inline"
+                        href="https://github.com/abouhoraira2006/well-drilling"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        github.com/abouhoraira2006/well-drilling
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -839,6 +850,16 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 .it-kv-row strong {
   color: var(--text-primary);
   text-align: end;
+}
+
+.it-repo-link {
+  color: var(--info-cyan);
+  text-decoration: none;
+  font-size: 0.72rem;
+}
+
+.it-repo-link:hover {
+  text-decoration: underline;
 }
 
 .it-mod-grid {
