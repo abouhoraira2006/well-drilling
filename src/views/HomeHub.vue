@@ -3,26 +3,31 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   Activity,
-  ArrowLeft,
-  ArrowRight,
   Box,
   Cpu,
-  Drill,
+  FolderOpen,
   Layers,
   LayoutGrid,
+  Plus,
+  Settings,
   ShieldAlert,
 } from "lucide-vue-next";
+import PetroleumIcon from "../components/icons/PetroleumIcon.vue";
+import { useSim3dStore } from "../stores/sim3dStore";
 import {
   SUITE_MODULES,
   type SuiteModuleId,
   type SuiteModuleMeta,
 } from "../modules/registry";
+import pkg from "../../package.json";
 
 const emit = defineEmits<{
   (e: "select-module", id: SuiteModuleId): void;
 }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const { s3d } = useSim3dStore();
+const currentVersion = pkg.version;
 
 const readyModules = computed(() =>
   SUITE_MODULES.filter((m) => m.status === "active" || m.status === "beta")
@@ -34,8 +39,6 @@ const upcomingModules = computed(() =>
 
 function iconFor(name: string) {
   switch (name) {
-    case "drill":
-      return Drill;
     case "shield-alert":
       return ShieldAlert;
     case "box":
@@ -60,91 +63,125 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
 
 <template>
   <main class="hub-page">
-    <div class="hub-container">
-      <!-- Hero Banner -->
-      <section class="hub-hero">
-        <div class="hero-copy">
-          <span class="hero-eyebrow ltr-inline">Hassi Messaoud · 0 – 3,500 m TVD</span>
-          <h1>{{ t("hub.heroTitle") }}</h1>
-          <p>{{ t("hub.heroDesc") }}</p>
+    <!-- Edge-to-Edge Docked Project Browser -->
+    <aside class="launch-rail">
+      <div class="rail-brand">
+        <div class="rail-logo">
+          <PetroleumIcon name="rig-derrick" :size="18" />
         </div>
-      </section>
+        <div class="rail-brand-text">
+          <strong>{{ t("app.title") }}</strong>
+          <span class="mono ltr-inline">v{{ currentVersion }}</span>
+        </div>
+      </div>
 
-      <!-- Ready to Use Modules -->
+      <div class="rail-actions">
+        <button
+          class="rail-cta primary"
+          @click="emit('select-module', 'well-drilling')"
+        >
+          <Plus :size="14" />
+          <span class="rail-cta-lbl">{{ t("hub.newCampaignBtn") }}</span>
+          <kbd class="rail-kbd mono">Ctrl+N</kbd>
+        </button>
+
+        <button
+          class="rail-cta"
+          @click="emit('select-module', 'well-control')"
+        >
+          <ShieldAlert :size="14" />
+          <span class="rail-cta-lbl">{{ t("hub.newControlBtn") }}</span>
+        </button>
+
+        <button
+          class="rail-cta"
+          @click="emit('select-module', 'equipment-library')"
+        >
+          <Box :size="14" />
+          <span class="rail-cta-lbl">{{ t("modules.equipment-library.title") }}</span>
+        </button>
+      </div>
+
+      <div class="rail-spacer"></div>
+
+      <button
+        class="rail-foot-btn"
+        @click="s3d.showSettingsPage = true"
+      >
+        <Settings :size="14" />
+        <span class="rail-cta-lbl">{{ t("app.settings") }}</span>
+        <kbd class="rail-kbd mono">Ctrl+,</kbd>
+      </button>
+    </aside>
+
+    <!-- Main Docked Workspace Pane -->
+    <div class="launch-main">
+      <!-- Workspace Templates -->
       <section class="hub-section">
         <div class="sec-hdr">
-          <h2>{{ t("hub.readySection") }}</h2>
+          <h2>{{ t("hub.templatesTitle") }}</h2>
+          <span class="sec-meta mono ltr-inline">0 – 3,500 m TVD</span>
         </div>
 
-        <div class="cards-grid">
+        <div class="tpl-grid">
           <article
             v-for="mod in readyModules"
             :key="mod.id"
-            class="mod-card ready"
+            class="tpl-tile"
             @click="emit('select-module', mod.id)"
           >
-            <div class="card-top">
-              <div
-                class="card-ico"
-                :style="{
-                  color: mod.accentColor,
-                  borderColor: `${mod.accentColor}44`,
-                  background: `${mod.accentColor}16`,
-                }"
-              >
-                <component :is="iconFor(mod.icon)" :size="22" />
+            <div class="tpl-top">
+              <div class="tpl-title-row">
+                <PetroleumIcon v-if="mod.icon === 'drill'" name="tricone-bit" :size="16" class="tpl-ico" />
+                <component :is="iconFor(mod.icon)" v-else :size="16" class="tpl-ico" />
+                <h3>{{ t(mod.titleKey) }}</h3>
               </div>
-              <span class="status-pill" :class="mod.status">
-                {{ statusBadgeLabel(mod) }}
+              <span class="status-dot-lbl">
+                <span class="s-dot" :class="mod.status"></span>
+                <span>{{ statusBadgeLabel(mod) }}</span>
               </span>
             </div>
-
-            <h3>{{ t(mod.titleKey) }}</h3>
             <p>{{ t(mod.descriptionKey) }}</p>
-
-            <div class="card-foot">
-              <span class="launch-txt">
-                {{ mod.status === "beta" ? t("hub.previewBtn") : t("hub.launchBtn") }}
-              </span>
-              <ArrowLeft v-if="locale === 'ar'" :size="16" />
-              <ArrowRight v-else :size="16" />
-            </div>
           </article>
         </div>
       </section>
 
-      <!-- Upcoming Modules -->
+      <!-- Recent & Saved Campaigns Table -->
+      <section class="hub-section recent-section">
+        <div class="sec-hdr">
+          <h2>{{ t("hub.recentTitle") }}</h2>
+        </div>
+
+        <div class="recent-box">
+          <div class="recent-cols">
+            <span>{{ t("hub.recentColName") }}</span>
+            <span>{{ t("hub.recentColDepth") }}</span>
+            <span>{{ t("hub.recentColMode") }}</span>
+          </div>
+          <div class="recent-empty">
+            <FolderOpen :size="15" />
+            <span>{{ t("hub.recentEmpty") }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upcoming Engineering Modules -->
       <section class="hub-section">
         <div class="sec-hdr">
           <h2>{{ t("hub.upcomingSection") }}</h2>
         </div>
 
-        <div class="cards-grid upcoming-grid">
-          <article
+        <div class="upcoming-grid">
+          <div
             v-for="mod in upcomingModules"
             :key="mod.id"
-            class="mod-card upcoming"
+            class="up-tile"
             @click="emit('select-module', mod.id)"
           >
-            <div class="card-top">
-              <div
-                class="card-ico"
-                :style="{
-                  color: mod.accentColor,
-                  borderColor: `${mod.accentColor}33`,
-                  background: `${mod.accentColor}10`,
-                }"
-              >
-                <component :is="iconFor(mod.icon)" :size="20" />
-              </div>
-              <span class="status-pill coming-soon">
-                {{ statusBadgeLabel(mod) }}
-              </span>
-            </div>
-
-            <h3>{{ t(mod.titleKey) }}</h3>
-            <p>{{ t(mod.descriptionKey) }}</p>
-          </article>
+            <component :is="iconFor(mod.icon)" :size="14" class="up-ico" />
+            <span class="up-title">{{ t(mod.titleKey) }}</span>
+            <span class="up-soon">{{ t("app.soonBadge") }}</span>
+          </div>
         </div>
       </section>
     </div>
@@ -155,195 +192,353 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
 .hub-page {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  background: var(--bg-app);
-  padding: 24px;
+  width: 100%;
+  background: var(--bg-primary);
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  overflow: hidden;
 }
 
-.hub-container {
-  max-width: 1180px;
-  min-width: 0;
-  margin: 0 auto;
+@media (max-width: 860px) {
+  .hub-page {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.launch-rail {
+  background: var(--bg-secondary);
+  border-inline-end: 1px solid var(--border-subtle);
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
+  min-height: 0;
 }
 
-.hub-hero {
-  background: linear-gradient(135deg, var(--bg-panel), var(--bg-panel-elevated));
-  border: 1px solid var(--border-strong);
-  border-radius: 16px;
-  padding: 26px 28px;
+@media (max-width: 860px) {
+  .launch-rail {
+    border-inline-end: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
 }
 
-.hero-eyebrow {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--accent-gold);
-  background: rgba(245, 158, 11, 0.14);
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.rail-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  background: rgba(245, 158, 11, 0.1);
   border: 1px solid rgba(245, 158, 11, 0.35);
-  border-radius: 999px;
-  padding: 3px 12px;
-  margin-bottom: 10px;
+  color: var(--oil-gold);
+  flex-shrink: 0;
 }
 
-.hub-hero h1 {
-  font-size: 1.45rem;
+.rail-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rail-brand-text strong {
+  font-size: 0.8rem;
   color: var(--text-primary);
-  margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.hub-hero p {
-  font-size: 0.88rem;
+.rail-brand-text span {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.rail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rail-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: start;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.rail-cta:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.rail-cta.primary {
+  background: var(--oil-gold);
+  border-color: var(--oil-gold);
+  color: #111113;
+  font-weight: 700;
+}
+
+.rail-cta.primary:hover {
+  filter: brightness(1.06);
+}
+
+.rail-cta-lbl {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rail-kbd {
+  font-size: 0.62rem;
+  opacity: 0.72;
+  padding: 1px 4px;
+  border-radius: var(--radius-xs);
+  border: 1px solid currentColor;
+  flex-shrink: 0;
+}
+
+.rail-spacer {
+  flex: 1;
+}
+
+.rail-foot-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
   color: var(--text-secondary);
-  max-width: 780px;
-  line-height: 1.6;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.rail-foot-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.launch-main {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .hub-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+}
+
+.recent-section {
+  flex: 1;
+  min-height: 110px;
+}
+
+.sec-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .sec-hdr h2 {
-  font-size: 0.96rem;
-  color: var(--text-muted);
+  margin: 0;
+  font-size: 0.8rem;
   font-weight: 700;
+  color: var(--text-secondary);
 }
 
-.cards-grid {
+.sec-meta {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.tpl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
 }
 
-.upcoming-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-}
-
-.mod-card {
-  min-width: 0;
-  background: var(--bg-panel);
+.tpl-tile {
+  background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 18px 20px;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.12s ease, background 0.12s ease;
 }
 
-@media (max-width: 1366px) {
-  .hub-page {
-    padding: 16px;
-  }
-
-  .hub-container {
-    gap: 16px;
-  }
-
-  .hub-hero {
-    padding: 18px 20px;
-  }
-
-  .hub-hero h1 {
-    font-size: 1.25rem;
-  }
-
-  .mod-card {
-    padding: 14px 16px;
-  }
+.tpl-tile:hover {
+  border-color: var(--oil-gold);
+  background: var(--bg-elevated);
 }
 
-@media (max-width: 900px) {
-  .hub-page {
-    padding: 12px;
-  }
-
-  .hub-hero p {
-    font-size: 0.82rem;
-  }
-}
-
-.mod-card.ready:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent-gold);
-  background: var(--bg-panel-elevated);
-}
-
-.mod-card.upcoming {
-  opacity: 0.82;
-}
-
-.mod-card.upcoming:hover {
-  opacity: 1;
-  border-color: rgba(148, 163, 184, 0.35);
-}
-
-.card-top {
+.tpl-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
-.card-ico {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  display: grid;
-  place-items: center;
+.tpl-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
 }
 
-.status-pill {
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding: 3px 10px;
-  border-radius: 999px;
+.tpl-ico {
+  color: var(--oil-gold);
+  flex-shrink: 0;
 }
 
-.status-pill.active {
-  background: rgba(16, 185, 129, 0.16);
-  color: var(--status-safe);
-  border: 1px solid rgba(16, 185, 129, 0.4);
-}
-
-.status-pill.beta {
-  background: rgba(6, 182, 212, 0.16);
-  color: var(--status-info);
-  border: 1px solid rgba(6, 182, 212, 0.4);
-}
-
-.status-pill.coming-soon {
-  background: rgba(148, 163, 184, 0.12);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-}
-
-.mod-card h3 {
-  font-size: 1rem;
+.tpl-tile h3 {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
-.mod-card p {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  line-height: 1.55;
-  flex: 1;
+.tpl-tile p {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
 }
 
-.card-foot {
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
+.status-dot-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.s-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.s-dot.active {
+  background: var(--safe-emerald);
+}
+
+.s-dot.beta {
+  background: var(--info-cyan);
+}
+
+.recent-box {
+  flex: 1;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.recent-cols {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  padding: 7px 12px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+.recent-empty {
+  flex: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: var(--accent-gold);
-  font-size: 0.8rem;
-  font-weight: 700;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 14px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.upcoming-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.up-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  cursor: pointer;
+}
+
+.up-tile:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.up-ico {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.up-title {
+  flex: 1;
+  font-weight: 600;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+.up-soon {
+  font-size: 0.63rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 1px 5px;
+  flex-shrink: 0;
 }
 </style>

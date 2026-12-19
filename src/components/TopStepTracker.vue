@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { Drill, Flame, Home, Settings, ShieldAlert } from "lucide-vue-next";
+import { FileText, Home, Settings } from "lucide-vue-next";
+import PetroleumIcon from "./icons/PetroleumIcon.vue";
 import { useSim3dStore, type WellControlScenario } from "../stores/sim3dStore";
 import CustomSelect from "./CustomSelect.vue";
 
@@ -11,7 +12,6 @@ const {
   s3d,
   st,
   currentStepIndex,
-  openSuiteModule,
   goToHub,
   loadWellControlScenario,
 } = useSim3dStore();
@@ -60,32 +60,12 @@ const progressPct = computed(() => {
         </button>
 
         <div class="brand-icon-svg">
-          <Flame :size="20" :stroke-width="2.2" />
+          <PetroleumIcon name="rig-derrick" :size="20" />
         </div>
         <div>
           <h1 class="brand-title">{{ t("app.title") }}</h1>
           <p class="brand-sub">{{ t("app.subtitle") }}</p>
         </div>
-      </div>
-
-      <!-- Primary 2-Module Switcher (shown inside Drilling / Well Control) -->
-      <div v-if="isDrillingOrWc" class="primary-switcher">
-        <button
-          class="mod-tab"
-          :class="{ active: s3d.primaryModule === 'drilling' }"
-          @click="openSuiteModule('well-drilling')"
-        >
-          <Drill :size="15" />
-          <span>{{ t("modules.well-drilling.title") }}</span>
-        </button>
-        <button
-          class="mod-tab wc"
-          :class="{ active: s3d.primaryModule === 'well_control' }"
-          @click="openSuiteModule('well-control')"
-        >
-          <ShieldAlert :size="15" />
-          <span>{{ t("modules.well-control.title") }}</span>
-        </button>
       </div>
 
       <div class="mode-controls">
@@ -106,6 +86,17 @@ const progressPct = computed(() => {
           <input v-model="s3d.realisticLagTime" type="checkbox" />
           <span>{{ t("steps.lagTime") }}</span>
         </label>
+
+        <button
+          v-if="isDrillingOrWc"
+          class="settings-nav-btn"
+          :class="{ active: s3d.reportModalOpen }"
+          :title="t('report.btnLabel')"
+          @click="s3d.reportModalOpen = true"
+        >
+          <FileText :size="15" />
+          <span>{{ t("report.btnLabel") }}</span>
+        </button>
 
         <button
           class="settings-nav-btn"
@@ -218,9 +209,9 @@ const progressPct = computed(() => {
   background: var(--bg-panel-elevated);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  padding: 6px 11px;
-  font-size: 0.74rem;
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 0.73rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -313,10 +304,9 @@ const progressPct = computed(() => {
 }
 
 .mode-select {
-  color-scheme: dark;
-  background-color: #0f172a;
+  background-color: var(--bg-primary);
   border: 1px solid var(--border-strong);
-  color: #f8fafc;
+  color: var(--text-primary);
   padding: 5px 10px;
   border-radius: 7px;
   font-family: var(--font-sans);

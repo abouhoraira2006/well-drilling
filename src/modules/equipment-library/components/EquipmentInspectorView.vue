@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import PetroleumIcon, { type PetroleumIconName } from "../../../components/icons/PetroleumIcon.vue";
 import { useSimulatorStore } from "../../../stores/simulatorStore";
 import type { EquipmentCategory, EquipmentSpec } from "../../../types/physics";
+
+function getSpecIcon(item: EquipmentSpec): PetroleumIconName {
+  if (item.id.includes("bit")) return "tricone-bit";
+  if (item.id.includes("shaker")) return "shale-shaker";
+  if (item.id.includes("pit")) return "mud-pits";
+  if (item.id.includes("pump")) return "pump-spm";
+  if (item.id.includes("choke")) return "choke-manifold";
+  if (item.id.includes("bop") || item.id.includes("ram") || item.id.includes("annular")) return "bop-stack";
+  if (item.id.includes("drive") || item.id.includes("rotary")) return "top-drive";
+  return "pipe-stand";
+}
 
 const { t, locale } = useI18n();
 
@@ -111,7 +123,10 @@ function getCardStatus(item: EquipmentSpec): string {
         @click="openEquipmentDrawer(item.id)"
       >
         <div class="eq-card-top">
-          <span class="badge badge-cyan">{{ locale === 'ar' ? item.category_label_ar : item.category }}</span>
+          <span class="badge badge-cyan" style="display:inline-flex;align-items:center;gap:5px;">
+            <PetroleumIcon :name="getSpecIcon(item)" :size="13" />
+            <span>{{ locale === 'ar' ? item.category_label_ar : item.category }}</span>
+          </span>
           <span class="mono eq-api">{{ item.api_standard }}</span>
         </div>
 

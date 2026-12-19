@@ -16,43 +16,79 @@ export interface RigFloorAssembly {
 export function createTopDriveMesh(mats: RigMaterials): THREE.Group {
   const { galvSteel, steelGrey, safetyYellow, safetyOrange } = mats;
   const tds = new THREE.Group();
+
+  // Multi-Sheave Traveling Block + Side Plates
   const tBlock = new THREE.Mesh(
-    new THREE.BoxGeometry(1.0, 1.2, 0.75),
+    new THREE.BoxGeometry(1.05, 1.18, 0.78),
     safetyYellow
   );
-  tBlock.position.set(0, 1.4, 0);
+  tBlock.position.set(0, 1.45, 0);
   tds.add(tBlock);
 
-  for (const bx of [-0.4, 0.4]) {
-    const bail = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.055, 0.055, 1.4, 8),
-      galvSteel
+  for (const sz of [-0.18, 0, 0.18]) {
+    const sheave = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.09, 16),
+      steelGrey
     );
-    bail.position.set(bx, 0.2, 0);
-    tds.add(bail);
+    sheave.rotation.x = Math.PI / 2;
+    sheave.position.set(0, 1.45, sz);
+    tds.add(sheave);
   }
 
+  // Heavy Swivel Bail + Gooseneck
+  for (const bx of [-0.42, 0.42]) {
+    const bail = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 1.38, 10),
+      galvSteel
+    );
+    bail.position.set(bx, 0.25, 0);
+    tds.add(bail);
+  }
+  const gooseneck = new THREE.Mesh(
+    new THREE.TorusGeometry(0.28, 0.08, 8, 14, Math.PI),
+    safetyOrange
+  );
+  gooseneck.position.set(0.36, 0.85, 0);
+  tds.add(gooseneck);
+
+  // Main Gearbox & Ribbed AC Drive Motor
   const tdsMotor = new THREE.Mesh(
-    new THREE.BoxGeometry(1.2, 1.4, 0.98),
+    new THREE.CylinderGeometry(0.56, 0.62, 1.35, 18),
     safetyOrange
   );
   tds.add(tdsMotor);
 
-  for (let fy = -0.45; fy <= 0.45; fy += 0.22) {
+  for (let fy = -0.48; fy <= 0.48; fy += 0.22) {
     const fin = new THREE.Mesh(
-      new THREE.BoxGeometry(1.28, 0.06, 1.04),
+      new THREE.CylinderGeometry(0.66, 0.66, 0.06, 18),
       steelGrey
     );
     fin.position.set(0, fy, 0);
     tds.add(fin);
   }
 
+  // Pipe Handler Collar + Elevator Links
+  const ibopCollar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.26, 0.26, 0.24, 14),
+    safetyYellow
+  );
+  ibopCollar.position.set(0, -0.78, 0);
   const tdsQuill = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.16, 0.9, 12),
+    new THREE.CylinderGeometry(0.15, 0.15, 0.92, 14),
     galvSteel
   );
-  tdsQuill.position.set(0, -1.05, 0);
-  tds.add(tdsQuill);
+  tdsQuill.position.set(0, -1.12, 0);
+  tds.add(ibopCollar, tdsQuill);
+
+  for (const lx of [-0.32, 0.32]) {
+    const link = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.038, 0.038, 0.88, 8),
+      galvSteel
+    );
+    link.position.set(lx, -1.1, 0);
+    tds.add(link);
+  }
+
   tagEquipment(tds, "top_drive");
   return tds;
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Maximize2, Minimize2, Pause, Play } from "lucide-vue-next";
+import { AlertTriangle, Maximize2, Minimize2, Pause, Play } from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { fmtDepth, fmtMw, fmtRop, fmtWeight } from "../utils/units";
 import { useSimulatorStore } from "../stores/simulatorStore";
@@ -39,6 +39,67 @@ const isTripping = computed(
     st.value?.op_state === "tripping_out" ||
     st.value?.op_state === "tripping_in"
 );
+
+const activeHazard = computed(() => {
+  const cur = st.value;
+  if (!cur) return null;
+  if (isBlowout.value) {
+    return {
+      kind: "blowout",
+      title: t("report.kinds.blowout"),
+      detail: locale.value === "ar" ? cur.guided_hint_ar : cur.guided_hint_en,
+    };
+  }
+  if (cur.kick_active) {
+    return {
+      kind: "kick",
+      title:
+        locale.value === "ar"
+          ? "تحذير: رفسة غاز (Kick)"
+          : locale.value === "fr"
+            ? "Alerte : Venue de gaz (Kick)"
+            : "Warning: Gas Kick",
+      detail: locale.value === "ar" ? cur.guided_hint_ar : cur.guided_hint_en,
+    };
+  }
+  if (cur.salt_creep_active) {
+    return {
+      kind: "salt",
+      title:
+        locale.value === "ar"
+          ? "تحذير: زحف ملحي (Salt Creep)"
+          : locale.value === "fr"
+            ? "Alerte : Fluage du sel"
+            : "Warning: Salt Creep",
+      detail: locale.value === "ar" ? cur.guided_hint_ar : cur.guided_hint_en,
+    };
+  }
+  if (cur.lost_circulation_active) {
+    return {
+      kind: "loss",
+      title:
+        locale.value === "ar"
+          ? "تحذير: فقدان دورة الطين"
+          : locale.value === "fr"
+            ? "Alerte : Perte de circulation"
+            : "Warning: Lost Circulation",
+      detail: locale.value === "ar" ? cur.guided_hint_ar : cur.guided_hint_en,
+    };
+  }
+  if (cur.pack_off_active) {
+    return {
+      kind: "packoff",
+      title:
+        locale.value === "ar"
+          ? "تحذير: انسداد حلقي (Pack-Off)"
+          : locale.value === "fr"
+            ? "Alerte : Bourrage annulaire"
+            : "Warning: Annular Pack-Off",
+      detail: locale.value === "ar" ? cur.guided_hint_ar : cur.guided_hint_en,
+    };
+  }
+  return null;
+});
 
 function selectPreset(p: CameraPreset) {
   s3d.autoCameraFollow = false; // Manual preset overrides auto-follow
@@ -151,7 +212,8 @@ onMounted(() => {
       }),
       (eqId) => openEquipmentDrawer(eqId),
       (lbls) => {
-        labels2D.value = lbls;
+        const zoomed = s3d.cameraPreset !== "overview" || (rigScene?.isZoomedIn() ?? false);
+        labels2D.value = zoomed ? [] : lbls;
       }
     );
   }
@@ -282,8 +344,8 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <!-- Bottom-Left Picture-in-Picture BIT CAM -->
-    <div v-show="!s3d.simFullscreen" class="bit-cam-pip">
+    <!-- Bottom-Left Picture-in-Picture BIT CAM (visible in normal & fullscreen) -->
+    <div class="bit-cam-pip" :class="{ 'fs-pip': s3d.simFullscreen }">
       <div class="pip-hdr">
         <span class="mono">BIT CAM</span>
         <span class="pip-dot" :class="{ off: !s3d.isRunning }">
@@ -306,6 +368,21 @@ onBeforeUnmount(() => {
             : t("rig3d.trippingOverlay")
         }}
       </div>
+    </div>
+
+    <!-- Non-blocking Floating Hazard Alert -->
+    <div v-if="!s3d.simFullscreen && activeHazard" class="hazard-float-card" :class="activeHazard.kind">
+      <div class="hazard-float-hdr">
+        <AlertTriangle :size="15" />
+        <span>{{ activeHazard.title }}</span>
+        <span
+          v-if="s3d.autoMitigateHazards && s3d.autoBuildActive && activeHazard.kind !== 'blowout'"
+          class="hazard-auto-pill"
+        >
+          AUTO
+        </span>
+      </div>
+      <p v-if="activeHazard.detail" class="hazard-float-desc">{{ activeHazard.detail }}</p>
     </div>
   </div>
 </template>
@@ -503,6 +580,15 @@ onBeforeUnmount(() => {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
+.bit-cam-pip.fs-pip {
+  width: 204px;
+}
+
+.bit-cam-pip.fs-pip .pip-host {
+  width: 204px;
+  height: 148px;
+}
+
 .pip-hdr {
   display: flex;
   justify-content: space-between;
@@ -539,6 +625,62 @@ onBeforeUnmount(() => {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--oil-gold);
+}
+
+.hazard-float-card {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 15;
+  pointer-events: none;
+  max-width: 310px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(24, 15, 18, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hazard-float-card.blowout,
+.hazard-float-card.kick {
+  border-color: rgba(239, 68, 68, 0.75);
+  background: rgba(34, 12, 16, 0.92);
+}
+
+.hazard-float-hdr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.hazard-float-card.blowout .hazard-float-hdr,
+.hazard-float-card.kick .hazard-float-hdr {
+  color: #f87171;
+}
+
+.hazard-auto-pill {
+  margin-inline-start: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+}
+
+.hazard-float-desc {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.38;
+  color: #e2e8f0;
 }
 
 @media (max-width: 1366px), (max-height: 760px) {

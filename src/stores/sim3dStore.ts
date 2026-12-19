@@ -16,6 +16,9 @@ export type PrimaryModule = "drilling" | "well_control";
 export type WellControlScenario = "guided_driller" | "guided_swab" | "guided_lot" | "free_wc";
 export type MainSubTab = "rig_3d" | "bop_choke" | "equipment" | "lab";
 export type AutoBuildSpeed = "slow" | "medium" | "fast";
+export type WellControlSpeed = "slow" | "normal";
+export type SidePanelTab = "geology" | "telemetry" | "custom" | "playbook";
+export type UiFontScale = "normal" | "large" | "xlarge";
 
 export interface PressureHistoryPoint {
   t: number;
@@ -29,6 +32,17 @@ export interface ChecklistItem {
   labelAr: string;
   done: boolean;
   failed?: boolean;
+}
+
+export type CampaignLogKind = "milestone" | "hazard" | "mitigation" | "blowout" | "complete";
+
+export interface CampaignLogEntry {
+  id: number;
+  timeSec: number;
+  depthM: number;
+  kind: CampaignLogKind;
+  title: string;
+  detail: string;
 }
 
 interface Sim3DState {
@@ -48,6 +62,19 @@ interface Sim3DState {
   showSettingsPage: boolean;
   randomGeohazards: boolean;
   realisticLagTime: boolean;
+  autoMitigateHazards: boolean;
+  showPlaybook: boolean;
+  highlightGuidedControls: boolean;
+  uiFontScale: UiFontScale;
+  sidePanelWidthPx: number | null;
+  wcSpeed: WellControlSpeed;
+  sidePanelOpen: boolean;
+  sidePanelTab: SidePanelTab;
+  reportModalOpen: boolean;
+  campaignLog: CampaignLogEntry[];
+  hazardCount: number;
+  mitigatedCount: number;
+  bitSwapCount: number;
   targetMwSg: number;
   chokeOpeningPct: number;
   totalStrokes: number;
@@ -92,9 +119,48 @@ function loadSavedUnits(): UnitSystem {
   return window.localStorage.getItem("wd_units") === "us_oilfield" ? "us_oilfield" : "metric";
 }
 
+function loadSavedAutoMitigate(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.localStorage.getItem("wd_auto_mitigate") === "true";
+}
+
+function loadSavedShowPlaybook(): boolean {
+  if (typeof window === "undefined") return true;
+  const saved = window.localStorage.getItem("wd_show_playbook");
+  return saved === null ? true : saved === "true";
+}
+
+function loadSavedHighlightControls(): boolean {
+  if (typeof window === "undefined") return true;
+  const saved = window.localStorage.getItem("wd_highlight_controls");
+  return saved === null ? true : saved === "true";
+}
+
+function loadSavedFontScale(): UiFontScale {
+  if (typeof window === "undefined") return "normal";
+  const v = window.localStorage.getItem("wd_font_scale");
+  return v === "large" || v === "xlarge" ? v : "normal";
+}
+
+function applyFontScale(scale: UiFontScale) {
+  if (typeof document === "undefined") return;
+  document.documentElement.style.fontSize =
+    scale === "xlarge" ? "18.5px" : scale === "large" ? "17px" : "16px";
+}
+
+function loadSavedSidePanelWidth(): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem("wd_side_panel_width");
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 240 && n <= 520 ? n : null;
+}
+
 const initialTheme = loadSavedTheme();
+const initialFontScale = loadSavedFontScale();
 if (typeof document !== "undefined") {
   document.documentElement.dataset.theme = initialTheme;
+  applyFontScale(initialFontScale);
 }
 
 const s3d = reactive<Sim3DState>({
@@ -114,6 +180,19 @@ const s3d = reactive<Sim3DState>({
   showSettingsPage: false,
   randomGeohazards: false,
   realisticLagTime: false,
+  autoMitigateHazards: loadSavedAutoMitigate(),
+  showPlaybook: loadSavedShowPlaybook(),
+  highlightGuidedControls: loadSavedHighlightControls(),
+  uiFontScale: initialFontScale,
+  sidePanelWidthPx: loadSavedSidePanelWidth(),
+  wcSpeed: "normal",
+  sidePanelOpen: true,
+  sidePanelTab: "geology",
+  reportModalOpen: false,
+  campaignLog: [],
+  hazardCount: 0,
+  mitigatedCount: 0,
+  bitSwapCount: 0,
   targetMwSg: 1.08,
   chokeOpeningPct: 35,
   totalStrokes: 0,
@@ -145,6 +224,48 @@ const s3d = reactive<Sim3DState>({
   wellSecured: false,
   error: null,
 });
+
+let logSeq = 0;
+let lastFormationId = "";
+let prevKick = false;
+let prevSalt = false;
+let prevLost = false;
+let prevPack = false;
+let prevBlowout = false;
+let prevCompleted = false;
+let autoMitigateTimerSec = 0;
+
+function pushCampaignLog(kind: CampaignLogKind, title: string, detail: string) {
+  const depthM = Math.round(s3d.campaignState?.tvd_m ?? 50);
+  const last = s3d.campaignLog[s3d.campaignLog.length - 1];
+  if (last && last.kind === kind && last.title === title && Math.abs(last.depthM - depthM) < 5) {
+    return;
+  }
+  s3d.campaignLog.push({
+    id: ++logSeq,
+    timeSec: Math.round(s3d.autoBuildElapsedSec),
+    depthM,
+    kind,
+    title,
+    detail,
+  });
+}
+
+function resetCampaignTracking() {
+  s3d.campaignLog = [];
+  s3d.hazardCount = 0;
+  s3d.mitigatedCount = 0;
+  s3d.bitSwapCount = 0;
+  s3d.reportModalOpen = false;
+  lastFormationId = "";
+  prevKick = false;
+  prevSalt = false;
+  prevLost = false;
+  prevPack = false;
+  prevBlowout = false;
+  prevCompleted = false;
+  autoMitigateTimerSec = 0;
+}
 
 let tickHandle: number | null = null;
 let ticking = false;
@@ -273,6 +394,11 @@ export function useSim3dStore() {
         s3d.cementProgress = Math.min(1, s3d.autoPhaseTimer / 3.5);
         s3d.narrationAr = `جاري ضخ ملاط الأسمنت الرمادي لتثبيت تغليف ${s3d.cementShoeM} م وعزل الطبقات...`;
         if (s3d.cementProgress >= 1) {
+          pushCampaignLog(
+            "milestone",
+            `تغليف وتسميت (${s3d.cementShoeM} م)`,
+            `إنزال عمود التغليف وضخ الإسمنت بنجاح عند ${s3d.cementShoeM} م`
+          );
           const updated = await physicsApi.triggerCampaignEvent(c, "run_casing_and_cement");
           s3d.campaignState = updated;
           s3d.targetMwSg = updated.mud_weight_sg;
@@ -307,19 +433,21 @@ export function useSim3dStore() {
           s3d.narrationAr = `اكتمل اختبار LOT (MAASP = ${res.maasp_bar.toFixed(0)} bar) — استئناف الحفر.`;
         }
       } else if (s3d.autoPhase === "bit_pooh") {
-        s3d.narrationAr = `سحب المواسير بالكامل لتبديل الدقاق المتآكل (POOH: ${c.bit_depth_m.toFixed(0)} م)...`;
+        s3d.narrationAr = `سحب المواسير بالكامل لتبديل الـ BIT المتآكل (POOH: ${c.bit_depth_m.toFixed(0)} م)...`;
         if (c.bit_depth_m <= 15) {
+          s3d.bitSwapCount++;
+          pushCampaignLog("milestone", "تبديل الـ BIT", `تم سحب المواسير وتبديل الـ BIT عند عمق ${c.tvd_m.toFixed(0)} م`);
           s3d.campaignState = await physicsApi.replaceBitOrPipe(c, true, true);
           s3d.campaignState = await physicsApi.triggerCampaignEvent(s3d.campaignState, "start_rih");
           s3d.autoPhase = "bit_rih";
-          s3d.narrationAr = "تم تركيب دقاق PDC جديد — جاري إنزال المواسير إلى القاع (RIH)...";
+          s3d.narrationAr = "تم تركيب BIT جديد — جاري إنزال المواسير إلى القاع (RIH)...";
         }
       } else if (s3d.autoPhase === "bit_rih") {
         s3d.narrationAr = `إنزال المواسير إلى القاع (RIH: ${c.bit_depth_m.toFixed(0)} / ${c.tvd_m.toFixed(0)} م)...`;
         if (c.bit_depth_m >= c.tvd_m - 15) {
           s3d.campaignState = await physicsApi.triggerCampaignEvent(c, "start_drilling");
           s3d.autoPhase = "none";
-          s3d.narrationAr = "وصل الدقاق إلى القاع — استئناف الحفر!";
+          s3d.narrationAr = "وصل الـ BIT إلى القاع — استئناف الحفر!";
         }
       }
       return;
@@ -346,6 +474,8 @@ export function useSim3dStore() {
     // - Medium (3m) & Slow (5m): full-depth realistic POOH -> swap -> RIH
     if (c.bit_health_pct <= 22) {
       if (s3d.autoBuildSpeed === "fast") {
+        s3d.bitSwapCount++;
+        pushCampaignLog("milestone", "تبديل الـ BIT", `تبديل سريع للـ BIT عند عمق ${c.tvd_m.toFixed(0)} م`);
         s3d.campaignState = await physicsApi.replaceBitOrPipe(c, true, true);
       } else {
         s3d.autoPhase = "bit_pooh";
@@ -361,6 +491,15 @@ export function useSim3dStore() {
       s3d.autoBuildActive = false;
       s3d.isRunning = false;
       s3d.narrationAr = "🎉 تم الوصول إلى 3,500 م وإتمام إنزال بطانة الإنتاج 7\" في مكمن الكمبري بنجاح!";
+      if (!prevCompleted) {
+        prevCompleted = true;
+        pushCampaignLog(
+          "complete",
+          "اكتمال حفر البئر (3,500 م)",
+          `وصول البئر للعمق النهائي وتركيب بطانة الإنتاج 7" في مكمن الكمبري`
+        );
+        s3d.reportModalOpen = true;
+      }
     }
   }
 
@@ -426,6 +565,23 @@ export function useSim3dStore() {
         const distToCasing = Math.max(1.0, s3d.campaignState.next_casing_depth_m - s3d.campaignState.tvd_m);
         const targetAdvanceM = Math.min(targetAdvancePerTick, distToCasing);
         dtSec = (targetAdvanceM / rop) * 3600.0;
+      } else if (dtOverride === undefined && s3d.primaryModule === "well_control") {
+        // Adaptive Pacing for Well Control (IWCF):
+        // - Slow down during critical open-kick or underbalanced decision moments
+        // - Speed up smoothly during long closed-in kill-mud circulation
+        const baseScale = s3d.wcSpeed === "slow" ? 0.55 : 1.0;
+        const c = s3d.campaignState;
+        const pp = s3d.lastOutput?.well_control.pore_pressure_bar ?? 0;
+        const criticalDecision =
+          (c.kick_active && !c.bop_closed) || c.bhp_bar < pp - 1.0;
+        const circulatingKill =
+          c.bop_closed && c.kick_active && c.flow_in_lpm > 120;
+        const adaptiveFactor = criticalDecision
+          ? 0.45
+          : circulatingKill
+            ? 2.6
+            : 1.0;
+        dtSec = 0.35 * baseScale * adaptiveFactor;
       }
 
       if (s3d.autoBuildActive && s3d.isRunning) {
@@ -445,6 +601,106 @@ export function useSim3dStore() {
       s3d.campaignState = res.state;
       s3d.lastOutput = res;
 
+      // Track formations, hazards, resolutions, and blowout in campaignLog
+      if (res.formation.id !== lastFormationId) {
+        lastFormationId = res.formation.id;
+        pushCampaignLog(
+          "milestone",
+          `دخول طبقة ${res.formation.name_ar}`,
+          `${res.formation.name_en} (${res.formation.top_m}–${res.formation.bottom_m} m)`
+        );
+      }
+
+      if (res.state.kick_active && !prevKick) {
+        s3d.hazardCount++;
+        pushCampaignLog(
+          "hazard",
+          "رفسة غازية (Gas Kick)",
+          `MW = ${res.state.mud_weight_sg.toFixed(2)} g/cm³ — BHP أقل من ضغط المسام (${res.well_control.pore_pressure_bar.toFixed(0)} bar)`
+        );
+      } else if (!res.state.kick_active && prevKick && res.state.op_state !== "blowout") {
+        s3d.mitigatedCount++;
+        pushCampaignLog("mitigation", "السيطرة على الرفسة الغازية", "تم طرد الغاز وإعادة توازن البئر بنجاح");
+      }
+      prevKick = res.state.kick_active;
+
+      if (res.state.salt_creep_active && !prevSalt) {
+        s3d.hazardCount++;
+        pushCampaignLog("hazard", "زحف الملح الثلاثي (Salt Creep)", `MW = ${res.state.mud_weight_sg.toFixed(2)} < 1.85 g/cm³`);
+      } else if (!res.state.salt_creep_active && prevSalt) {
+        s3d.mitigatedCount++;
+        pushCampaignLog("mitigation", "معالجة زحف الملح", `تم رفع كثافة الطين إلى ${res.state.mud_weight_sg.toFixed(2)} g/cm³`);
+      }
+      prevSalt = res.state.salt_creep_active;
+
+      if (res.state.lost_circulation_active && !prevLost) {
+        s3d.hazardCount++;
+        pushCampaignLog("hazard", "فقدان سائل الحفر (Lost Circulation)", `تجاوز الضغط تحمل الطبقة (${res.well_control.fracture_pressure_bar.toFixed(0)} bar)`);
+      } else if (!res.state.lost_circulation_active && prevLost) {
+        s3d.mitigatedCount++;
+        pushCampaignLog("mitigation", "استعادة دورة الطين", "تم خفض الضغط/الضخ وإيقاف فقدان الطين");
+      }
+      prevLost = res.state.lost_circulation_active;
+
+      if (res.state.pack_off_active && !prevPack) {
+        s3d.hazardCount++;
+        pushCampaignLog("hazard", "تراكم الفتات (Pack-off)", `تدفق منخفض (${res.state.flow_in_lpm.toFixed(0)} L/min)`);
+      } else if (!res.state.pack_off_active && prevPack) {
+        s3d.mitigatedCount++;
+        pushCampaignLog("mitigation", "تنظيف البئر من الفتات", `تم رفع الضخ إلى ${res.state.flow_in_lpm.toFixed(0)} L/min`);
+      }
+      prevPack = res.state.pack_off_active;
+
+      if (res.state.op_state === "blowout" && !prevBlowout) {
+        prevBlowout = true;
+        s3d.autoBuildActive = false;
+        s3d.isRunning = false;
+        pushCampaignLog(
+          "blowout",
+          "فشل البئر — انفجار (Blowout)",
+          res.state.blowout_reason_ar ?? res.state.blowout_reason_en ?? "تصاعدت الرفسة الغازية دون إغلاق BOP"
+        );
+        s3d.reportModalOpen = true;
+      }
+
+      // Optional Auto-Mitigate mode during Auto-Build (waits ~3.5s so user observes alert first)
+      const anyActiveHazard =
+        res.state.kick_active ||
+        res.state.salt_creep_active ||
+        res.state.lost_circulation_active ||
+        res.state.pack_off_active;
+
+      if (s3d.autoBuildActive && s3d.autoMitigateHazards && anyActiveHazard && res.state.op_state !== "blowout") {
+        autoMitigateTimerSec += 0.35;
+        if (autoMitigateTimerSec >= 3.5) {
+          autoMitigateTimerSec = 0;
+          if (res.state.salt_creep_active) {
+            res.state.mud_weight_sg = 1.98;
+            s3d.targetMwSg = 1.98;
+          }
+          if (res.state.pack_off_active) {
+            res.state.flow_in_lpm = 2256;
+          }
+          if (res.state.lost_circulation_active) {
+            res.state.flow_in_lpm = 1400;
+            if (res.state.mud_weight_sg > 1.35) {
+              res.state.mud_weight_sg = Math.max(1.08, res.state.mud_weight_sg - 0.12);
+              s3d.targetMwSg = res.state.mud_weight_sg;
+            }
+          }
+          if (res.state.kick_active) {
+            if (!res.state.bop_closed) {
+              s3d.campaignState = await physicsApi.triggerCampaignEvent(res.state, "shut_in_bop");
+            }
+            if (s3d.campaignState && !s3d.campaignState.pumping_kill_mud) {
+              s3d.campaignState = await physicsApi.triggerCampaignEvent(s3d.campaignState, "pump_kill_mud");
+            }
+          }
+        }
+      } else if (!anyActiveHazard) {
+        autoMitigateTimerSec = 0;
+      }
+
       // Continuous Live Arabic Narration during Drilling (including cascading states)
       if (s3d.primaryModule === "drilling" && s3d.autoPhase === "none" && !res.state.guided_hint_ar) {
         if (res.state.op_state === "connection") {
@@ -452,8 +708,8 @@ export function useSim3dStore() {
         } else if (res.state.op_state === "tripping_out" || res.state.op_state === "tripping_in") {
           s3d.narrationAr =
             res.state.op_state === "tripping_out"
-              ? `جاري سحب المواسير (POOH) — عمق الدقاق ${res.state.bit_depth_m.toFixed(0)} م (اضغط «حفر» للاستئناف).`
-              : `جاري إنزال المواسير (RIH) — عمق الدقاق ${res.state.bit_depth_m.toFixed(0)} م.`;
+              ? `جاري سحب المواسير (POOH) — عمق الـ BIT ${res.state.bit_depth_m.toFixed(0)} م (اضغط «حفر» للاستئناف).`
+              : `جاري إنزال المواسير (RIH) — عمق الـ BIT ${res.state.bit_depth_m.toFixed(0)} م.`;
         } else if (res.state.op_state === "drilling") {
           if ((res.state.rpm < 5 || res.state.wob_tons < 0.5) && res.state.flow_in_lpm > 500) {
             s3d.narrationAr = "توقف الحفر والدوران مع استمرار ضخ السائل (تنظيف البئر فقط) — ارفع WOB/RPM أو اضغط «حفر».";
@@ -573,6 +829,7 @@ export function useSim3dStore() {
     s3d.autoPhase = "none";
     s3d.cementProgress = 0;
     s3d.narrationAr = null;
+    resetCampaignTracking();
 
     if (mod === "drilling") {
       s3d.activeSubTab = "rig_3d";
@@ -688,6 +945,11 @@ export function useSim3dStore() {
     await stepOnce(0.1);
   }
 
+  async function restartCampaignFromScratch() {
+    s3d.autoBuildElapsedSec = 0;
+    await switchPrimaryModule(s3d.primaryModule);
+  }
+
   async function replaceAssets(replaceBit: boolean, replacePipe: boolean) {
     if (!s3d.campaignState) return;
     s3d.campaignState = await physicsApi.replaceBitOrPipe(
@@ -718,6 +980,66 @@ export function useSim3dStore() {
     s3d.activeModuleId = "hub";
   }
 
+  function setAutoMitigateHazards(val: boolean) {
+    s3d.autoMitigateHazards = val;
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("wd_auto_mitigate", String(val));
+    }
+  }
+
+  function setShowPlaybook(val: boolean) {
+    s3d.showPlaybook = val;
+    if (!val && s3d.sidePanelTab === "playbook") {
+      s3d.sidePanelTab = "geology";
+    }
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("wd_show_playbook", String(val));
+    }
+  }
+
+  function setHighlightGuidedControls(val: boolean) {
+    s3d.highlightGuidedControls = val;
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("wd_highlight_controls", String(val));
+    }
+  }
+
+  function setUiFontScale(scale: UiFontScale) {
+    s3d.uiFontScale = scale;
+    applyFontScale(scale);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("wd_font_scale", scale);
+    }
+  }
+
+  function setSidePanelWidth(px: number | null) {
+    if (px === null) {
+      s3d.sidePanelWidthPx = null;
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem("wd_side_panel_width");
+      }
+      return;
+    }
+    const maxW = typeof window !== "undefined" ? Math.min(520, Math.round(window.innerWidth * 0.42)) : 520;
+    const clamped = Math.min(maxW, Math.max(240, Math.round(px)));
+    s3d.sidePanelWidthPx = clamped;
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("wd_side_panel_width", String(clamped));
+    }
+  }
+
+  function setWcSpeed(spd: WellControlSpeed) {
+    s3d.wcSpeed = spd;
+  }
+
+  function toggleSidePanel() {
+    s3d.sidePanelOpen = !s3d.sidePanelOpen;
+  }
+
+  function setSidePanelTab(tab: SidePanelTab) {
+    s3d.sidePanelTab = tab;
+  }
+
   return {
     s3d,
     st,
@@ -733,12 +1055,21 @@ export function useSim3dStore() {
     togglePlayPause,
     toggleAutoBuild,
     setAutoBuildSpeed,
+    setAutoMitigateHazards,
+    setShowPlaybook,
+    setHighlightGuidedControls,
+    setUiFontScale,
+    setSidePanelWidth,
+    setWcSpeed,
+    toggleSidePanel,
+    setSidePanelTab,
     switchPrimaryModule,
     openSuiteModule,
     goToHub,
     loadWellControlScenario,
     sendEvent,
     resetToSafe,
+    restartCampaignFromScratch,
     replaceAssets,
     refreshKillSheet,
   };

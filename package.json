@@ -1,7 +1,7 @@
 {
   "name": "well-drilling",
   "private": true,
-  "version": "0.2.26",
+  "version": "0.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

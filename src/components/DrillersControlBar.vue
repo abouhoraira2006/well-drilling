@@ -2,19 +2,16 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  Activity,
-  ArrowUp,
   Clock,
-  Drill,
   Droplets,
   Gauge,
-  Layers,
   Pause,
   Play,
-  RefreshCw,
+  RotateCcw,
   ShieldCheck,
-  Wrench,
 } from "lucide-vue-next";
+import PetroleumIcon from "./icons/PetroleumIcon.vue";
+import { computeGuidedHighlightIds } from "../core/playbookEngine";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useCampaignStore } from "../stores/campaignStore";
 import { fmtMw, fmtWeight } from "../utils/units";
@@ -23,12 +20,15 @@ const { t } = useI18n();
 const {
   s3d,
   st,
+  out,
   isBlowout,
   togglePlayPause,
   toggleAutoBuild,
   setAutoBuildSpeed,
+  setWcSpeed,
   sendEvent,
   resetToSafe,
+  restartCampaignFromScratch,
   replaceAssets,
   stepOnce,
 } = useSim3dStore();
@@ -45,6 +45,16 @@ const { cState } = useCampaignStore();
 const currentSpm = computed(() =>
   st.value ? Math.round(st.value.flow_in_lpm / 18.8) : 120
 );
+
+const guidedIds = computed(() => {
+  if (!s3d.highlightGuidedControls || !st.value) return new Set<string>();
+  return computeGuidedHighlightIds({
+    st: st.value,
+    out: out.value,
+    killSheet: s3d.killSheet,
+    mode: s3d.primaryModule,
+  });
+});
 
 function onMwInput(val: number) {
   if (!st.value) return;
@@ -76,11 +86,13 @@ function nudgeSpm(delta: number) {
 function nudgeWob(delta: number) {
   if (!st.value) return;
   st.value.wob_tons = Math.min(35, Math.max(0, Math.round((st.value.wob_tons + delta) * 2) / 2));
+  stepOnce(0.05);
 }
 
 function nudgeRpm(delta: number) {
   if (!st.value) return;
   st.value.rpm = Math.min(200, Math.max(0, st.value.rpm + delta));
+  stepOnce(0.05);
 }
 
 function nudgeTripping(delta: number) {
@@ -144,11 +156,10 @@ function openLotModal() {
         </div>
       </div>
 
-      <!-- Well Control Play/Pause (Emergency IWCF Mode Only) -->
-      <div v-else class="row-gap">
+      <!-- Well Control Play/Pause + Adaptive Speed Toggle (Emergency IWCF Mode Only) -->
+      <div v-else class="wc-play-box">
         <button
           class="btn-main ico-btn"
-          style="width: 100%"
           :disabled="isBlowout"
           @click="togglePlayPause()"
         >
@@ -156,19 +167,45 @@ function openLotModal() {
           <Play v-else :size="13" />
           <span>{{ s3d.isRunning ? t("rig3d.pause") : t("rig3d.play") }}</span>
         </button>
+        <div class="wc-spd-row">
+          <button
+            class="aspd-btn"
+            :class="{ active: s3d.wcSpeed === 'slow' }"
+            @click="setWcSpeed('slow')"
+          >
+            {{ t("controls.speedSlow") }}
+          </button>
+          <button
+            class="aspd-btn"
+            :class="{ active: s3d.wcSpeed === 'normal' }"
+            @click="setWcSpeed('normal')"
+          >
+            {{ t("controls.speedNormal") }}
+          </button>
+        </div>
       </div>
 
-      <button class="reset-default-btn ico-btn" @click="resetToSafe">
-        <ShieldCheck :size="15" />
-        <span>{{ t("controls.resetToDefault") }}</span>
-      </button>
+      <div class="reset-pair-row">
+        <button class="reset-default-btn ico-btn" :title="t('controls.resetToDefault')" @click="resetToSafe">
+          <ShieldCheck :size="14" />
+          <span>{{ t("controls.resetToDefault") }}</span>
+        </button>
+
+        <button class="restart-zero-btn ico-btn" :title="t('controls.restartFromScratch')" @click="restartCampaignFromScratch">
+          <RotateCcw :size="13" />
+          <span>{{ t("controls.restartFromScratch") }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Real Driller Sliders -->
     <div class="ctrl-block sliders-blk">
-      <div class="sl-box">
+      <div class="sl-box" :class="{ 'guided-glow': guidedIds.has('mw') }">
         <div class="sl-top">
-          <span :title="t('controls.mw')">{{ t("controls.mw") }}</span>
+          <span class="sl-lbl" :title="t('controls.mw')">
+            <PetroleumIcon name="mud-weight" :size="13" />
+            <span>{{ t("controls.mw") }}</span>
+          </span>
           <strong class="sl-val mono">{{ fmtMw(s3d.realisticLagTime ? s3d.targetMwSg : st.mud_weight_sg, s3d.unitSystem) }}</strong>
         </div>
         <div class="sl-ctrl">
@@ -185,9 +222,12 @@ function openLotModal() {
         </div>
       </div>
 
-      <div class="sl-box">
+      <div class="sl-box" :class="{ 'guided-glow': guidedIds.has('spm') }">
         <div class="sl-top">
-          <span :title="t('controls.spm')">{{ t("controls.spm") }}</span>
+          <span class="sl-lbl" :title="t('controls.spm')">
+            <PetroleumIcon name="pump-spm" :size="13" />
+            <span>{{ t("controls.spm") }}</span>
+          </span>
           <strong class="sl-val mono">{{ currentSpm }} SPM</strong>
         </div>
         <div class="sl-ctrl">
@@ -204,33 +244,42 @@ function openLotModal() {
         </div>
       </div>
 
-      <div class="sl-box">
+      <div class="sl-box" :class="{ 'guided-glow': guidedIds.has('wob') }">
         <div class="sl-top">
-          <span :title="t('controls.wob')">{{ t("controls.wob") }}</span>
+          <span class="sl-lbl" :title="t('controls.wob')">
+            <PetroleumIcon name="drill-kelly" :size="13" />
+            <span>{{ t("controls.wob") }}</span>
+          </span>
           <strong class="sl-val mono">{{ fmtWeight(st.wob_tons, s3d.unitSystem) }}</strong>
         </div>
         <div class="sl-ctrl">
           <button class="sl-step mono" type="button" @click="nudgeWob(-1)">−</button>
-          <input v-model.number="st.wob_tons" type="range" min="0" max="35" step="0.5" />
+          <input v-model.number="st.wob_tons" type="range" min="0" max="35" step="0.5" @change="stepOnce(0.05)" />
           <button class="sl-step mono" type="button" @click="nudgeWob(1)">+</button>
         </div>
       </div>
 
-      <div class="sl-box">
+      <div class="sl-box" :class="{ 'guided-glow': guidedIds.has('rpm') }">
         <div class="sl-top">
-          <span :title="t('controls.rpm')">{{ t("controls.rpm") }}</span>
+          <span class="sl-lbl" :title="t('controls.rpm')">
+            <PetroleumIcon name="tricone-bit" :size="13" />
+            <span>{{ t("controls.rpm") }}</span>
+          </span>
           <strong class="sl-val mono">{{ st.rpm.toFixed(0) }} RPM</strong>
         </div>
         <div class="sl-ctrl">
           <button class="sl-step mono" type="button" @click="nudgeRpm(-10)">−</button>
-          <input v-model.number="st.rpm" type="range" min="0" max="200" step="5" />
+          <input v-model.number="st.rpm" type="range" min="0" max="200" step="5" @change="stepOnce(0.05)" />
           <button class="sl-step mono" type="button" @click="nudgeRpm(10)">+</button>
         </div>
       </div>
 
       <div class="sl-box">
         <div class="sl-top">
-          <span :title="t('controls.tripping')">{{ t("controls.tripping") }}</span>
+          <span class="sl-lbl" :title="t('controls.tripping')">
+            <PetroleumIcon name="tripping" :size="13" />
+            <span>{{ t("controls.tripping") }}</span>
+          </span>
           <strong class="sl-val mono">{{ s3d.unitSystem === "us_oilfield" ? `${(st.tripping_speed_m_min * 3.28084).toFixed(0)} ft/m` : `${st.tripping_speed_m_min} m/m` }}</strong>
         </div>
         <div class="sl-ctrl">
@@ -244,45 +293,61 @@ function openLotModal() {
     <!-- Module-Specific Action Buttons -->
     <div v-if="s3d.primaryModule === 'drilling'" class="ctrl-block ops-blk">
       <button class="op-btn ico-btn" @click="sendEvent('start_drilling')">
-        <Drill :size="14" /><span>{{ t("controls.drill") }}</span>
+        <PetroleumIcon name="drill-kelly" :size="14" /><span>{{ t("controls.drill") }}</span>
       </button>
       <button class="op-btn ico-btn" @click="sendEvent('make_connection')">
-        <Wrench :size="14" /><span>{{ t("controls.makeConnection") }}</span>
+        <PetroleumIcon name="pipe-stand" :size="14" /><span>{{ t("controls.makeConnection") }}</span>
       </button>
-      <button class="op-btn ico-btn" @click="replaceAssets(true, true)">
-        <RefreshCw :size="14" /><span>{{ t("controls.replaceBit") }}</span>
+      <button class="op-btn ico-btn" :class="{ 'guided-glow': guidedIds.has('replace_bit') }" @click="replaceAssets(true, true)">
+        <PetroleumIcon name="tricone-bit" :size="14" /><span>{{ t("controls.replaceBit") }}</span>
       </button>
       <button class="op-btn gold ico-btn" @click="sendEvent('run_casing_and_cement')">
-        <Layers :size="14" /><span>{{ t("controls.runCasing") }}</span>
+        <PetroleumIcon name="casing-cement" :size="14" /><span>{{ t("controls.runCasing") }}</span>
       </button>
       <button class="op-btn gold ico-btn" @click="openLotModal">
-        <Activity :size="14" /><span>{{ t("controls.lotTest") }}</span>
+        <PetroleumIcon name="lot-curve" :size="14" /><span>{{ t("controls.lotTest") }}</span>
+      </button>
+      <button
+        class="op-btn ico-btn"
+        :class="[st.bop_closed ? 'danger' : st.kick_active ? 'danger' : 'safe', { 'guided-glow': guidedIds.has('bop') }]"
+        @click="sendEvent(st.bop_closed ? 'open_bop' : 'shut_in_bop')"
+      >
+        <PetroleumIcon name="bop-stack" :size="14" />
+        <span>{{ st.bop_closed ? t("controls.openBop") : t("controls.closeBop") }}</span>
+      </button>
+      <button
+        v-if="st.kick_active"
+        class="op-btn safe ico-btn op-span-2"
+        :class="{ 'guided-glow': guidedIds.has('kill_mud') }"
+        @click="sendEvent('pump_kill_mud')"
+      >
+        <Droplets :size="14" /><span>{{ t("controls.pumpKillMud") }}</span>
       </button>
     </div>
 
     <div v-else class="ctrl-block ops-blk">
       <button class="op-btn ico-btn" @click="sendEvent('start_drilling')">
-        <Drill :size="14" /><span>{{ t("controls.drill") }}</span>
+        <PetroleumIcon name="drill-kelly" :size="14" /><span>{{ t("controls.drill") }}</span>
       </button>
       <button class="op-btn ico-btn" @click="sendEvent('start_pooh')">
-        <ArrowUp :size="14" /><span>{{ t("controls.pooh") }}</span>
+        <PetroleumIcon name="tripping" :size="14" /><span>{{ t("controls.pooh") }}</span>
       </button>
       <button class="op-btn gold ico-btn" @click="openLotModal">
-        <Activity :size="14" /><span>{{ t("controls.lotTest") }}</span>
+        <PetroleumIcon name="lot-curve" :size="14" /><span>{{ t("controls.lotTest") }}</span>
       </button>
       <button
         class="op-btn ico-btn"
-        :class="st.bop_closed ? 'danger' : 'safe'"
+        :class="[st.bop_closed ? 'danger' : 'safe', { 'guided-glow': guidedIds.has('bop') }]"
         @click="sendEvent(st.bop_closed ? 'open_bop' : 'shut_in_bop')"
       >
-        <ShieldCheck :size="14" />
+        <PetroleumIcon name="bop-stack" :size="14" />
         <span>{{ st.bop_closed ? t("controls.openBop") : t("controls.closeBop") }}</span>
       </button>
-      <button class="op-btn ico-btn" @click="sendEvent('toggle_choke')">
+      <button class="op-btn ico-btn" :class="{ 'guided-glow': guidedIds.has('choke') }" @click="sendEvent('toggle_choke')">
         <Gauge :size="14" />
         <span>{{ st.choke_open ? t("controls.closeChoke") : t("controls.openChoke") }}</span>
       </button>
-      <button class="op-btn safe ico-btn" :disabled="!st.kick_active" @click="sendEvent('pump_kill_mud')">
+      <button class="op-btn safe ico-btn" :class="{ 'guided-glow': guidedIds.has('kill_mud') }" :disabled="!st.kick_active" @click="sendEvent('pump_kill_mud')">
         <Droplets :size="14" /><span>{{ t("controls.pumpKillMud") }}</span>
       </button>
     </div>
@@ -427,6 +492,18 @@ function openLotModal() {
   color: #0b1120;
 }
 
+.wc-play-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wc-spd-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
 .row-gap {
   display: flex;
   align-items: center;
@@ -467,42 +544,71 @@ function openLotModal() {
   color: var(--oil-gold);
 }
 
+.reset-pair-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
 .reset-default-btn {
   width: 100%;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(245, 158, 11, 0.18));
-  border: 1px solid var(--safe-emerald);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(245, 158, 11, 0.14));
+  border: 1px solid rgba(16, 185, 129, 0.65);
   color: #d1fae5;
-  padding: 5px 8px;
+  padding: 5px 6px;
   border-radius: 6px;
   font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 0.71rem;
+  font-size: 0.67rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
 .reset-default-btn:hover {
-  background: rgba(16, 185, 129, 0.36);
+  background: rgba(16, 185, 129, 0.34);
+  color: #fff;
+}
+
+.restart-zero-btn {
+  width: 100%;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.67rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.restart-zero-btn:hover {
+  background: rgba(239, 68, 68, 0.28);
   color: #fff;
 }
 
 .sliders-blk {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: 7px;
   align-items: stretch;
-  height: 100%;
 }
 
-@media (max-width: 1366px) {
+@media (max-width: 1560px) {
   .sliders-blk {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
   }
 }
 
 @media (max-width: 1150px) {
   .sliders-blk {
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 }
 
@@ -510,28 +616,36 @@ function openLotModal() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: center;
+  gap: 7px;
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 6px 9px;
 }
 
 .sl-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 4px;
-  font-size: 0.66rem;
+  gap: 6px;
+  font-size: 0.68rem;
   color: var(--text-secondary);
 }
 
-.sl-top span {
+.sl-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sl-lbl span {
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .sl-val {
@@ -540,7 +654,7 @@ function openLotModal() {
   border: 1px solid rgba(245, 158, 11, 0.28);
   border-radius: 4px;
   padding: 1px 5px;
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -575,26 +689,34 @@ function openLotModal() {
 .sl-ctrl input[type="range"] {
   flex: 1;
   min-width: 0;
-  height: 6px;
+  height: 5px;
   accent-color: var(--oil-gold);
   cursor: pointer;
 }
 
 .ops-blk {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
+  align-content: stretch;
+}
+
+.op-span-2 {
+  grid-column: 1 / -1;
 }
 
 .op-btn {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  padding: 6px 9px;
+  padding: 5px 8px;
   border-radius: 6px;
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
@@ -621,5 +743,20 @@ function openLotModal() {
   border-color: var(--gas-red);
   background: rgba(239, 68, 68, 0.22);
   color: #fecaca;
+}
+
+.guided-glow {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.65), 0 0 14px rgba(245, 158, 11, 0.45);
+  animation: guidedPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes guidedPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 8px rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.9), 0 0 18px rgba(245, 158, 11, 0.7);
+  }
 }
 </style>

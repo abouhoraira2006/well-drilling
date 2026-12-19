@@ -152,22 +152,28 @@ export class RigScene {
         this.targetLookAt = new THREE.Vector3(0, -3.0, 0);
         break;
       case "rig_floor":
-        this.targetCamPos = new THREE.Vector3(7.6, 8.2, 8.8);
-        this.targetLookAt = new THREE.Vector3(0, 5.2, 0);
+        this.targetCamPos = new THREE.Vector3(6.8, 7.8, 7.6);
+        this.targetLookAt = new THREE.Vector3(0, 5.0, 0);
         break;
       case "bop":
-        this.targetCamPos = new THREE.Vector3(5.0, 2.4, 6.0);
-        this.targetLookAt = new THREE.Vector3(0, 1.8, 0);
+        this.targetCamPos = new THREE.Vector3(4.2, 2.3, 4.8);
+        this.targetLookAt = new THREE.Vector3(0, 1.6, 0);
         break;
-      case "bit":
-        this.targetCamPos = new THREE.Vector3(4.5, bitY + 1.8, 5.5);
-        this.targetLookAt = new THREE.Vector3(0, bitY, 0);
+      case "bit": {
+        const camY = Math.min(-0.85, bitY + 0.15);
+        this.targetCamPos = new THREE.Vector3(2.6, camY, 2.9);
+        this.targetLookAt = new THREE.Vector3(0, bitY - 0.1, 0);
         break;
+      }
       case "returns":
         this.targetCamPos = new THREE.Vector3(-11.5, 5.4, 9.5);
         this.targetLookAt = new THREE.Vector3(-6.4, 1.4, 0.8);
         break;
     }
+  }
+
+  public isZoomedIn(): boolean {
+    return this.camera.position.distanceTo(this.controls.target) < 21;
   }
 
   public zoom(factor: number) {
@@ -192,6 +198,7 @@ export class RigScene {
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this.renderer.setSize(w, h);
+      this.renderer.render(this.scene, this.camera);
     }
   };
 

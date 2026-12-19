@@ -2,12 +2,34 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Box, RotateCcw, RefreshCw, Search } from "lucide-vue-next";
+import PetroleumIcon, { type PetroleumIconName } from "../../components/icons/PetroleumIcon.vue";
 import {
   EQUIPMENT_CATALOG,
   EQUIPMENT_CATEGORIES,
   type EquipmentCatalogItem,
 } from "./catalog";
 import { EquipmentViewer3D } from "./EquipmentViewer3D";
+
+function getEquipmentIcon(item: EquipmentCatalogItem): PetroleumIconName {
+  switch (item.modelKey) {
+    case "pdc_bit":
+      return "tricone-bit";
+    case "bop_stack":
+      return "bop-stack";
+    case "mud_pump":
+      return "mud-pump" in {} ? "pump-spm" : "pump-spm";
+    case "shale_shaker":
+      return "shale-shaker";
+    case "mud_pits":
+      return "mud-pits";
+    case "choke_manifold":
+      return "choke-manifold";
+    case "top_drive":
+      return "top-drive";
+    default:
+      return "pipe-stand";
+  }
+}
 
 const { t } = useI18n();
 
@@ -118,6 +140,9 @@ onBeforeUnmount(() => {
           @click="selectItem(item)"
         >
           <div class="item-top">
+            <span class="item-ico-wrap">
+              <PetroleumIcon :name="getEquipmentIcon(item)" :size="15" />
+            </span>
             <strong class="ltr-inline">{{ item.name }}</strong>
             <span v-if="item.modelKey" class="badge-3d mono">3D</span>
           </div>

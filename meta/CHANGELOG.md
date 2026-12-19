@@ -18,6 +18,21 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-19
+
+### Added
+- **Interactive Procedure Playbook & Guided Highlighting (`playbookEngine.ts`, `LeftAnalyticsPanel.vue`, `DrillersControlBar.vue`):** Physics-driven step-by-step playbook with dynamic recovery targets (`Kill MW`, `BHP vs Pp`, `SICP vs MAASP`) and optional glowing control highlights (`highlightGuidedControls`).
+- **End-of-Well Campaign Report (`CampaignReportModal.vue`):** Chronological well campaign log (formations, casing/cementing, bit swaps, hazards, mitigations, and final result) with Print/PDF and CSV export.
+- **Auto-Mitigate Hazards Toggle (`SettingsView.vue`, `sim3dStore.ts`):** Configurable `autoMitigateHazards` setting (default OFF for strict realistic mode; ON for ~3.5s alert + automatic mitigation during Auto-Build) plus non-blocking 3D hazard alerts (`RigSite3DView.vue`).
+- **Live 3D Equipment Camera & Restart from Scratch (`EquipSideCamScene.ts`, `DrillersControlBar.vue`):** Real-time 3D equipment side camera (`Top Drive`, `Tricone Bit`, `BOP Stack`, `Mud Pumps`) with animated BOP rams and mud flow, plus a `From Zero` campaign restart button and manual `BOP` / `Pump Kill Mud` access in Drilling mode.
+- **Custom Petroleum Technical SVG Library (`PetroleumIcon.vue`):** Dedicated oilfield SVG icons for equipment, drilling, and UI chrome across `ar`/`en`/`fr`.
+
+### Changed
+- **Instant-Boot Performance Architecture (`vite.config.ts`, `App.vue`, `AppUpdater.vue`):** Lazy-loaded heavy views/modals via `defineAsyncComponent`, isolated `vendor-three`, `vendor-markdown`, `vendor-i18n`, and `vendor-icons` chunks, and deferred startup IPC/markdown loading.
+- **Native Desktop UI Overhaul (`tokens.css`, `theme.css`, `HomeHub.vue`, `SettingsView.vue`, `KpiStrip.vue`):** Neutral Carbon/Graphite & Light Lab palette, edge-to-edge Premiere/Blender/Cursor launcher with `24px` desktop status bar, docked Preferences window with search & font scaling, and flat `1px`-divided live telemetry strip.
+- **3D Equipment & Camera Realism (`drillBit.ts`, `bopStack.ts`, `mudSystem.ts`, `rigFloor.ts`, `BitCamScene.ts`, `RigScene.ts`):** Upgraded 3-cone Tricone Bit, API bolted-flange BOP stack, triplex mud pumps, shale shakers, ribbed mud pits, Top Drive, fullscreen `BIT CAM` with mud/cuttings particles, and unobstructed `BIT` camera framing.
+- **Adaptive Well Control Pacing & Resizable Dock (`sim3dStore.ts`, `App.vue`):** Automatic slowdown during critical open-kick decisions and faster circulation, `Slow` / `Normal` IWCF speed toggle, and flicker-free draggable side-panel splitter.
+
 ## [0.2.26] - 2026-12-18
 
 ### Added

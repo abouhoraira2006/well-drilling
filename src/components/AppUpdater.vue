@@ -5,7 +5,6 @@ import { Download, ExternalLink, Loader2, RefreshCw, X } from "lucide-vue-next";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { renderMarkdownDocument } from "../utils/markdown";
 import pkg from "../../package.json";
 
 const props = defineProps<{ autoCheck?: boolean }>();
@@ -21,6 +20,7 @@ const showModal = ref(false);
 const pendingUpdate = shallowRef<Update | null>(null);
 const availableVersion = ref("");
 const releaseNotes = ref("");
+const renderedNotesHtml = ref("");
 const statusMsg = ref<string | null>(null);
 const statusKind = ref<"ok" | "err" | "info">("info");
 const installError = ref<string | null>(null);
@@ -52,6 +52,8 @@ async function checkForUpdates(silent = false) {
       pendingUpdate.value = markRaw(update);
       availableVersion.value = update.version;
       releaseNotes.value = update.body || "Performance improvements and bug fixes.";
+      const { renderMarkdownDocument } = await import("../utils/markdown");
+      renderedNotesHtml.value = renderMarkdownDocument(releaseNotes.value);
       installError.value = null;
       showModal.value = true;
     } else if (!silent) {
@@ -173,7 +175,7 @@ onMounted(() => {
             <div
               class="upd-notes md-content"
               dir="ltr"
-              v-html="renderMarkdownDocument(releaseNotes)"
+              v-html="renderedNotesHtml"
             ></div>
 
             <div v-if="installing" class="upd-progress-box">

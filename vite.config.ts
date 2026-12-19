@@ -29,4 +29,24 @@ export default defineConfig(() => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/three")) {
+            return "vendor-three";
+          }
+          if (id.includes("node_modules/marked")) {
+            return "vendor-markdown";
+          }
+          if (id.includes("node_modules/vue-i18n") || id.includes("node_modules/@intlify")) {
+            return "vendor-i18n";
+          }
+          if (id.includes("node_modules/lucide-vue-next")) {
+            return "vendor-icons";
+          }
+        },
+      },
+    },
+  },
 }));

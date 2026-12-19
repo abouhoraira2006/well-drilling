@@ -7,86 +7,131 @@ export interface PdcBitAssembly {
 }
 
 /**
- * Shared high-detail 3D PDC Drill Bit assembly used in SubsurfaceWellbore,
- * BIT CAM Picture-in-Picture viewport, and the 3D Equipment Library.
+ * Shared high-detail 3D Tricone (3-Cone Roller) Drill Bit assembly used in
+ * SubsurfaceWellbore, BIT CAM Picture-in-Picture viewport, and the 3D Equipment Library.
  */
 export function createPdcBitMesh(scale = 1.0): PdcBitAssembly {
   const group = new THREE.Group();
 
   const steelMat = new THREE.MeshStandardMaterial({
     color: 0x94a3b8,
-    metalness: 0.85,
-    roughness: 0.22,
+    metalness: 0.86,
+    roughness: 0.24,
   });
-  const matrixMat = new THREE.MeshStandardMaterial({
+  const bodyMat = new THREE.MeshStandardMaterial({
     color: 0xd97706,
-    metalness: 0.65,
-    roughness: 0.32,
+    metalness: 0.68,
+    roughness: 0.3,
   });
-  const socketMat = new THREE.MeshStandardMaterial({
-    color: 0xfbbf24,
-    metalness: 0.75,
-    roughness: 0.25,
+  const coneMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    metalness: 0.82,
+    roughness: 0.28,
   });
-  const cutterMat = new THREE.MeshStandardMaterial({
+  const toothMat = new THREE.MeshStandardMaterial({
     color: 0x0f172a,
-    metalness: 0.95,
-    roughness: 0.12,
+    metalness: 0.94,
+    roughness: 0.14,
+  });
+  const goldGaugeMat = new THREE.MeshStandardMaterial({
+    color: 0xfbbf24,
+    metalness: 0.78,
+    roughness: 0.24,
   });
 
-  const pinCollar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.38, 0.44, 0.48, 16),
+  // 1. API Threaded Pin Collar & Shoulder
+  const pinThread = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.34, 0.34, 16),
     steelMat
   );
-  pinCollar.position.set(0, 0.72, 0);
+  pinThread.position.set(0, 0.96, 0);
+  group.add(pinThread);
+
+  const pinCollar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.48, 0.38, 18),
+    steelMat
+  );
+  pinCollar.position.set(0, 0.62, 0);
   group.add(pinCollar);
 
-  const bitBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.52, 0.42, 0.56, 16),
-    matrixMat
+  // Upper bit crown / shank
+  const crown = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5, 0.46, 0.3, 18),
+    bodyMat
   );
-  bitBody.position.set(0, 0.2, 0);
-  group.add(bitBody);
+  crown.position.set(0, 0.3, 0);
+  group.add(crown);
 
-  for (let b = 0; b < 6; b++) {
-    const ang = (b / 6) * Math.PI * 2;
-    const blade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, 0.45, 0.58),
-      matrixMat
+  // 2. Three Bit Legs + Three Angled Roller Cones (pointy tips inward/downward)
+  const rollerCones: THREE.Group[] = [];
+
+  for (let i = 0; i < 3; i++) {
+    const ang = (i / 3) * Math.PI * 2;
+    const armGroup = new THREE.Group();
+    armGroup.rotation.y = ang;
+
+    // Forged steel bit leg (shirttail) angled smoothly toward journal
+    const leg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.56, 0.24),
+      bodyMat
     );
-    blade.position.set(Math.cos(ang) * 0.34, -0.15, Math.sin(ang) * 0.34);
-    blade.rotation.y = -ang + 0.3;
-    group.add(blade);
+    leg.position.set(0.46, -0.02, 0);
+    leg.rotation.z = -0.14;
+    armGroup.add(leg);
 
+    // Stabilizer gauge pad with tungsten carbide buttons on outer leg
     const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.34, 0.12),
-      steelMat
+      new THREE.BoxGeometry(0.08, 0.3, 0.18),
+      goldGaugeMat
     );
-    pad.position.set(Math.cos(ang) * 0.52, 0.15, Math.sin(ang) * 0.52);
-    pad.rotation.y = -ang;
-    group.add(pad);
+    pad.position.set(0.58, 0.05, 0);
+    armGroup.add(pad);
 
-    for (let r = 0; r < 3; r++) {
-      const rad = 0.2 + r * 0.15;
-      const yPos = -0.36 + r * 0.045;
-      const socket = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.078, 0.078, 0.04, 10),
-        socketMat
-      );
-      socket.position.set(Math.cos(ang) * rad, yPos + 0.01, Math.sin(ang) * rad);
-      socket.rotation.x = Math.PI / 2;
-      group.add(socket);
+    // Journal bearing pin: wide cone base sits on outer leg, pointy apex meets center-bottom
+    const conePivot = new THREE.Group();
+    conePivot.position.set(0.32, -0.22, 0);
+    // Rotate +Y axis inward (-X) and downward (-Y) so cone tip points to center-bottom
+    conePivot.rotation.z = 2.04;
 
-      const cutter = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.062, 0.062, 0.06, 10),
-        cutterMat
-      );
-      cutter.position.set(Math.cos(ang) * rad, yPos, Math.sin(ang) * rad);
-      cutter.rotation.x = Math.PI / 2;
-      group.add(cutter);
+    const coneSpin = new THREE.Group();
+    const coneMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(0.27, 0.52, 16),
+      coneMat
+    );
+    coneMesh.position.set(0, 0.04, 0);
+    coneSpin.add(coneMesh);
+
+    // 3 rings of tungsten-carbide insert (TCI) teeth around each roller cone
+    const rowConfigs = [
+      { y: -0.13, r: 0.23, count: 10, toothH: 0.075 },
+      { y: 0.0, r: 0.17, count: 8, toothH: 0.07 },
+      { y: 0.13, r: 0.1, count: 5, toothH: 0.065 },
+    ];
+    for (const row of rowConfigs) {
+      for (let t = 0; t < row.count; t++) {
+        const tAng = (t / row.count) * Math.PI * 2 + i * 0.4;
+        const tooth = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.018, 0.032, row.toothH, 6),
+          toothMat
+        );
+        tooth.position.set(
+          Math.cos(tAng) * row.r,
+          row.y,
+          Math.sin(tAng) * row.r
+        );
+        tooth.rotation.z = -Math.cos(tAng) * 1.15;
+        tooth.rotation.x = Math.sin(tAng) * 1.15;
+        coneSpin.add(tooth);
+      }
     }
+
+    conePivot.add(coneSpin);
+    armGroup.add(conePivot);
+    group.add(armGroup);
+    rollerCones.push(coneSpin);
   }
 
+  // 3. Three Hydraulic Jet Nozzles between the 3 cones
   const jetCones: THREE.Mesh[] = [];
   const jetMat = new THREE.MeshBasicMaterial({
     color: 0x06b6d4,
@@ -95,16 +140,16 @@ export function createPdcBitMesh(scale = 1.0): PdcBitAssembly {
   });
 
   for (let j = 0; j < 3; j++) {
-    const ang = (j / 3) * Math.PI * 2 + 0.35;
+    const ang = (j / 3) * Math.PI * 2 + Math.PI / 3;
     const nozzle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.06, 0.14, 8),
+      new THREE.CylinderGeometry(0.055, 0.065, 0.16, 10),
       steelMat
     );
-    nozzle.position.set(Math.cos(ang) * 0.3, -0.18, Math.sin(ang) * 0.3);
+    nozzle.position.set(Math.cos(ang) * 0.28, 0.02, Math.sin(ang) * 0.28);
     group.add(nozzle);
 
-    const jet = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.62, 10), jetMat);
-    jet.position.set(Math.cos(ang) * 0.3, -0.52, Math.sin(ang) * 0.3);
+    const jet = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.58, 10), jetMat);
+    jet.position.set(Math.cos(ang) * 0.28, -0.34, Math.sin(ang) * 0.28);
     jet.rotation.x = Math.PI;
     group.add(jet);
     jetCones.push(jet);
@@ -118,6 +163,11 @@ export function createPdcBitMesh(scale = 1.0): PdcBitAssembly {
     updateJets(spm: number, phase: number) {
       const active = spm > 1;
       const spmNorm = Math.min(1.4, spm / 120);
+      for (const cone of rollerCones) {
+        if (active) {
+          cone.rotation.y = phase * 3.8;
+        }
+      }
       for (const jet of jetCones) {
         jet.visible = active;
         if (active) {

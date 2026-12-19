@@ -1,31 +1,103 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-vue-next";
 import { useSim3dStore, type MainSubTab } from "./stores/sim3dStore";
 import { useSimulatorStore } from "./stores/simulatorStore";
 
-import { SUITE_MODULES } from "./modules/registry";
+import { SUITE_MODULES, type SuiteModuleId } from "./modules/registry";
 import HomeHub from "./views/HomeHub.vue";
-import EquipmentLibraryView from "./modules/equipment-library/EquipmentLibraryView.vue";
-import ComingSoonModule from "./components/ComingSoonModule.vue";
 import TopStepTracker from "./components/TopStepTracker.vue";
-import KpiStrip from "./components/KpiStrip.vue";
-import RigSite3DView from "./components/RigSite3DView.vue";
-import BopChokeView from "./components/BopChokeView.vue";
-import EquipmentInspectorView from "./modules/equipment-library/components/EquipmentInspectorView.vue";
-import EngineeringLab from "./components/EngineeringLab.vue";
-import LeftAnalyticsPanel from "./components/LeftAnalyticsPanel.vue";
-import DrillersControlBar from "./components/DrillersControlBar.vue";
-import GuidedFooter from "./components/GuidedFooter.vue";
-import EquipmentDrawer from "./modules/equipment-library/components/EquipmentDrawer.vue";
-import LotChartModal from "./components/LotChartModal.vue";
-import SettingsView from "./components/SettingsView.vue";
 import AppUpdater from "./components/AppUpdater.vue";
-import ChangelogModal from "./components/ChangelogModal.vue";
+import pkg from "../package.json";
+
+// Phase 0: Lazy-load heavy views, 3D scenes & modals so HomeHub boots instantaneously
+const EquipmentLibraryView = defineAsyncComponent(
+  () => import("./modules/equipment-library/EquipmentLibraryView.vue")
+);
+const ComingSoonModule = defineAsyncComponent(
+  () => import("./components/ComingSoonModule.vue")
+);
+const KpiStrip = defineAsyncComponent(
+  () => import("./components/KpiStrip.vue")
+);
+const RigSite3DView = defineAsyncComponent(
+  () => import("./components/RigSite3DView.vue")
+);
+const BopChokeView = defineAsyncComponent(
+  () => import("./components/BopChokeView.vue")
+);
+const EquipmentInspectorView = defineAsyncComponent(
+  () => import("./modules/equipment-library/components/EquipmentInspectorView.vue")
+);
+const EngineeringLab = defineAsyncComponent(
+  () => import("./components/EngineeringLab.vue")
+);
+const LeftAnalyticsPanel = defineAsyncComponent(
+  () => import("./components/LeftAnalyticsPanel.vue")
+);
+const DrillersControlBar = defineAsyncComponent(
+  () => import("./components/DrillersControlBar.vue")
+);
+const GuidedFooter = defineAsyncComponent(
+  () => import("./components/GuidedFooter.vue")
+);
+const EquipmentDrawer = defineAsyncComponent(
+  () => import("./modules/equipment-library/components/EquipmentDrawer.vue")
+);
+const LotChartModal = defineAsyncComponent(
+  () => import("./components/LotChartModal.vue")
+);
+const CampaignReportModal = defineAsyncComponent(
+  () => import("./components/CampaignReportModal.vue")
+);
+const SettingsView = defineAsyncComponent(
+  () => import("./components/SettingsView.vue")
+);
+const ChangelogModal = defineAsyncComponent(
+  () => import("./components/ChangelogModal.vue")
+);
 
 const { t } = useI18n();
-const { s3d, init, openSuiteModule, goToHub } = useSim3dStore();
+const currentVersion = pkg.version;
+const { s3d, init, openSuiteModule, goToHub, toggleSidePanel, setSidePanelWidth } = useSim3dStore();
+
+function startPanelResize(e: PointerEvent) {
+  e.preventDefault();
+  const startX = e.clientX;
+  const aside = document.querySelector(".left-panel") as HTMLElement | null;
+  const startW = s3d.sidePanelWidthPx ?? aside?.getBoundingClientRect().width ?? 300;
+  const isRtl = document.documentElement.dir === "rtl";
+
+  const onMove = (ev: PointerEvent) => {
+    const dx = ev.clientX - startX;
+    const delta = isRtl ? dx : -dx;
+    setSidePanelWidth(startW + delta);
+  };
+  const onUp = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+}
 const { state: simState, initStore } = useSimulatorStore();
+
+let bootWarmupPromise: Promise<void> | null = null;
+function ensureBootWarmup(): Promise<void> {
+  if (!bootWarmupPromise) {
+    bootWarmupPromise = (async () => {
+      await initStore();
+      await init();
+    })();
+  }
+  return bootWarmupPromise;
+}
+
+async function handleSelectModule(id: SuiteModuleId) {
+  await ensureBootWarmup();
+  await openSuiteModule(id);
+}
 
 const currentComingSoonModule = computed(() =>
   SUITE_MODULES.find((m) => m.id === s3d.activeModuleId) ?? SUITE_MODULES[3]
@@ -63,21 +135,44 @@ watch(
   }
 );
 
-onMounted(async () => {
-  await initStore();
-  await init();
+function handleGlobalShortcuts(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+    e.preventDefault();
+    s3d.showSettingsPage = !s3d.showSettingsPage;
+  } else if (e.key === "Escape" && s3d.showSettingsPage) {
+    s3d.showSettingsPage = false;
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n" && s3d.activeModuleId === "hub" && !s3d.showSettingsPage) {
+    e.preventDefault();
+    void handleSelectModule("well-drilling");
+  }
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", handleGlobalShortcuts);
+  // Defer IPC catalog/state warmup until after initial HomeHub paint
+  const schedule =
+    typeof window !== "undefined" && "requestIdleCallback" in window
+      ? (cb: () => void) => (window as unknown as { requestIdleCallback: (fn: () => void) => void }).requestIdleCallback(cb)
+      : (cb: () => void) => setTimeout(cb, 900);
+  schedule(() => {
+    void ensureBootWarmup();
+  });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", handleGlobalShortcuts);
 });
 </script>
 
 <template>
   <div class="iwcf-shell" :class="{ 'sim-fullscreen': s3d.simFullscreen }">
-    <TopStepTracker v-if="!s3d.simFullscreen" />
+    <TopStepTracker v-if="!s3d.simFullscreen && !s3d.showSettingsPage && s3d.activeModuleId !== 'hub'" />
 
     <SettingsView v-if="s3d.showSettingsPage" />
 
     <HomeHub
       v-else-if="s3d.activeModuleId === 'hub'"
-      @select-module="openSuiteModule"
+      @select-module="handleSelectModule"
     />
 
     <EquipmentLibraryView
@@ -109,6 +204,14 @@ onMounted(async () => {
             >
               <span>{{ tab.label }}</span>
             </button>
+            <button
+              class="subtab-btn subtab-panel-toggle"
+              :title="t('leftPanel.togglePanel')"
+              @click="toggleSidePanel"
+            >
+              <PanelLeftClose v-if="s3d.sidePanelOpen" :size="14" />
+              <PanelLeftOpen v-else :size="14" />
+            </button>
           </nav>
 
           <div class="subtab-content">
@@ -119,17 +222,46 @@ onMounted(async () => {
           </div>
         </main>
 
+        <!-- Draggable Workspace Splitter -->
+        <div
+          v-if="!s3d.simFullscreen && s3d.sidePanelOpen"
+          class="panel-resizer"
+          @pointerdown="startPanelResize"
+          @dblclick="setSidePanelWidth(null)"
+        />
+
         <!-- Left Column: Live Pressure Chart, Limits & Scorecard -->
-        <LeftAnalyticsPanel v-if="!s3d.simFullscreen" />
+        <LeftAnalyticsPanel v-if="!s3d.simFullscreen && s3d.sidePanelOpen" />
       </div>
 
       <DrillersControlBar v-if="!s3d.simFullscreen" />
       <GuidedFooter v-if="!s3d.simFullscreen" />
     </template>
 
+    <!-- Native 24px Desktop Status Bar (HomeHub & Settings) -->
+    <footer
+      v-if="!s3d.simFullscreen && (s3d.activeModuleId === 'hub' || s3d.showSettingsPage)"
+      class="desktop-statusbar"
+    >
+      <div class="dsb-group">
+        <span class="dsb-dot"></span>
+        <span>Physics Core: Ready</span>
+        <span class="dsb-sep">|</span>
+        <span class="ltr-inline">Hassi Messaoud (0 – 3,500 m TVD)</span>
+      </div>
+      <div class="dsb-group mono">
+        <span>{{ s3d.unitSystem === 'us_oilfield' ? 'API' : 'Metric' }}</span>
+        <span class="dsb-sep">|</span>
+        <span>{{ s3d.theme === 'light' ? 'Light' : 'Dark' }}</span>
+        <span class="dsb-sep">|</span>
+        <span>v{{ currentVersion }}</span>
+      </div>
+    </footer>
+
     <!-- Global Modals & Drawers -->
     <EquipmentDrawer />
     <LotChartModal />
+    <CampaignReportModal />
     <AppUpdater :auto-check="true" />
     <ChangelogModal :auto-show-on-update="true" />
   </div>
@@ -199,6 +331,66 @@ onMounted(async () => {
   gap: 6px;
   flex-wrap: wrap;
   flex-shrink: 0;
+  align-items: center;
+}
+
+.subtab-panel-toggle {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+}
+
+.panel-resizer {
+  width: 6px;
+  cursor: col-resize;
+  border-radius: 4px;
+  background: transparent;
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.panel-resizer:hover {
+  background: rgba(245, 158, 11, 0.45);
+}
+
+@media (max-width: 1150px) {
+  .panel-resizer {
+    display: none;
+  }
+}
+
+.desktop-statusbar {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 12px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.dsb-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.dsb-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--safe-emerald);
+}
+
+.dsb-sep {
+  color: var(--border-strong);
 }
 
 .subtab-btn {

@@ -8,6 +8,8 @@ export class BitCamScene {
   private pdcBit: PdcBitAssembly;
   private rockBase: THREE.Mesh;
   private cuttings: THREE.Mesh[] = [];
+  private mudDrops: THREE.Mesh[] = [];
+  private mudRing: THREE.Mesh;
   private animId: number | null = null;
   private lastTs = 0;
   private phase = 0;
@@ -41,9 +43,9 @@ export class BitCamScene {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x070c17);
 
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 30);
-    this.camera.position.set(2.2, 1.1, 2.5);
-    this.camera.lookAt(0, -0.25, 0);
+    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 30);
+    this.camera.position.set(2.0, 0.85, 2.3);
+    this.camera.lookAt(0, -0.22, 0);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setSize(w, h);
@@ -65,14 +67,41 @@ export class BitCamScene {
     this.rockBase.position.set(0, -1.15, 0);
     this.scene.add(this.rockBase);
 
-    // Shared High-Detail 6-Blade PDC Drill Bit
+    // Shared High-Detail 3-Cone Tricone Drill Bit
     this.pdcBit = createPdcBitMesh(1.0);
     this.scene.add(this.pdcBit.group);
 
-    // Rock Chips flying off bottom rock face when WOB > 0 && RPM > 0
-    const cutGeo = new THREE.DodecahedronGeometry(0.055, 0);
-    const cutMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.8 });
-    for (let i = 0; i < 14; i++) {
+    // Swirling drilling mud ring at bottomhole
+    this.mudRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 1.25, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0x06b6d4,
+        transparent: true,
+        opacity: 0.32,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.mudRing.rotation.x = -Math.PI / 2;
+    this.mudRing.position.set(0, -0.76, 0);
+    this.scene.add(this.mudRing);
+
+    // Drilling mud fluid droplets rising in annulus when SPM > 1
+    const mudGeo = new THREE.SphereGeometry(0.036, 8, 8);
+    const mudMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.78,
+    });
+    for (let i = 0; i < 18; i++) {
+      const d = new THREE.Mesh(mudGeo, mudMat);
+      this.scene.add(d);
+      this.mudDrops.push(d);
+    }
+
+    // Rock Cuttings flying off bottom rock face & carried up by mud
+    const cutGeo = new THREE.DodecahedronGeometry(0.058, 0);
+    const cutMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.85 });
+    for (let i = 0; i < 22; i++) {
       const m = new THREE.Mesh(cutGeo, cutMat);
       this.scene.add(m);
       this.cuttings.push(m);
@@ -91,6 +120,7 @@ export class BitCamScene {
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this.renderer.setSize(w, h);
+      this.renderer.render(this.scene, this.camera);
     }
   };
 
@@ -111,14 +141,32 @@ export class BitCamScene {
 
     this.pdcBit.updateJets(dt > 0 ? st.spm : 0, this.phase);
 
+    const pumping = dt > 0 && st.spm > 1;
+    this.mudRing.visible = pumping;
+    if (pumping) {
+      const pulse = 0.92 + Math.sin(this.phase * 14) * 0.1;
+      this.mudRing.scale.setScalar(pulse);
+    }
+    this.mudDrops.forEach((d, idx) => {
+      d.visible = pumping;
+      if (pumping) {
+        const p = ((idx / this.mudDrops.length) + this.phase * 1.15) % 1;
+        const ang = idx * 1.3 + this.phase * 3.4;
+        const rad = 0.55 + p * 0.65;
+        d.position.set(Math.cos(ang) * rad, -0.7 + p * 1.85, Math.sin(ang) * rad);
+      }
+    });
+
     const grinding = dt > 0 && st.wobTons > 0.2 && st.rpm > 2;
     this.cuttings.forEach((c, idx) => {
       c.visible = grinding;
       if (grinding) {
         const p = ((idx / this.cuttings.length) + this.phase * 0.95) % 1;
         const ang = idx * 1.7 + this.phase * 2.6;
-        const rad = 0.45 + p * 0.78;
-        c.position.set(Math.cos(ang) * rad, -0.75 + p * 1.45, Math.sin(ang) * rad);
+        const rad = 0.45 + p * 0.82;
+        c.position.set(Math.cos(ang) * rad, -0.75 + p * 1.65, Math.sin(ang) * rad);
+        c.rotation.x += 0.08;
+        c.rotation.y += 0.06;
       }
     });
 

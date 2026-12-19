@@ -1,12 +1,11 @@
 @import "./tokens.css";
 
 :root {
-  --bg-primary: var(--bg-app);
+  --bg-primary: var(--bg-canvas);
   --bg-secondary: var(--bg-panel);
-  --bg-panel: var(--bg-panel-elevated);
-  --bg-elevated: var(--bg-hover);
+  --bg-elevated: var(--bg-panel-elevated);
 
-  --oil-gold: var(--accent-gold);
+  --oil-gold: var(--accent-primary);
   --safety-orange: var(--accent-orange);
   --mud-brown: #78350f;
   --gas-red: var(--status-danger);
@@ -36,6 +35,39 @@ body,
   -webkit-font-smoothing: antialiased;
 }
 
+/* Native desktop text-selection discipline */
+header,
+nav,
+aside,
+button,
+label,
+.badge {
+  user-select: none;
+}
+
+input,
+textarea,
+pre,
+code,
+.md-content,
+.rep-table,
+.selectable {
+  user-select: text;
+}
+
+button,
+select,
+[role="button"] {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 1px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
 /* Touch / tablet-friendly tap targets */
 @media (pointer: coarse) {
   button,
@@ -57,10 +89,10 @@ body,
   unicode-bidi: isolate;
 }
 
-/* Custom sleek industrial scrollbars */
+/* Sleek native desktop scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -68,51 +100,52 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--bg-hover);
-  border-radius: 4px;
+  background: var(--border-strong);
+  border-radius: var(--radius-xs);
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--oil-gold);
 }
 
+/* Sharp native tags (no rounded-full web pills) */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.75rem;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  font-size: 0.72rem;
   font-weight: 600;
   border: 1px solid transparent;
 }
 
 .badge-gold {
-  background: rgba(245, 158, 11, 0.14);
+  background: rgba(245, 158, 11, 0.12);
   color: var(--oil-gold);
-  border-color: rgba(245, 158, 11, 0.35);
+  border-color: rgba(245, 158, 11, 0.32);
 }
 
 .badge-safe {
-  background: rgba(16, 185, 129, 0.14);
+  background: rgba(34, 197, 94, 0.12);
   color: var(--safe-emerald);
-  border-color: rgba(16, 185, 129, 0.35);
+  border-color: rgba(34, 197, 94, 0.32);
 }
 
 .badge-warn {
-  background: rgba(234, 88, 12, 0.16);
+  background: rgba(234, 88, 12, 0.14);
   color: var(--safety-orange);
-  border-color: rgba(234, 88, 12, 0.4);
+  border-color: rgba(234, 88, 12, 0.35);
 }
 
 .badge-danger {
-  background: rgba(239, 68, 68, 0.16);
+  background: rgba(239, 68, 68, 0.14);
   color: var(--gas-red);
-  border-color: rgba(239, 68, 68, 0.45);
+  border-color: rgba(239, 68, 68, 0.38);
 }
 
 .badge-cyan {
-  background: rgba(6, 182, 212, 0.14);
+  background: rgba(6, 182, 212, 0.12);
   color: var(--info-cyan);
-  border-color: rgba(6, 182, 212, 0.35);
+  border-color: rgba(6, 182, 212, 0.32);
 }

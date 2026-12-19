@@ -1,38 +1,39 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
-  Cpu,
-  Globe,
   Info,
-  Layers,
   Palette,
-  Settings,
-  ShieldCheck,
+  RotateCcw,
+  Search,
   Sliders,
-  Terminal,
-  Video,
 } from "lucide-vue-next";
+import PetroleumIcon from "./icons/PetroleumIcon.vue";
 import { setAppLocale, type AppLocale } from "../i18n";
-import { useSim3dStore, type AppTheme } from "../stores/sim3dStore";
-import { useSimulatorStore } from "../stores/simulatorStore";
+import { useSim3dStore, type AppTheme, type UiFontScale } from "../stores/sim3dStore";
 import type { UnitSystem } from "../utils/units";
 import AppUpdater from "./AppUpdater.vue";
 import ChangelogModal from "./ChangelogModal.vue";
-import CustomSelect, { type SelectOption } from "./CustomSelect.vue";
 import pkg from "../../package.json";
 
-type SettingsSection = "about" | "simulation" | "appearance" | "language" | "it_docs";
+type SettingsSection = "appearance" | "simulation" | "it_docs" | "about";
 
 const { t, locale } = useI18n();
-const { s3d } = useSim3dStore();
-const { state: simState } = useSimulatorStore();
+const {
+  s3d,
+  setAutoMitigateHazards,
+  setShowPlaybook,
+  setHighlightGuidedControls,
+  setUiFontScale,
+  setSidePanelWidth,
+} = useSim3dStore();
 
-const activeSection = ref<SettingsSection>("about");
+const activeSection = ref<SettingsSection>("appearance");
+const settingsQuery = ref("");
 const currentVersion = pkg.version;
 
 function setTheme(next: AppTheme) {
@@ -52,324 +53,392 @@ function setUnitSystem(next: UnitSystem) {
   }
 }
 
-const langCards: { code: AppLocale; name: string; native: string; dir: "RTL" | "LTR" }[] = [
-  { code: "ar", name: "Arabic", native: "العربية", dir: "RTL" },
-  { code: "en", name: "English", native: "English", dir: "LTR" },
-  { code: "fr", name: "French", native: "Français", dir: "LTR" },
+function resetAllSettings() {
+  setTheme("dark");
+  setUiFontScale("normal");
+  setUnitSystem("metric");
+  s3d.autoCameraFollow = true;
+  s3d.realisticLagTime = false;
+  s3d.randomGeohazards = false;
+  setAutoMitigateHazards(false);
+  setShowPlaybook(true);
+  setHighlightGuidedControls(true);
+  setSidePanelWidth(null);
+}
+
+watch(settingsQuery, (raw) => {
+  const q = raw.trim().toLowerCase();
+  if (!q) return;
+  if (/theme|font|lang|عرب|فرنس|خط|مظهر|لغ/.test(q)) {
+    activeSection.value = "appearance";
+  } else if (/sim|unit|lag|camera|playbook|glow|hazard|وحد|محاك|دليل|كاميرا|إضاء/.test(q)) {
+    activeSection.value = "simulation";
+  } else if (/engine|method|محرك|منهج/.test(q)) {
+    activeSection.value = "it_docs";
+  } else if (/about|update|ver|تحديث|حول|إصدار/.test(q)) {
+    activeSection.value = "about";
+  }
+});
+
+const langOptions: { code: AppLocale; label: string }[] = [
+  { code: "ar", label: "العربية" },
+  { code: "en", label: "English" },
+  { code: "fr", label: "Français" },
 ];
 
-const unitOptions: SelectOption[] = [
-  { value: "metric", label: "Metric / Oilfield (m, bar, g/cm³, L/min)" },
-  { value: "us_oilfield", label: "US Oilfield / API (ft, psi, ppg, gpm)" },
+const fontScaleOptions: { id: UiFontScale; label: string }[] = [
+  { id: "normal", label: "100%" },
+  { id: "large", label: "106%" },
+  { id: "xlarge", label: "115%" },
 ];
 
-const stackSpecs = [
-  { label: "Desktop Runtime", value: "Tauri v2 (NSIS + Signed Auto-Updater)" },
-  { label: "Physics Engine", value: "Rust (Deterministic Core)" },
-  { label: "3D Visualization", value: "Three.js WebGL (PBR Lighting)" },
-  { label: "Frontend UI", value: "Vue 3 + TypeScript + Vite + vue-i18n" },
-];
+const archPillars = computed(() => {
+  const isAr = locale.value === "ar";
+  const isFr = locale.value === "fr";
+  return [
+    {
+      title: isAr ? "محرك حسابي عالي السرعة" : isFr ? "Moteur de Calcul Rapide" : "High-Speed Physics Engine",
+      desc: isAr
+        ? "محرك رقمي سريع الاستجابة يحسب الضغوط الهيدروليكية وعزم الحفر بدقة عالية دون أي بطء."
+        : isFr
+          ? "Moteur numérique réactif calculant la pression et le couple en temps réel sans latence."
+          : "Responsive numerical core computing downhole pressures, hydraulics, and torque with zero lag.",
+    },
+    {
+      title: isAr ? "تصوير ثلاثي الأبعاد متزامن" : isFr ? "Visualisation 3D Synchronisée" : "Synchronized 3D Visualization",
+      desc: isAr
+        ? "مشهد ثلاثي الأبعاد متصل مباشرة بعمق البئر ودوران الـ BIT وحركة المضخات ومانع الانفجار."
+        : isFr
+          ? "Scène 3D connectée en direct à la profondeur, la rotation du trépan et l'état du BOP."
+          : "Real-time 3D rig scene synchronized with wellbore depth, bit rotation, pumps, and BOP state.",
+    },
+    {
+      title: isAr ? "واجهة متعددة اللغات وتكبير مرن" : isFr ? "Interface Multilingue & Adaptative" : "Multilingual & Adaptive UI",
+      desc: isAr
+        ? "دعم كامل للعربية والإنجليزية والفرنسية مع وحدات قياس قياسية وأمريكية وتكيف مع جميع الشاشات."
+        : isFr
+          ? "Support complet AR/EN/FR, unités SI/API et mise en page adaptative sur tous les écrans."
+          : "Full AR/EN/FR support, Metric/API units, and responsive layout across all display sizes.",
+    },
+  ];
+});
 
-const physicsModules = [
-  { file: "geology.rs", role: "7-Formation Stratigraphy, Pp / Pf Windows" },
-  { file: "hydraulics.rs", role: "SPP, ECD, Annular Velocity & Cuttings Transport" },
-  { file: "rheology.rs", role: "Bingham Plastic & Power-Law Fluid Models" },
-  { file: "drilling.rs", role: "ROP, WOB, RPM, Torque, Bit Wear & Fatigue" },
-  { file: "equipment.rs", role: "Rig Equipment Specs & Operating Limits" },
-  { file: "campaign.rs", role: "Sequential Well State Machine & IWCF Well Control" },
-];
+const petroleumPillars = computed(() => {
+  const isAr = locale.value === "ar";
+  const isFr = locale.value === "fr";
+  return [
+    {
+      title: isAr ? "نموذج الحفر المتكامل (0–3,500 م)" : isFr ? "Forage Profond (0–3 500 m)" : "Deep Well Drilling (0–3,500 m)",
+      desc: isAr
+        ? "محاكاة متسلسلة لمراحل الحفر والتغليف والتسميت واختبارات التسرب (LOT) حتى إتمام البئر."
+        : isFr
+          ? "Simulation séquentielle du forage, tubage, cimentation et tests LOT jusqu'à complétion."
+          : "Sequential simulation of drilling, casing, cementing, and leak-off tests through well completion.",
+    },
+    {
+      title: isAr ? "الهيدروليك وضغوط البئر" : isFr ? "Hydraulique & Pressions" : "Hydraulics & Wellbore Pressure",
+      desc: isAr
+        ? "حساب ضغط القاع (BHP) والكثافة المكافئة (ECD) وضغط المضخات (SPP) ونقل الفتات."
+        : isFr
+          ? "Calcul de BHP, ECD, pression de pompage (SPP) et nettoyage du puits."
+          : "Live calculation of BHP, ECD, standpipe pressure (SPP), and hole cleaning efficiency.",
+    },
+    {
+      title: isAr ? "ميكانيكا الحفر وتآكل الـ BIT" : isFr ? "Mécanique & Usure du Trépan" : "Drilling Mechanics & Bit Wear",
+      desc: isAr
+        ? "تأثير الوزن (WOB) والدوران (RPM) على سرعة الحفر وتآكل الـ BIT وإجهاد الأنابيب."
+        : isFr
+          ? "Impact du WOB et RPM sur le ROP, l'usure du trépan et la fatigue des tiges."
+          : "Real-time impact of WOB and RPM on ROP, progressive bit wear, and drillstring fatigue.",
+    },
+    {
+      title: isAr ? "السيطرة على البئر (IWCF)" : isFr ? "Contrôle de Puits (IWCF)" : "IWCF Well Control",
+      desc: isAr
+        ? "كشف الرفسات (Kick)، إغلاق BOP، حساب ورقة القتل، وتدوير طين القتل عبر الخانق."
+        : isFr
+          ? "Détection de venue, fermeture BOP, feuille de contrôle et circulation par la duse."
+          : "Kick detection, BOP shut-in, Kill Sheet calculation, and choke-controlled kill circulation.",
+    },
+  ];
+});
 
-const navItems = computed<{ id: SettingsSection; label: string; sub: string; icon: any }[]>(() => [
-  { id: "about", label: t("settings.navAbout"), sub: t("settings.navAboutSub"), icon: Info },
-  { id: "simulation", label: t("settings.navSim"), sub: t("settings.navSimSub"), icon: Sliders },
-  { id: "appearance", label: t("settings.navAppearance"), sub: t("settings.navAppearanceSub"), icon: Palette },
-  { id: "language", label: t("settings.navLang"), sub: t("settings.navLangSub"), icon: Globe },
-  { id: "it_docs", label: t("settings.navItDocs"), sub: t("settings.navItDocsSub"), icon: BookOpen },
+const navItems = computed<{ id: SettingsSection; label: string; icon: any }[]>(() => [
+  { id: "appearance", label: t("settings.navAppearance"), icon: Palette },
+  { id: "simulation", label: t("settings.navSim"), icon: Sliders },
+  { id: "it_docs", label: t("settings.navItDocs"), icon: BookOpen },
+  { id: "about", label: t("settings.navAbout"), icon: Info },
 ]);
 </script>
 
 <template>
-  <section class="settings-page">
-    <div class="sp-container">
-      <!-- Settings Header -->
-      <header class="sp-header">
-        <div class="sp-title-grp">
-          <div class="sp-icon-box">
-            <Settings :size="20" :stroke-width="2" />
+  <section class="settings-shell">
+    <!-- Single Unified Preferences Header Bar (42px) -->
+    <header class="sp-topbar">
+      <div class="sp-top-start">
+        <button class="sp-back-btn" @click="s3d.showSettingsPage = false">
+          <ArrowRight v-if="locale === 'ar'" :size="15" />
+          <ArrowLeft v-else :size="15" />
+          <span>{{ t("settings.backToSim") }}</span>
+        </button>
+        <span class="sp-divider-v"></span>
+        <h2 class="sp-top-title">{{ t("settings.title") }}</h2>
+      </div>
+
+      <div class="sp-top-end">
+        <div class="sp-search-box">
+          <Search :size="13" />
+          <input
+            v-model="settingsQuery"
+            type="text"
+            :placeholder="t('settings.searchPlaceholder')"
+          />
+        </div>
+        <button class="sp-reset-btn" @click="resetAllSettings">
+          <RotateCcw :size="13" />
+          <span>{{ t("settings.resetAllBtn") }}</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Edge-to-Edge Split Pane -->
+    <div class="sp-split">
+      <!-- Category Rail (210px) -->
+      <aside class="sp-rail">
+        <button
+          v-for="item in navItems"
+          :key="item.id"
+          class="sp-rail-btn"
+          :class="{ active: activeSection === item.id }"
+          @click="activeSection = item.id"
+        >
+          <component :is="item.icon" :size="15" />
+          <span>{{ item.label }}</span>
+        </button>
+      </aside>
+
+      <!-- Scrollable Property Rows Content -->
+      <div class="sp-pane">
+        <!-- 1. Appearance & Language -->
+        <div v-if="activeSection === 'appearance'" class="sp-section">
+          <h3 class="sp-sec-heading">{{ t("settings.navAppearance") }}</h3>
+
+          <div class="prop-row">
+            <div class="prop-meta">
+              <strong>{{ t("settings.themeTitle") }}</strong>
+              <span>{{ t("settings.themeDesc") }}</span>
+            </div>
+            <div class="seg-ctrl">
+              <button
+                class="seg-btn"
+                :class="{ active: s3d.theme === 'dark' }"
+                @click="setTheme('dark')"
+              >
+                Dark Industrial
+              </button>
+              <button
+                class="seg-btn"
+                :class="{ active: s3d.theme === 'light' }"
+                @click="setTheme('light')"
+              >
+                Light Lab
+              </button>
+            </div>
           </div>
-          <div>
-            <h2>{{ t("settings.title") }}</h2>
-            <p>{{ t("settings.subtitle") }}</p>
+
+          <div class="prop-row">
+            <div class="prop-meta">
+              <strong>{{ t("settings.langTitle") }}</strong>
+              <span>{{ t("settings.langDesc") }}</span>
+            </div>
+            <div class="seg-ctrl">
+              <button
+                v-for="lc in langOptions"
+                :key="lc.code"
+                class="seg-btn"
+                :class="{ active: locale === lc.code }"
+                @click="setAppLocale(lc.code)"
+              >
+                {{ lc.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="prop-row">
+            <div class="prop-meta">
+              <strong>{{ t("settings.fontScaleTitle") }}</strong>
+              <span>{{ t("settings.fontScaleDesc") }}</span>
+            </div>
+            <div class="seg-ctrl">
+              <button
+                v-for="f in fontScaleOptions"
+                :key="f.id"
+                class="seg-btn mono"
+                :class="{ active: s3d.uiFontScale === f.id }"
+                @click="setUiFontScale(f.id)"
+              >
+                {{ f.label }}
+              </button>
+            </div>
           </div>
         </div>
 
-        <button class="sp-back-btn" @click="s3d.showSettingsPage = false">
-          <ArrowRight v-if="locale === 'ar'" :size="16" />
-          <ArrowLeft v-else :size="16" />
-          <span>{{ t("settings.backToSim") }}</span>
-        </button>
-      </header>
+        <!-- 2. Simulation & Units -->
+        <div v-else-if="activeSection === 'simulation'" class="sp-section">
+          <h3 class="sp-sec-heading">{{ t("settings.navSim") }}</h3>
 
-      <!-- Main 2-Column Body -->
-      <div class="sp-body">
-        <!-- Sidebar Navigation -->
-        <aside class="sp-sidebar">
-          <button
-            v-for="item in navItems"
-            :key="item.id"
-            class="sp-nav-btn"
-            :class="{ active: activeSection === item.id }"
-            @click="activeSection = item.id"
-          >
-            <component :is="item.icon" :size="18" class="sp-nav-ico" />
-            <div class="sp-nav-text">
-              <span class="sp-nav-lbl">{{ item.label }}</span>
-              <span class="sp-nav-sub ltr-inline">{{ item.sub }}</span>
+          <div class="prop-row">
+            <div class="prop-meta">
+              <strong>{{ t("settings.unitsLabel") }}</strong>
+              <span>{{ t("settings.simDesc") }}</span>
             </div>
-          </button>
-        </aside>
+            <div class="seg-ctrl">
+              <button
+                class="seg-btn"
+                :class="{ active: s3d.unitSystem === 'metric' }"
+                @click="setUnitSystem('metric')"
+              >
+                Metric (m, bar, g/cm³)
+              </button>
+              <button
+                class="seg-btn"
+                :class="{ active: s3d.unitSystem === 'us_oilfield' }"
+                @click="setUnitSystem('us_oilfield')"
+              >
+                US API (ft, psi, ppg)
+              </button>
+            </div>
+          </div>
 
-        <!-- Content Panel -->
-        <div class="sp-content">
-          <!-- 1. About & Updates (Clean, Non-Technical) -->
-          <div v-if="activeSection === 'about'" class="sp-panel">
-            <div class="sp-card highlight">
-              <div class="sp-about-hero">
-                <div class="hero-info">
-                  <h3>{{ t("settings.aboutTitle") }}</h3>
-                  <p>{{ t("settings.aboutDesc") }}</p>
-                </div>
-                <span class="sp-ver-badge mono ltr-inline">v{{ currentVersion }}</span>
-              </div>
+          <label class="prop-row clickable">
+            <div class="prop-meta">
+              <strong>{{ t("settings.autoFollowTitle") }}</strong>
+              <span>{{ t("settings.autoFollowDesc") }}</span>
+            </div>
+            <input v-model="s3d.autoCameraFollow" type="checkbox" class="prop-check" />
+          </label>
 
-              <div class="sp-divider"></div>
+          <label class="prop-row clickable">
+            <div class="prop-meta">
+              <strong>{{ t("settings.lagTimeTitle") }}</strong>
+              <span>{{ t("settings.lagTimeDesc") }}</span>
+            </div>
+            <input v-model="s3d.realisticLagTime" type="checkbox" class="prop-check" />
+          </label>
 
-              <div class="sp-update-zone">
-                <div class="uz-text">
-                  <strong>{{ t("settings.updatesTitle") }}</strong>
-                  <span>{{ t("settings.updatesDesc") }}</span>
-                </div>
-                <div class="sp-actions-row">
-                  <AppUpdater />
-                  <ChangelogModal :button-label="t('changelog.buttonLabel')" />
-                </div>
+          <label class="prop-row clickable">
+            <div class="prop-meta">
+              <strong>{{ t("settings.geoTitle") }}</strong>
+              <span>{{ t("settings.geoDesc") }}</span>
+            </div>
+            <input v-model="s3d.randomGeohazards" type="checkbox" class="prop-check" />
+          </label>
+
+          <label class="prop-row clickable">
+            <div class="prop-meta">
+              <strong>{{ t("settings.autoMitigateTitle") }}</strong>
+              <span>{{ t("settings.autoMitigateDesc") }}</span>
+            </div>
+            <input
+              :checked="s3d.autoMitigateHazards"
+              type="checkbox"
+              class="prop-check"
+              @change="setAutoMitigateHazards(($event.target as HTMLInputElement).checked)"
+            />
+          </label>
+
+          <label class="prop-row clickable">
+            <div class="prop-meta">
+              <strong>{{ t("settings.showPlaybookTitle") }}</strong>
+              <span>{{ t("settings.showPlaybookDesc") }}</span>
+            </div>
+            <input
+              :checked="s3d.showPlaybook"
+              type="checkbox"
+              class="prop-check"
+              @change="setShowPlaybook(($event.target as HTMLInputElement).checked)"
+            />
+          </label>
+
+          <label class="prop-row clickable">
+            <div class="prop-meta">
+              <strong>{{ t("settings.highlightControlsTitle") }}</strong>
+              <span>{{ t("settings.highlightControlsDesc") }}</span>
+            </div>
+            <input
+              :checked="s3d.highlightGuidedControls"
+              type="checkbox"
+              class="prop-check"
+              @change="setHighlightGuidedControls(($event.target as HTMLInputElement).checked)"
+            />
+          </label>
+        </div>
+
+        <!-- 3. Engine & Methodology -->
+        <div v-else-if="activeSection === 'it_docs'" class="sp-section">
+          <h3 class="sp-sec-heading">{{ t("settings.itTitle") }}</h3>
+          <p class="sp-sec-sub">{{ t("settings.itDesc") }}</p>
+
+          <h4 class="sp-sub-heading">{{ t("settings.itStackTitle") }}</h4>
+          <div class="prop-list-block">
+            <div v-for="p in archPillars" :key="p.title" class="prop-row">
+              <div class="prop-meta">
+                <strong>{{ p.title }}</strong>
+                <span>{{ p.desc }}</span>
               </div>
             </div>
           </div>
 
-          <!-- 2. Simulation Preferences -->
-          <div v-else-if="activeSection === 'simulation'" class="sp-panel">
-            <div class="sp-card">
-              <h3>{{ t("settings.simTitle") }}</h3>
-              <p class="sp-card-desc">{{ t("settings.simDesc") }}</p>
-
-              <div class="sp-toggle-list">
-                <label class="sp-toggle-item">
-                  <div class="st-info">
-                    <Video :size="16" class="st-ico" />
-                    <div>
-                      <strong>{{ t("settings.autoFollowTitle") }}</strong>
-                      <span>{{ t("settings.autoFollowDesc") }}</span>
-                    </div>
-                  </div>
-                  <input v-model="s3d.autoCameraFollow" type="checkbox" class="st-check" />
-                </label>
-
-                <label class="sp-toggle-item">
-                  <div class="st-info">
-                    <Sliders :size="16" class="st-ico" />
-                    <div>
-                      <strong>{{ t("settings.lagTimeTitle") }}</strong>
-                      <span>{{ t("settings.lagTimeDesc") }}</span>
-                    </div>
-                  </div>
-                  <input v-model="s3d.realisticLagTime" type="checkbox" class="st-check" />
-                </label>
-
-                <label class="sp-toggle-item">
-                  <div class="st-info">
-                    <Cpu :size="16" class="st-ico" />
-                    <div>
-                      <strong>{{ t("settings.geoTitle") }}</strong>
-                      <span>{{ t("settings.geoDesc") }}</span>
-                    </div>
-                  </div>
-                  <input v-model="s3d.randomGeohazards" type="checkbox" class="st-check" />
-                </label>
+          <h4 class="sp-sub-heading">{{ t("settings.itPhysicsTitle") }}</h4>
+          <div class="prop-list-block">
+            <div v-for="m in petroleumPillars" :key="m.title" class="prop-row">
+              <div class="prop-meta">
+                <strong>{{ m.title }}</strong>
+                <span>{{ m.desc }}</span>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- 3. Appearance & Theme -->
-          <div v-else-if="activeSection === 'appearance'" class="sp-panel">
-            <div class="sp-card">
-              <div class="sp-card-top">
-                <div>
-                  <h3>{{ t("settings.themeTitle") }}</h3>
-                  <p>{{ t("settings.themeDesc") }}</p>
-                </div>
-                <span class="sp-pill">{{ t("app.readyBadge") }}</span>
-              </div>
+        <!-- 4. About & Updates (Pinned at bottom of nav) -->
+        <div v-else class="sp-section">
+          <div class="about-hdr-row">
+            <div class="about-logo-box">
+              <PetroleumIcon name="rig-derrick" :size="22" />
+            </div>
+            <div class="about-hdr-text">
+              <h3>{{ t("settings.aboutTitle") }}</h3>
+              <p>{{ t("settings.aboutDesc") }}</p>
+            </div>
+            <span class="about-ver mono ltr-inline">v{{ currentVersion }}</span>
+          </div>
 
-              <div class="sp-theme-grid">
-                <button
-                  class="theme-opt"
-                  :class="{ active: s3d.theme === 'dark' }"
-                  @click="setTheme('dark')"
-                >
-                  <div class="theme-swatch dark"></div>
-                  <div class="theme-meta">
-                    <strong>Dark Industrial</strong>
-                    <span>{{ t("settings.themeActiveDesc") }}</span>
-                  </div>
-                </button>
+          <h4 class="sp-sub-heading">{{ t("settings.aboutFeaturesTitle") }}</h4>
+          <div class="about-feat-list">
+            <div class="about-feat-item"><Check :size="13" /><span>{{ t("settings.aboutFeat1") }}</span></div>
+            <div class="about-feat-item"><Check :size="13" /><span>{{ t("settings.aboutFeat2") }}</span></div>
+            <div class="about-feat-item"><Check :size="13" /><span>{{ t("settings.aboutFeat3") }}</span></div>
+            <div class="about-feat-item"><Check :size="13" /><span>{{ t("settings.aboutFeat4") }}</span></div>
+          </div>
 
-                <button
-                  class="theme-opt"
-                  :class="{ active: s3d.theme === 'light' }"
-                  @click="setTheme('light')"
-                >
-                  <div class="theme-swatch light"></div>
-                  <div class="theme-meta">
-                    <strong>Light Lab</strong>
-                    <span>{{ t("settings.themeSoonDesc") }}</span>
-                  </div>
-                </button>
-              </div>
+          <div class="prop-row">
+            <div class="prop-meta">
+              <strong>{{ t("settings.updatesTitle") }}</strong>
+              <span>{{ t("settings.updatesDesc") }}</span>
+            </div>
+            <div class="sp-actions-row">
+              <AppUpdater />
+              <ChangelogModal :button-label="t('changelog.buttonLabel')" />
             </div>
           </div>
 
-          <!-- 4. Language & Units -->
-          <div v-else-if="activeSection === 'language'" class="sp-panel">
-            <div class="sp-card">
-              <div class="sp-card-top">
-                <div>
-                  <h3>{{ t("settings.langTitle") }}</h3>
-                  <p>{{ t("settings.langDesc") }}</p>
-                </div>
-              </div>
-
-              <div class="lang-cards-grid">
-                <button
-                  v-for="lc in langCards"
-                  :key="lc.code"
-                  class="lang-card"
-                  :class="{ active: locale === lc.code }"
-                  @click="setAppLocale(lc.code)"
-                >
-                  <div class="lc-top">
-                    <span class="lc-dir mono">{{ lc.dir }}</span>
-                    <span v-if="locale === lc.code" class="lc-active-badge">
-                      <Check :size="12" />
-                      <span>{{ t("settings.activeLabel") }}</span>
-                    </span>
-                  </div>
-                  <strong class="lc-native">{{ lc.native }}</strong>
-                  <span class="lc-en ltr-inline">{{ lc.name }}</span>
-                </button>
-              </div>
-
-              <div class="sp-field-row">
-                <label>{{ t("settings.unitsLabel") }}</label>
-                <CustomSelect
-                  :model-value="s3d.unitSystem"
-                  :options="unitOptions"
-                  min-width="260px"
-                  @update:model-value="setUnitSystem($event as UnitSystem)"
-                />
-              </div>
+          <div class="prop-row">
+            <div class="prop-meta">
+              <strong>{{ t("settings.aboutCreditsTitle") }}</strong>
+              <span>Hammi Abou Houraira · GNU GPL-3.0</span>
             </div>
-          </div>
-
-          <!-- 5. Native IT & Architecture Audit -->
-          <div v-else class="sp-panel">
-            <div class="sp-card">
-              <div class="sp-card-top">
-                <div>
-                  <h3>{{ t("settings.itTitle") }}</h3>
-                  <p>{{ t("settings.itDesc") }}</p>
-                </div>
-                <span class="sp-pill">{{ t("settings.itNativeBadge") }}</span>
-              </div>
-
-              <div class="it-grid">
-                <div class="it-subcard">
-                  <div class="it-subhdr">
-                    <Terminal :size="15" />
-                    <h4>{{ t("settings.itStackTitle") }}</h4>
-                  </div>
-                  <div class="it-kv-list">
-                    <div v-for="item in stackSpecs" :key="item.label" class="it-kv-row">
-                      <span>{{ item.label }}</span>
-                      <strong class="ltr-inline">{{ item.value }}</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="it-subcard">
-                  <div class="it-subhdr">
-                    <ShieldCheck :size="15" />
-                    <h4>{{ t("settings.itLicenseTitle") }}</h4>
-                  </div>
-                  <div class="it-kv-list">
-                    <div class="it-kv-row">
-                      <span>{{ t("settings.itAuthorLabel") }}</span>
-                      <strong class="ltr-inline">Hammi Abou Houraira (abouhoraira2006)</strong>
-                    </div>
-                    <div class="it-kv-row">
-                      <span>{{ t("settings.itLicenseLabel") }}</span>
-                      <strong class="mono ltr-inline">GNU GPL-3.0</strong>
-                    </div>
-                    <div class="it-kv-row">
-                      <span>{{ t("settings.itUpdaterLabel") }}</span>
-                      <strong class="ltr-inline">GitHub Releases (Tauri Signed)</strong>
-                    </div>
-                    <div class="it-kv-row">
-                      <span>Version</span>
-                      <strong class="mono ltr-inline">v{{ currentVersion }}</strong>
-                    </div>
-                    <div class="it-kv-row">
-                      <span>Source Repository</span>
-                      <a
-                        class="it-repo-link mono ltr-inline"
-                        href="https://github.com/abouhoraira2006/well-drilling"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        github.com/abouhoraira2006/well-drilling
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="it-subcard">
-                <div class="it-subhdr">
-                  <Cpu :size="15" />
-                  <h4>{{ t("settings.itPhysicsTitle") }}</h4>
-                </div>
-                <div class="it-mod-grid" dir="ltr">
-                  <div v-for="m in physicsModules" :key="m.file" class="it-mod-pill">
-                    <code class="mono">{{ m.file }}</code>
-                    <span>{{ m.role }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="it-subcard">
-                <div class="it-subhdr">
-                  <Layers :size="15" />
-                  <h4>{{ t("settings.itGeoTitle") }}</h4>
-                </div>
-                <div class="it-geo-list">
-                  <div v-for="f in simState.formations" :key="f.id" class="it-geo-row">
-                    <span class="geo-swatch" :style="{ backgroundColor: f.color_hex }"></span>
-                    <strong class="geo-name">{{ locale === 'ar' ? f.name_ar : f.name_en }}</strong>
-                    <span class="mono geo-depth ltr-inline">{{ f.top_m }} – {{ f.bottom_m }} m</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <a class="sp-link mono ltr-inline" href="https://hammi.is-a.dev" target="_blank" rel="noopener noreferrer">
+              hammi.is-a.dev
+            </a>
           </div>
         </div>
       </div>
@@ -378,576 +447,376 @@ const navItems = computed<{ id: SettingsSection; label: string; sub: string; ico
 </template>
 
 <style scoped>
-.settings-page {
+.settings-shell {
   flex: 1;
   min-height: 0;
-  background: var(--bg-primary);
-  padding: 20px 24px;
-  overflow-y: auto;
-}
-
-.sp-container {
-  max-width: 1040px;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  background: var(--bg-primary);
+  overflow: hidden;
 }
 
-.sp-header {
+.sp-topbar {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 14px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-}
-
-.sp-title-grp {
-  display: flex;
-  align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
-.sp-icon-box {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #f59e0b;
+.sp-top-start {
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.sp-title-grp h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  color: var(--text-primary);
-}
-
-.sp-title-grp p {
-  margin: 2px 0 0;
-  font-size: 0.74rem;
-  color: var(--text-muted);
+  gap: 10px;
 }
 
 .sp-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
 }
 
 .sp-back-btn:hover {
-  border-color: #f59e0b;
-  color: #f59e0b;
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
 }
 
-.sp-body {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 16px;
-  align-items: start;
+.sp-divider-v {
+  width: 1px;
+  height: 16px;
+  background: var(--border-subtle);
 }
 
-@media (max-width: 900px) {
-  .sp-body {
-    grid-template-columns: 1fr;
+.sp-top-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sp-top-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sp-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  color: var(--text-muted);
+}
+
+.sp-search-box input {
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  width: 170px;
+}
+
+@media (max-width: 720px) {
+  .sp-search-box input {
+    width: 110px;
   }
 }
 
-.sp-sidebar {
-  background: var(--bg-secondary);
+.sp-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
 }
 
-.sp-nav-btn {
+.sp-reset-btn:hover {
+  border-color: var(--oil-gold);
+  color: var(--oil-gold);
+}
+
+.sp-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+
+@media (max-width: 780px) {
+  .sp-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.sp-rail {
+  background: var(--bg-secondary);
+  border-inline-end: 1px solid var(--border-subtle);
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+@media (max-width: 780px) {
+  .sp-rail {
+    flex-direction: row;
+    border-inline-end: none;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 4px 8px;
+    overflow-x: auto;
+  }
+}
+
+.sp-rail-btn {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  gap: 9px;
+  padding: 9px 14px;
+  border: none;
+  border-inline-start: 2px solid transparent;
   background: transparent;
-  border: 1px solid transparent;
   color: var(--text-secondary);
-  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
   text-align: start;
-  transition: all 0.15s ease;
+  white-space: nowrap;
 }
 
-.sp-nav-btn:hover {
-  background: var(--bg-hover);
+.sp-rail-btn:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
-.sp-nav-btn.active {
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.4);
-  color: #f59e0b;
-}
-
-.sp-nav-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.sp-nav-lbl {
-  font-size: 0.82rem;
+.sp-rail-btn.active {
+  background: var(--bg-elevated);
+  border-inline-start-color: var(--oil-gold);
+  color: var(--text-primary);
   font-weight: 700;
 }
 
-.sp-nav-sub {
-  font-size: 0.68rem;
-  color: #64748b;
+.sp-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px;
 }
 
-.sp-card {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 20px 22px;
+.sp-section {
+  max-width: 780px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 
-.sp-card.highlight {
-  border-color: rgba(245, 158, 11, 0.35);
-}
-
-.sp-card h3 {
-  margin: 0;
-  font-size: 0.98rem;
+.sp-sec-heading {
+  margin: 0 0 8px 0;
+  font-size: 0.92rem;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
-.sp-card p {
-  margin: 4px 0 0;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+.sp-sec-sub {
+  margin: 0 0 12px 0;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
 }
 
-.sp-about-hero {
+.sp-sub-heading {
+  margin: 16px 0 6px 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--oil-gold);
+}
+
+.prop-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.sp-divider {
-  height: 1px;
-  background: var(--border-subtle);
-  margin: 16px 0;
+.prop-row.clickable {
+  cursor: pointer;
 }
 
-.sp-update-zone {
+.prop-meta {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 2px;
+  min-width: 0;
 }
 
-.uz-text strong {
-  display: block;
-  font-size: 0.86rem;
+.prop-meta strong {
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
-.uz-text span {
-  font-size: 0.76rem;
-  color: var(--text-muted);
+.prop-meta span {
+  font-size: 0.73rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
 }
 
-.sp-card-top {
+@media (max-width: 680px) {
+  .prop-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.seg-ctrl {
+  display: inline-flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.seg-btn {
+  padding: 5px 11px;
+  border: none;
+  border-inline-end: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.73rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.seg-btn:last-child {
+  border-inline-end: none;
+}
+
+.seg-btn.active {
+  background: var(--oil-gold);
+  color: #111113;
+  font-weight: 700;
+}
+
+.prop-check {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--oil-gold);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.about-hdr-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.sp-ver-badge {
-  background: rgba(16, 185, 129, 0.15);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.45);
-  padding: 5px 14px;
-  border-radius: 999px;
-  font-size: 0.86rem;
-  font-weight: 800;
+.about-logo-box {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--oil-gold);
+  flex-shrink: 0;
 }
 
-.sp-pill {
-  font-size: 0.7rem;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(148, 163, 184, 0.14);
-  color: #94a3b8;
+.about-hdr-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.about-hdr-text h3 {
+  margin: 0 0 2px 0;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.about-hdr-text p {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.about-ver {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  color: var(--oil-gold);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.about-feat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.about-feat-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.about-feat-item svg {
+  color: var(--safe-emerald);
+  flex-shrink: 0;
 }
 
 .sp-actions-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.sp-card-desc {
-  margin-bottom: 16px !important;
-}
-
-.sp-toggle-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sp-toggle-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 12px 14px;
-  cursor: pointer;
-}
-
-.st-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.st-ico {
-  color: var(--oil-gold);
-  flex-shrink: 0;
-}
-
-.st-info strong {
-  display: block;
-  font-size: 0.82rem;
-  color: var(--text-primary);
-}
-
-.st-info span {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
-.st-check {
-  width: 18px;
-  height: 18px;
-  accent-color: #10b981;
-}
-
-.sp-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-}
-
-.theme-opt {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  cursor: pointer;
-  text-align: start;
-  color: var(--text-primary);
-}
-
-.theme-opt.active {
-  border-color: var(--oil-gold);
-  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
-}
-
-.theme-opt.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.theme-swatch {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  flex-shrink: 0;
-  border: 1px solid var(--border-subtle);
-}
-
-.theme-swatch.dark {
-  background: linear-gradient(135deg, #0b1120, #1e293b);
-}
-
-.theme-swatch.light {
-  background: linear-gradient(135deg, #f8fafc, #cbd5e1);
-}
-
-.theme-meta strong {
-  display: block;
-  font-size: 0.82rem;
-  color: var(--text-primary);
-}
-
-.theme-meta span {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
-.sp-field-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-top: 1px solid var(--border-subtle);
-  flex-wrap: wrap;
-}
-
-.sp-field-row label {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-}
-
-.sp-select {
-  color-scheme: dark;
-  background-color: #0f172a;
-  color: #f8fafc;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 7px 12px;
-  font-size: 0.78rem;
-  min-width: 240px;
-  outline: none;
-}
-
-.sp-select:focus {
-  border-color: #f59e0b;
-  background-color: #0f172a;
-  color: #f8fafc;
-}
-
-.sp-select option {
-  background-color: #0f172a;
-  color: #f8fafc;
-}
-
-.sp-select:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
-
-/* Interactive Language Cards */
-.lang-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.lang-card {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  cursor: pointer;
-  color: var(--text-primary);
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
-}
-
-.lang-card:hover {
-  border-color: rgba(245, 158, 11, 0.55);
-  transform: translateY(-1px);
-}
-
-.lang-card.active {
-  border-color: var(--oil-gold);
-  background: rgba(245, 158, 11, 0.1);
-}
-
-.lc-top {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.lc-dir {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--info-cyan);
-  background: rgba(6, 182, 212, 0.12);
-  border: 1px solid rgba(6, 182, 212, 0.3);
-  border-radius: 999px;
-  padding: 1px 7px;
-}
-
-.lc-active-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: var(--safe-emerald);
-}
-
-.lc-native {
-  font-size: 0.96rem;
-  margin-top: 4px;
-}
-
-.lc-en {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
-/* Native IT & Architecture Audit */
-.it-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 12px;
-}
-
-.it-subcard {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.it-subhdr {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  color: var(--oil-gold);
+  flex-shrink: 0;
 }
 
-.it-subhdr h4 {
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.it-kv-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.it-kv-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.76rem;
-  padding-bottom: 5px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-.it-kv-row:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.it-kv-row span {
-  color: var(--text-muted);
-}
-
-.it-kv-row strong {
-  color: var(--text-primary);
-  text-align: end;
-}
-
-.it-repo-link {
+.sp-link {
+  font-size: 0.75rem;
   color: var(--info-cyan);
   text-decoration: none;
-  font-size: 0.72rem;
 }
 
-.it-repo-link:hover {
+.sp-link:hover {
   text-decoration: underline;
-}
-
-.it-mod-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-  gap: 8px;
-}
-
-.it-mod-pill {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.it-mod-pill code {
-  font-size: 0.76rem;
-  color: var(--oil-gold);
-  font-weight: 700;
-}
-
-.it-mod-pill span {
-  font-size: 0.71rem;
-  color: var(--text-secondary);
-}
-
-.it-geo-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 7px;
-}
-
-.it-geo-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 7px;
-  font-size: 0.74rem;
-}
-
-.geo-swatch {
-  width: 9px;
-  height: 16px;
-  border-radius: 3px;
-  flex-shrink: 0;
-}
-
-.geo-name {
-  flex: 1;
-  color: var(--text-primary);
-}
-
-.geo-depth {
-  font-size: 0.7rem;
-  color: var(--info-cyan);
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useSim3dStore } from "../stores/sim3dStore";
 import {
@@ -12,6 +13,17 @@ import {
 
 const { t } = useI18n();
 const { s3d, st, out } = useSim3dStore();
+
+const ppBar = computed(() => out.value?.well_control.pore_pressure_bar ?? 0);
+const bhpUnderbalanced = computed(
+  () => (st.value?.bhp_bar ?? 0) > 0 && (st.value?.bhp_bar ?? 0) < ppBar.value - 1
+);
+const bhpBalanced = computed(
+  () =>
+    (st.value?.bhp_bar ?? 0) >= ppBar.value &&
+    ppBar.value > 0 &&
+    (!(st.value?.last_casing_shoe_m ?? 0) || (st.value?.sicp_bar ?? 0) <= (st.value?.maasp_bar ?? 9999))
+);
 
 function resetStrokes() {
   s3d.totalStrokes = 0;
@@ -28,25 +40,25 @@ function resetStrokes() {
 
     <div class="kpi-card">
       <span class="kpi-lbl">{{ t("kpi.rop") }}</span>
-      <strong class="kpi-val mono">{{ fmtRop(s3d.isRunning ? (out?.drilling.rop_m_hr ?? 0) : 0, s3d.unitSystem) }}</strong>
+      <strong class="kpi-val mono">{{ fmtRop(out?.drilling.rop_m_hr ?? 0, s3d.unitSystem) }}</strong>
     </div>
 
     <div class="kpi-card">
       <span class="kpi-lbl">{{ t("kpi.mwEcd") }}</span>
       <strong class="kpi-val mono">
-        {{ fmtMw(st?.mud_weight_sg ?? 1.08, s3d.unitSystem) }} / {{ fmtMw(s3d.isRunning ? (out?.hydraulics.ecd_sg ?? 1.08) : (st?.mud_weight_sg ?? 1.08), s3d.unitSystem) }}
+        {{ fmtMw(st?.mud_weight_sg ?? 1.08, s3d.unitSystem) }} / {{ fmtMw(out?.hydraulics.ecd_sg ?? st?.mud_weight_sg ?? 1.08, s3d.unitSystem) }}
       </strong>
     </div>
 
     <div class="kpi-card" :class="{ warn: st?.pipe_washout_active || st?.pack_off_active }">
       <span class="kpi-lbl">{{ t("kpi.spp") }}</span>
-      <strong class="kpi-val mono">{{ fmtPressure(s3d.isRunning ? (out?.hydraulics.standpipe_pressure_bar ?? 0) : 0, s3d.unitSystem, 1) }}</strong>
+      <strong class="kpi-val mono">{{ fmtPressure(out?.hydraulics.standpipe_pressure_bar ?? 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
     <div class="kpi-card" :class="{ warn: st?.salt_creep_active }">
       <span class="kpi-lbl">{{ t("kpi.wobTorque") }}</span>
       <strong class="kpi-val mono">
-        {{ fmtWeight(s3d.isRunning ? (st?.wob_tons ?? 0) : 0, s3d.unitSystem) }} / {{ s3d.isRunning ? (out?.drilling.surface_torque_kn_m.toFixed(1) ?? "0.0") : "0.0" }} kN·m
+        {{ fmtWeight(st?.wob_tons ?? 0, s3d.unitSystem) }} / {{ out?.drilling.surface_torque_kn_m.toFixed(1) ?? "0.0" }} kN·m
       </strong>
     </div>
 
@@ -73,8 +85,8 @@ function resetStrokes() {
       <strong class="kpi-val mono">{{ fmtPressure(st?.sicp_bar ?? 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
-    <div class="kpi-card">
-      <span class="kpi-lbl">{{ t("kpi.bhp") }}</span>
+    <div class="kpi-card" :class="{ danger: bhpUnderbalanced, safe: bhpBalanced }">
+      <span class="kpi-lbl">{{ t("kpi.bhp") }} <small v-if="ppBar > 0" class="mono">(Pp {{ ppBar.toFixed(0) }})</small></span>
       <strong class="kpi-val mono">{{ fmtPressure(st?.bhp_bar ?? 0, s3d.unitSystem, 1) }}</strong>
     </div>
 
@@ -97,31 +109,30 @@ function resetStrokes() {
 .kpi-strip {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--bg-primary);
+  gap: 0;
+  padding: 0;
+  background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 @media (max-width: 1366px) {
-  .kpi-strip {
-    gap: 6px;
-    padding: 6px 10px;
-  }
-
   .kpi-card {
-    padding: 5px 8px;
+    padding: 5px 9px;
   }
 
   .kpi-val {
-    font-size: 0.94rem;
+    font-size: 0.92rem;
   }
 }
 
 @media (max-width: 1100px) {
   .kpi-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kpi-card {
+    border-bottom: 1px solid var(--border-subtle);
   }
 }
 
@@ -133,22 +144,33 @@ function resetStrokes() {
 
 .kpi-card {
   min-width: 0;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  border-inline-end: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 6px 12px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+}
+
+.kpi-card:last-child {
+  border-inline-end: none;
 }
 
 .kpi-card.warn {
-  border-color: var(--oil-gold);
+  background: rgba(245, 158, 11, 0.08);
+  box-shadow: inset 0 -2px 0 var(--oil-gold);
 }
 
 .kpi-card.danger {
-  border-color: var(--gas-red);
   background: rgba(239, 68, 68, 0.12);
+  box-shadow: inset 0 -2px 0 var(--gas-red);
+}
+
+.kpi-card.safe {
+  background: rgba(34, 197, 94, 0.08);
+  box-shadow: inset 0 -2px 0 var(--safe-emerald);
 }
 
 .kpi-lbl {
