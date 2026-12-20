@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-vue-next";
-import { useSim3dStore, type MainSubTab } from "./stores/sim3dStore";
+import { Box, Layers, PanelLeftClose, PanelLeftOpen, X } from "lucide-vue-next";
+import { useSim3dStore, type MainSubTab, type ViewportMode } from "./stores/sim3dStore";
 import { useSimulatorStore } from "./stores/simulatorStore";
 
 import { SUITE_MODULES, type SuiteModuleId } from "./modules/registry";
@@ -23,6 +23,9 @@ const KpiStrip = defineAsyncComponent(
 );
 const RigSite3DView = defineAsyncComponent(
   () => import("./components/RigSite3DView.vue")
+);
+const WellboreSchematic2D = defineAsyncComponent(
+  () => import("./components/WellboreSchematic2D.vue")
 );
 const BopChokeView = defineAsyncComponent(
   () => import("./components/BopChokeView.vue")
@@ -57,10 +60,35 @@ const SettingsView = defineAsyncComponent(
 const ChangelogModal = defineAsyncComponent(
   () => import("./components/ChangelogModal.vue")
 );
+const SaveProjectModal = defineAsyncComponent(
+  () => import("./components/SaveProjectModal.vue")
+);
 
 const { t } = useI18n();
 const currentVersion = pkg.version;
-const { s3d, init, openSuiteModule, goToHub, toggleSidePanel, setSidePanelWidth } = useSim3dStore();
+const {
+  s3d,
+  activeViewportMode,
+  setViewportMode,
+  init,
+  openSuiteModule,
+  openSeededExample,
+  openProjectFromRecent,
+  openProjectWithDialog,
+  openProjectFromFile,
+  saveCurrentProject,
+  clearWorkspaceNotice,
+  goToHub,
+  toggleSidePanel,
+  setSidePanelWidth,
+} = useSim3dStore();
+
+function switchViewportMode(mode: ViewportMode) {
+  setViewportMode(mode);
+  if (s3d.activeSubTab !== "rig_3d") {
+    s3d.activeSubTab = "rig_3d";
+  }
+}
 
 function startPanelResize(e: PointerEvent) {
   e.preventDefault();
@@ -99,13 +127,39 @@ async function handleSelectModule(id: SuiteModuleId) {
   await openSuiteModule(id);
 }
 
+async function handleOpenProject(projectId: string) {
+  await ensureBootWarmup();
+  await openProjectFromRecent(projectId);
+}
+
+async function handleOpenDialog() {
+  await ensureBootWarmup();
+  await openProjectWithDialog();
+}
+
+async function handleOpenExample() {
+  await ensureBootWarmup();
+  await openSeededExample();
+}
+
+async function handleOpenFile(file: File) {
+  await ensureBootWarmup();
+  await openProjectFromFile(file);
+}
+
 const currentComingSoonModule = computed(() =>
   SUITE_MODULES.find((m) => m.id === s3d.activeModuleId) ?? SUITE_MODULES[3]
 );
 
 const subTabs = computed<{ id: MainSubTab; label: string }[]>(() => {
   const base: { id: MainSubTab; label: string }[] = [
-    { id: "rig_3d", label: t("subTabs.rig3d") },
+    {
+      id: "rig_3d",
+      label:
+        activeViewportMode.value === "2d"
+          ? t("subTabs.wellbore2d")
+          : t("subTabs.rig3d"),
+    },
   ];
   if (s3d.primaryModule === "well_control") {
     base.push({ id: "bop_choke", label: t("subTabs.bopChoke") });
@@ -139,8 +193,20 @@ function handleGlobalShortcuts(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key === ",") {
     e.preventDefault();
     s3d.showSettingsPage = !s3d.showSettingsPage;
+  } else if (e.key === "Escape" && s3d.saveAsModalOpen) {
+    s3d.saveAsModalOpen = false;
   } else if (e.key === "Escape" && s3d.showSettingsPage) {
     s3d.showSettingsPage = false;
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    const inWorkspace =
+      s3d.activeModuleId === "well-drilling" || s3d.activeModuleId === "well-control";
+    if (!inWorkspace || s3d.showSettingsPage) return;
+    e.preventDefault();
+    if (e.shiftKey) {
+      s3d.saveAsModalOpen = true;
+    } else {
+      void saveCurrentProject();
+    }
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n" && s3d.activeModuleId === "hub" && !s3d.showSettingsPage) {
     e.preventDefault();
     void handleSelectModule("well-drilling");
@@ -168,11 +234,27 @@ onBeforeUnmount(() => {
   <div class="iwcf-shell" :class="{ 'sim-fullscreen': s3d.simFullscreen }">
     <TopStepTracker v-if="!s3d.simFullscreen && !s3d.showSettingsPage && s3d.activeModuleId !== 'hub'" />
 
+    <div
+      v-if="s3d.workspaceNotice"
+      class="ws-notice"
+      :class="s3d.workspaceNotice.kind"
+      role="status"
+    >
+      <span>{{ t(s3d.workspaceNotice.messageKey, s3d.workspaceNotice.params ?? {}) }}</span>
+      <button class="ws-notice-close" :aria-label="t('workspace.cancel')" @click="clearWorkspaceNotice">
+        <X :size="13" />
+      </button>
+    </div>
+
     <SettingsView v-if="s3d.showSettingsPage" />
 
     <HomeHub
       v-else-if="s3d.activeModuleId === 'hub'"
       @select-module="handleSelectModule"
+      @open-project="handleOpenProject"
+      @open-dialog="handleOpenDialog"
+      @open-example="handleOpenExample"
+      @open-file="handleOpenFile"
     />
 
     <EquipmentLibraryView
@@ -204,18 +286,51 @@ onBeforeUnmount(() => {
             >
               <span>{{ tab.label }}</span>
             </button>
-            <button
-              class="subtab-btn subtab-panel-toggle"
-              :title="t('leftPanel.togglePanel')"
-              @click="toggleSidePanel"
-            >
-              <PanelLeftClose v-if="s3d.sidePanelOpen" :size="14" />
-              <PanelLeftOpen v-else :size="14" />
-            </button>
+            <div class="subtab-right-controls">
+              <div
+                class="view-mode-toggle"
+                role="group"
+                :aria-label="t('subTabs.viewToggleLabel')"
+              >
+                <button
+                  type="button"
+                  class="view-mode-btn"
+                  :class="{ active: activeViewportMode === '2d' }"
+                  :aria-pressed="activeViewportMode === '2d'"
+                  :title="t('subTabs.view2dTitle')"
+                  @click="switchViewportMode('2d')"
+                >
+                  <Layers :size="13" />
+                  <span>{{ t("subTabs.view2d") }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="view-mode-btn"
+                  :class="{ active: activeViewportMode === '3d' }"
+                  :aria-pressed="activeViewportMode === '3d'"
+                  :title="t('subTabs.view3dTitle')"
+                  @click="switchViewportMode('3d')"
+                >
+                  <Box :size="13" />
+                  <span>{{ t("subTabs.view3d") }}</span>
+                </button>
+              </div>
+              <button
+                class="subtab-btn subtab-panel-toggle"
+                :title="t('leftPanel.togglePanel')"
+                @click="toggleSidePanel"
+              >
+                <PanelLeftClose v-if="s3d.sidePanelOpen" :size="14" />
+                <PanelLeftOpen v-else :size="14" />
+              </button>
+            </div>
           </nav>
 
           <div class="subtab-content">
-            <RigSite3DView v-if="s3d.activeSubTab === 'rig_3d'" />
+            <template v-if="s3d.activeSubTab === 'rig_3d'">
+              <WellboreSchematic2D v-if="activeViewportMode === '2d'" />
+              <RigSite3DView v-else />
+            </template>
             <BopChokeView v-else-if="s3d.activeSubTab === 'bop_choke'" />
             <EquipmentInspectorView v-else-if="s3d.activeSubTab === 'equipment'" />
             <EngineeringLab v-else />
@@ -262,6 +377,7 @@ onBeforeUnmount(() => {
     <EquipmentDrawer />
     <LotChartModal />
     <CampaignReportModal />
+    <SaveProjectModal />
     <AppUpdater :auto-check="true" />
     <ChangelogModal :auto-show-on-update="true" />
   </div>
@@ -334,8 +450,52 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-.subtab-panel-toggle {
+.subtab-right-controls {
   margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.view-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.view-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.view-mode-btn + .view-mode-btn {
+  border-inline-start: 1px solid var(--border-subtle);
+}
+
+.view-mode-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.view-mode-btn.active {
+  background: rgba(245, 158, 11, 0.18);
+  color: var(--oil-gold);
+}
+
+.subtab-panel-toggle {
   display: inline-flex;
   align-items: center;
   padding: 6px 10px;
@@ -423,5 +583,57 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+.ws-notice {
+  position: fixed;
+  top: 12px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 140;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+:dir(rtl) .ws-notice {
+  transform: translateX(50%);
+}
+
+.ws-notice.error {
+  border-color: var(--gas-red);
+  color: var(--gas-red);
+}
+
+.ws-notice.success {
+  border-color: var(--safe-emerald);
+  color: var(--safe-emerald);
+}
+
+.ws-notice.info {
+  border-color: var(--info-cyan);
+  color: var(--info-cyan);
+}
+
+.ws-notice-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+  opacity: 0.8;
+}
+
+.ws-notice-close:hover {
+  opacity: 1;
 }
 </style>

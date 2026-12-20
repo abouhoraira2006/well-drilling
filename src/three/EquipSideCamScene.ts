@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { MODEL_3D_REGISTRY, type Model3DKey } from "./models/registry";
+import { disposeObject3D } from "./models/shared";
 
 export interface EquipCamLiveState {
   isRunning: boolean;
@@ -22,6 +23,9 @@ export class EquipSideCamScene {
   private lastTs = 0;
   private phase = 0;
   private angle = 0.5;
+  private needsRender = true;
+  private active = true;
+  private disposed = false;
   private container: HTMLElement;
   private resizeObs: ResizeObserver;
   private getState: () => EquipCamLiveState;
@@ -68,10 +72,55 @@ export class EquipSideCamScene {
 
     this.resizeObs = new ResizeObserver(() => this.handleResize());
     this.resizeObs.observe(container);
-    this.animId = requestAnimationFrame(this.tick);
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    this.requestRender();
   }
 
+  private isHidden(): boolean {
+    return (
+      this.disposed ||
+      !this.active ||
+      document.hidden ||
+      this.container.clientWidth === 0 ||
+      this.container.clientHeight === 0
+    );
+  }
+
+  public setActive(active: boolean) {
+    this.active = active;
+    if (!active) {
+      if (this.animId !== null) {
+        cancelAnimationFrame(this.animId);
+        this.animId = null;
+      }
+      this.lastTs = 0;
+    } else {
+      this.requestRender();
+    }
+  }
+
+  public requestRender = () => {
+    if (this.disposed) return;
+    this.needsRender = true;
+    if (this.animId === null && !this.isHidden()) {
+      this.animId = requestAnimationFrame(this.tick);
+    }
+  };
+
+  private handleVisibilityChange = () => {
+    if (document.hidden) {
+      if (this.animId !== null) {
+        cancelAnimationFrame(this.animId);
+        this.animId = null;
+      }
+      this.lastTs = 0;
+    } else {
+      this.requestRender();
+    }
+  };
+
   private clearFx() {
+    disposeObject3D(this.fxGroup);
     while (this.fxGroup.children.length > 0) {
       this.fxGroup.remove(this.fxGroup.children[0]);
     }
@@ -87,6 +136,7 @@ export class EquipSideCamScene {
   public setModel(key: Model3DKey) {
     if (this.activeGroup) {
       this.scene.remove(this.activeGroup);
+      disposeObject3D(this.activeGroup);
       this.activeGroup = null;
     }
     this.clearFx();
@@ -170,8 +220,13 @@ export class EquipSideCamScene {
     }
 
     const dist = entry.defaultDistance;
-    this.camera.position.set(dist * 0.78, dist * 0.35, dist * 0.82);
+    this.camera.position.set(
+      Math.cos(this.angle) * dist * 0.9,
+      dist * 0.32,
+      Math.sin(this.angle) * dist * 0.9
+    );
     this.camera.lookAt(0, 0, 0);
+    this.requestRender();
   }
 
   private handleResize = () => {
@@ -183,10 +238,21 @@ export class EquipSideCamScene {
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this.renderer.setSize(w, h);
       this.renderer.render(this.scene, this.camera);
+    } else if (this.animId !== null) {
+      cancelAnimationFrame(this.animId);
+      this.animId = null;
+      this.lastTs = 0;
     }
   };
 
   private tick = (ts: number) => {
+    if (this.isHidden()) {
+      this.animId = null;
+      this.lastTs = 0;
+      return;
+    }
+
+    this.needsRender = false;
     if (!this.lastTs) this.lastTs = ts;
     const rawDt = Math.min(0.05, (ts - this.lastTs) / 1000);
     this.lastTs = ts;
@@ -198,8 +264,10 @@ export class EquipSideCamScene {
     const entry = MODEL_3D_REGISTRY[this.activeKey];
     const dist = entry.defaultDistance;
 
-    // Smooth camera orbit
-    this.angle += rawDt * 0.28;
+    // Smooth camera orbit (frozen when paused)
+    if (dt > 0) {
+      this.angle += dt * 0.28;
+    }
     this.camera.position.set(
       Math.cos(this.angle) * dist * 0.9,
       dist * 0.32,
@@ -237,12 +305,15 @@ export class EquipSideCamScene {
       }
     } else if (this.activeKey === "bop_stack") {
       const targetX = st.bopClosed ? 0.55 : 1.15;
-      if (this.bopRamLeft && this.bopRamRight) {
-        this.bopRamLeft.position.x += (-targetX - this.bopRamLeft.position.x) * Math.min(1, rawDt * 8);
-        this.bopRamRight.position.x += (targetX - this.bopRamRight.position.x) * Math.min(1, rawDt * 8);
+      if (dt > 0 && this.bopRamLeft && this.bopRamRight) {
+        const alpha = Math.min(1, dt * 8);
+        this.bopRamLeft.position.x += (-targetX - this.bopRamLeft.position.x) * alpha;
+        this.bopRamRight.position.x += (targetX - this.bopRamRight.position.x) * alpha;
       }
       if (this.kickLight) {
-        this.kickLight.intensity = st.kickActive ? 3.5 + Math.sin(ts * 0.015) * 2.5 : 0;
+        this.kickLight.intensity = st.kickActive
+          ? 3.5 + Math.sin(this.phase * 15) * 2.5
+          : 0;
       }
     } else if (this.activeKey === "mud_pump") {
       const pumping = dt > 0 && st.spm > 1;
@@ -259,12 +330,21 @@ export class EquipSideCamScene {
     }
 
     this.renderer.render(this.scene, this.camera);
-    this.animId = requestAnimationFrame(this.tick);
+    if (!this.isHidden() && (st.isRunning || this.needsRender)) {
+      this.animId = requestAnimationFrame(this.tick);
+    } else {
+      this.animId = null;
+      this.lastTs = 0;
+    }
   };
 
   public dispose() {
+    this.disposed = true;
     if (this.animId !== null) cancelAnimationFrame(this.animId);
+    this.animId = null;
     this.resizeObs.disconnect();
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    disposeObject3D(this.scene);
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {
       this.container.removeChild(this.renderer.domElement);

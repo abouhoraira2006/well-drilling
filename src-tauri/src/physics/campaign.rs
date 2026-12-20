@@ -237,9 +237,51 @@ fn update_casing_schedule(s: &mut CampaignState) {
     }
 }
 
+pub const MAX_PHYSICS_SUBSTEP_SEC: f64 = 30.0;
+
 /// Advances the campaign simulation by `dt_sec` seconds (e.g. 1.0s at 1x, or scaled by 5x/20x/50x).
+/// Subdivides large intervals into deterministic substeps (<= `MAX_PHYSICS_SUBSTEP_SEC`) and
+/// stops early if a terminal or blocking transition occurs.
 pub fn step_campaign(mut s: CampaignState, dt_sec: f64) -> CampaignStepOutput {
-    let dt = dt_sec.clamp(0.05, 36000.0);
+    let total_dt = dt_sec.clamp(0.05, 36000.0);
+    if total_dt <= MAX_PHYSICS_SUBSTEP_SEC {
+        return step_campaign_substep(s, total_dt);
+    }
+
+    let mut remaining = total_dt;
+    let mut last_out: Option<CampaignStepOutput> = None;
+
+    while remaining > 1e-6 {
+        let step_dt = remaining.min(MAX_PHYSICS_SUBSTEP_SEC);
+        let prev_state = s.op_state;
+        let prev_stuck = s.stuck_pipe_active;
+        let prev_kick = s.kick_active;
+
+        let out = step_campaign_substep(s, step_dt);
+        remaining -= step_dt;
+
+        let entered_blocking = out.state.op_state == CampaignOperationalState::Blowout
+            || (out.state.op_state == CampaignOperationalState::KickShutIn
+                && prev_state != CampaignOperationalState::KickShutIn)
+            || (out.state.op_state == CampaignOperationalState::CasingAndCementing
+                && prev_state != CampaignOperationalState::CasingAndCementing)
+            || (out.state.op_state == CampaignOperationalState::Connection
+                && prev_state != CampaignOperationalState::Connection)
+            || (out.state.stuck_pipe_active && !prev_stuck)
+            || (out.state.kick_active && !prev_kick);
+
+        s = out.state.clone();
+        last_out = Some(out);
+
+        if entered_blocking {
+            break;
+        }
+    }
+
+    last_out.expect("total_dt >= 0.05 guarantees at least one substep")
+}
+
+fn step_campaign_substep(mut s: CampaignState, dt: f64) -> CampaignStepOutput {
     let dt_hrs = dt / 3600.0;
     let dt_min = dt / 60.0;
 
@@ -1014,5 +1056,79 @@ mod tests {
             assert!(!out.state.salt_creep_active, "Safe reset must not salt-creep at {d}m");
             assert!(!out.state.lost_circulation_active, "Safe reset must not lose circulation at {d}m");
         }
+    }
+
+    #[test]
+    fn test_substepping_fast_forward_equivalence() {
+        let mut s_base = CampaignState::default();
+        s_base.tvd_m = 300.0;
+        s_base.bit_depth_m = 300.0;
+        s_base.last_casing_shoe_m = 100.0;
+        s_base.next_casing_depth_m = 1650.0;
+        s_base.next_connection_at_m = 5000.0;
+        s_base.mud_weight_sg = 1.25;
+        s_base.wob_tons = 12.0;
+        s_base.rpm = 110.0;
+
+        let out_fast = step_campaign(s_base.clone(), 600.0);
+
+        let mut s_step = s_base;
+        let mut out_step = None;
+        for _ in 0..20 {
+            let out = step_campaign(s_step, 30.0);
+            s_step = out.state.clone();
+            out_step = Some(out);
+        }
+        let out_step = out_step.unwrap();
+
+        assert!(
+            (out_fast.state.tvd_m - out_step.state.tvd_m).abs() < 1e-9,
+            "TVD mismatch: {} vs {}",
+            out_fast.state.tvd_m,
+            out_step.state.tvd_m
+        );
+        assert!(
+            (out_fast.state.bit_health_pct - out_step.state.bit_health_pct).abs() < 1e-9,
+            "Bit health mismatch"
+        );
+        assert!(
+            (out_fast.state.pipe_fatigue_pct - out_step.state.pipe_fatigue_pct).abs() < 1e-9,
+            "Pipe fatigue mismatch"
+        );
+        assert!(
+            (out_fast.state.rig_time_hrs - out_step.state.rig_time_hrs).abs() < 1e-9,
+            "Rig time mismatch"
+        );
+    }
+
+    #[test]
+    fn test_substepping_early_stop_on_casing_and_hazard() {
+        // 1. Stops immediately when hitting casing shoe during large fast-forward
+        let mut s_casing = CampaignState::default();
+        s_casing.tvd_m = 1649.0;
+        s_casing.bit_depth_m = 1649.0;
+        s_casing.last_casing_shoe_m = 100.0;
+        s_casing.next_casing_depth_m = 1650.0;
+        s_casing.next_connection_at_m = 5000.0;
+        s_casing.mud_weight_sg = 1.25;
+        s_casing.wob_tons = 12.0;
+        s_casing.rpm = 110.0;
+
+        let out_casing = step_campaign(s_casing, 3600.0);
+        assert_eq!(out_casing.state.op_state, CampaignOperationalState::CasingAndCementing);
+        assert!((out_casing.state.tvd_m - 1650.0).abs() < 1e-6);
+        assert!(out_casing.state.rig_time_hrs < 0.9, "Should stop early at casing shoe, got {} hrs", out_casing.state.rig_time_hrs);
+
+        // 2. Stops immediately on stuck pipe / salt creep hazard onset
+        let mut s_salt = CampaignState::default();
+        s_salt.tvd_m = 2500.0;
+        s_salt.bit_depth_m = 2500.0;
+        s_salt.last_casing_shoe_m = 1650.0;
+        s_salt.next_casing_depth_m = 3200.0;
+        s_salt.next_connection_at_m = 5000.0;
+        s_salt.mud_weight_sg = 1.60; // < 1.78 triggers stuck_pipe_active
+        let out_salt = step_campaign(s_salt, 3600.0);
+        assert!(out_salt.state.stuck_pipe_active);
+        assert!(out_salt.state.rig_time_hrs < 0.05, "Should stop on first substep when stuck");
     }
 }

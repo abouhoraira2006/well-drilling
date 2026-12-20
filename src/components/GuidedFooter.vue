@@ -54,19 +54,19 @@ const statusBannerText = computed(() => {
 }
 
 .guided-footer.alert {
-  background: rgba(239, 68, 68, 0.22);
-  border-top-color: var(--gas-red);
-  color: #fecaca;
+  background: var(--alert-banner-bg);
+  border-top-color: var(--status-danger);
+  color: var(--alert-banner-text);
   font-weight: 700;
 }
 
 .step-tag {
-  background: rgba(11, 17, 32, 0.75);
+  background: var(--bg-panel-elevated);
   border: 1px solid var(--border-subtle);
   padding: 2px 8px;
   border-radius: 5px;
   font-size: 0.7rem;
-  color: var(--oil-gold);
+  color: var(--accent-primary);
   flex-shrink: 0;
 }
 </style>

@@ -62,15 +62,25 @@ function selectSideCam(key: Model3DKey) {
 watch(
   () => [s3d.sidePanelTab, s3d.sidePanelOpen],
   async ([tab, open]) => {
-    if (tab === "custom" && open) {
+    const isCamActive = tab === "custom" && Boolean(open);
+    if (isCamActive) {
       await nextTick();
       mountSideCam();
+      sideCam?.setActive(true);
     } else if (sideCam) {
+      sideCam.setActive(false);
       sideCam.dispose();
       sideCam = null;
     }
   },
   { immediate: true }
+);
+
+watch(
+  () => [s3d.isRunning, st.value, out.value],
+  () => {
+    sideCam?.requestRender();
+  }
 );
 
 onBeforeUnmount(() => {

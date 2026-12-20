@@ -9,16 +9,58 @@ import type {
 import type { CameraPreset } from "../three/RigScene";
 import type { SuiteModuleId } from "../modules/registry";
 import type { UnitSystem } from "../utils/units";
+import {
+  CURRENT_WDR_SCHEMA_VERSION,
+  DEFAULT_TARGET_DEPTH_M,
+  DEFAULT_WELL_PROFILE_ID,
+  WDR_FORMAT,
+  createEmptyWorkspaceModules,
+  type ActiveWorkspaceModule,
+  type CampaignLogEntry,
+  type CampaignLogKind,
+  type RecentProjectEntry,
+  type WdrParseResult,
+  type WdrProjectFile,
+  type WellControlScenario,
+  type WorkspaceModules,
+} from "../types/workspace";
+import {
+  SEEDED_PROJECT_ID,
+  cloneValue,
+  computeWorkspaceFingerprint,
+  createSeededExampleProject,
+  deleteWdrProjectStorage,
+  exportWdrToDownload,
+  generateProjectId,
+  isTauriRuntime,
+  listRecentProjects,
+  loadWdrFromPath,
+  loadWdrProjectById,
+  projectToRecentEntry,
+  readWdrFromFile,
+  removeRecentProject,
+  sanitizeFileName,
+  saveWdrProject,
+  upsertRecentProject,
+} from "../core/workspaceStorage";
+
+export type { CampaignLogEntry, CampaignLogKind, WellControlScenario };
 
 export type AppTheme = "dark" | "light";
 
 export type PrimaryModule = "drilling" | "well_control";
-export type WellControlScenario = "guided_driller" | "guided_swab" | "guided_lot" | "free_wc";
+export type ViewportMode = "2d" | "3d";
 export type MainSubTab = "rig_3d" | "bop_choke" | "equipment" | "lab";
 export type AutoBuildSpeed = "slow" | "medium" | "fast";
 export type WellControlSpeed = "slow" | "normal";
 export type SidePanelTab = "geology" | "telemetry" | "custom" | "playbook";
 export type UiFontScale = "normal" | "large" | "xlarge";
+
+export interface WorkspaceNotice {
+  kind: "info" | "success" | "error";
+  messageKey: string;
+  params?: Record<string, string | number>;
+}
 
 export interface PressureHistoryPoint {
   t: number;
@@ -34,17 +76,6 @@ export interface ChecklistItem {
   failed?: boolean;
 }
 
-export type CampaignLogKind = "milestone" | "hazard" | "mitigation" | "blowout" | "complete";
-
-export interface CampaignLogEntry {
-  id: number;
-  timeSec: number;
-  depthM: number;
-  kind: CampaignLogKind;
-  title: string;
-  detail: string;
-}
-
 interface Sim3DState {
   initialized: boolean;
   isRunning: boolean;
@@ -56,6 +87,7 @@ interface Sim3DState {
   wcScenario: WellControlScenario;
   speedMultiplier: 1 | 5 | 20 | 50;
   activeSubTab: MainSubTab;
+  viewportModeByModule: Record<PrimaryModule, ViewportMode>;
   simFullscreen: boolean;
   theme: AppTheme;
   unitSystem: UnitSystem;
@@ -107,6 +139,19 @@ interface Sim3DState {
   properShutInDone: boolean;
   wellSecured: boolean;
   error: string | null;
+
+  // Workspace persistence (.wdr)
+  currentProjectId: string | null;
+  currentProjectName: string;
+  currentProjectCreatedAt: string | null;
+  currentProjectUpdatedAt: string | null;
+  currentProjectFileName: string | null;
+  currentProjectPath: string | null;
+  currentProjectModules: WorkspaceModules;
+  isWorkspaceDirty: boolean;
+  recentProjects: RecentProjectEntry[];
+  saveAsModalOpen: boolean;
+  workspaceNotice: WorkspaceNotice | null;
 }
 
 function loadSavedTheme(): AppTheme {
@@ -156,6 +201,25 @@ function loadSavedSidePanelWidth(): number | null {
   return Number.isFinite(n) && n >= 240 && n <= 520 ? n : null;
 }
 
+function loadSavedViewportModes(): Record<PrimaryModule, ViewportMode> {
+  const defaults: Record<PrimaryModule, ViewportMode> = {
+    drilling: "3d",
+    well_control: "3d",
+  };
+  if (typeof window === "undefined") return defaults;
+  try {
+    const raw = window.localStorage.getItem("wd_viewport_mode_by_module");
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<Record<PrimaryModule, unknown>>;
+    return {
+      drilling: parsed?.drilling === "2d" ? "2d" : "3d",
+      well_control: parsed?.well_control === "2d" ? "2d" : "3d",
+    };
+  } catch {
+    return defaults;
+  }
+}
+
 const initialTheme = loadSavedTheme();
 const initialFontScale = loadSavedFontScale();
 if (typeof document !== "undefined") {
@@ -174,6 +238,7 @@ const s3d = reactive<Sim3DState>({
   wcScenario: "guided_driller",
   speedMultiplier: 1,
   activeSubTab: "rig_3d",
+  viewportModeByModule: loadSavedViewportModes(),
   simFullscreen: false,
   theme: initialTheme,
   unitSystem: loadSavedUnits(),
@@ -223,7 +288,132 @@ const s3d = reactive<Sim3DState>({
   properShutInDone: false,
   wellSecured: false,
   error: null,
+
+  currentProjectId: null,
+  currentProjectName: "Hassi Messaoud — Well #1",
+  currentProjectCreatedAt: null,
+  currentProjectUpdatedAt: null,
+  currentProjectFileName: null,
+  currentProjectPath: null,
+  currentProjectModules: createEmptyWorkspaceModules(),
+  isWorkspaceDirty: false,
+  recentProjects: listRecentProjects(),
+  saveAsModalOpen: false,
+  workspaceNotice: null,
 });
+
+let savedFingerprint: string | null = null;
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+function activeWorkspaceModuleKey(): ActiveWorkspaceModule {
+  return s3d.primaryModule === "well_control" ? "well-control" : "well-drilling";
+}
+
+function defaultProjectName(mod: ActiveWorkspaceModule): string {
+  return mod === "well-control"
+    ? "Hassi Messaoud — IWCF Control"
+    : "Hassi Messaoud — Well #1";
+}
+
+function currentFingerprint(): string {
+  syncActiveModulePayloadIntoEnvelope();
+  return computeWorkspaceFingerprint({
+    name: s3d.currentProjectName,
+    workspace: {
+      activeModule: activeWorkspaceModuleKey(),
+      unitSystem: s3d.unitSystem,
+    },
+    well: {
+      profileId: DEFAULT_WELL_PROFILE_ID,
+      targetDepthM: DEFAULT_TARGET_DEPTH_M,
+    },
+    modules: s3d.currentProjectModules,
+  });
+}
+
+function markWorkspaceClean() {
+  savedFingerprint = currentFingerprint();
+  s3d.isWorkspaceDirty = false;
+}
+
+function refreshDirtyFlag() {
+  if (savedFingerprint === null) {
+    s3d.isWorkspaceDirty = false;
+    return;
+  }
+  s3d.isWorkspaceDirty = currentFingerprint() !== savedFingerprint;
+}
+
+function showWorkspaceNotice(
+  kind: WorkspaceNotice["kind"],
+  messageKey: string,
+  params?: Record<string, string | number>
+) {
+  s3d.workspaceNotice = { kind, messageKey, params };
+  if (noticeTimer) clearTimeout(noticeTimer);
+  const timeoutMs = kind === "error" ? 7000 : 3500;
+  noticeTimer = setTimeout(() => {
+    s3d.workspaceNotice = null;
+    noticeTimer = null;
+  }, timeoutMs);
+}
+
+function mapWdrErrorNotice(res: Extract<WdrParseResult, { ok: false }>): WorkspaceNotice {
+  if (res.code === "file_too_large") {
+    return { kind: "error", messageKey: "workspace.errors.fileTooLarge" };
+  }
+  if (res.code === "unsupported_future_version") {
+    return {
+      kind: "error",
+      messageKey: "workspace.errors.futureVersion",
+      params: { version: res.foundVersion ?? "?" },
+    };
+  }
+  if (res.code === "invalid_json") {
+    return { kind: "error", messageKey: "workspace.errors.invalidJson" };
+  }
+  if (res.code === "invalid_format") {
+    return { kind: "error", messageKey: "workspace.errors.invalidFormat" };
+  }
+  if (res.code === "invalid_schema_version") {
+    return { kind: "error", messageKey: "workspace.errors.invalidVersion" };
+  }
+  return {
+    kind: "error",
+    messageKey: "workspace.errors.malformed",
+    params: { detail: res.detail ?? res.code },
+  };
+}
+
+function syncActiveModulePayloadIntoEnvelope() {
+  if (!s3d.campaignState) return;
+  if (s3d.primaryModule === "drilling") {
+    s3d.currentProjectModules["well-drilling"] = {
+      campaignState: cloneValue(s3d.campaignState),
+      campaignLog: cloneValue(s3d.campaignLog),
+      hazardCount: s3d.hazardCount,
+      mitigatedCount: s3d.mitigatedCount,
+      bitSwapCount: s3d.bitSwapCount,
+      targetMwSg: s3d.targetMwSg,
+      totalStrokes: s3d.totalStrokes,
+      autoBuildElapsedSec: s3d.autoBuildElapsedSec,
+    };
+  } else {
+    s3d.currentProjectModules["well-control"] = {
+      scenario: s3d.wcScenario,
+      campaignState: cloneValue(s3d.campaignState),
+      campaignLog: cloneValue(s3d.campaignLog),
+      killSheet: s3d.killSheet ? cloneValue(s3d.killSheet) : null,
+      targetMwSg: s3d.targetMwSg,
+      chokeOpeningPct: s3d.chokeOpeningPct,
+      totalStrokes: s3d.totalStrokes,
+      responsePenalty: s3d.responsePenalty,
+      shoeFractured: s3d.shoeFractured,
+      properShutInDone: s3d.properShutInDone,
+      wellSecured: s3d.wellSecured,
+    };
+  }
+}
 
 let logSeq = 0;
 let lastFormationId = "";
@@ -785,6 +975,7 @@ export function useSim3dStore() {
       if (res.state.kick_active && !s3d.killSheet) {
         await refreshKillSheet();
       }
+      refreshDirtyFlag();
     } catch (err) {
       s3d.error = err instanceof Error ? err.message : "Simulation tick error";
     } finally {
@@ -948,6 +1139,7 @@ export function useSim3dStore() {
   async function restartCampaignFromScratch() {
     s3d.autoBuildElapsedSec = 0;
     await switchPrimaryModule(s3d.primaryModule);
+    refreshDirtyFlag();
   }
 
   async function replaceAssets(replaceBit: boolean, replacePipe: boolean) {
@@ -964,20 +1156,377 @@ export function useSim3dStore() {
     s3d.showSettingsPage = false;
     s3d.activeModuleId = id;
     if (id === "well-drilling") {
-      await switchPrimaryModule("drilling");
+      await createNewProject("well-drilling");
     } else if (id === "well-control") {
-      await switchPrimaryModule("well_control");
+      await createNewProject("well-control");
     } else {
+      s3d.simFullscreen = false;
       s3d.isRunning = false;
       s3d.autoBuildActive = false;
     }
   }
 
-  function goToHub() {
+  function refreshRecentProjects() {
+    s3d.recentProjects = listRecentProjects();
+  }
+
+  function clearWorkspaceNotice() {
+    s3d.workspaceNotice = null;
+    if (noticeTimer) {
+      clearTimeout(noticeTimer);
+      noticeTimer = null;
+    }
+  }
+
+  function renameCurrentProject(newName: string) {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    s3d.currentProjectName = trimmed;
+    refreshDirtyFlag();
+  }
+
+  function buildCurrentWdrSnapshot(options?: {
+    name?: string;
+    newProjectId?: boolean;
+  }): WdrProjectFile {
+    syncActiveModulePayloadIntoEnvelope();
+    const now = new Date().toISOString();
+    const isNew = options?.newProjectId || !s3d.currentProjectId;
+    const projectId = isNew ? generateProjectId() : (s3d.currentProjectId as string);
+    const name = (options?.name ?? s3d.currentProjectName).trim() || defaultProjectName(activeWorkspaceModuleKey());
+
+    return {
+      format: WDR_FORMAT,
+      schemaVersion: CURRENT_WDR_SCHEMA_VERSION,
+      projectId,
+      name,
+      createdAt: isNew || !s3d.currentProjectCreatedAt ? now : s3d.currentProjectCreatedAt,
+      updatedAt: now,
+      workspace: {
+        activeModule: activeWorkspaceModuleKey(),
+        unitSystem: s3d.unitSystem,
+      },
+      well: {
+        profileId: DEFAULT_WELL_PROFILE_ID,
+        targetDepthM: DEFAULT_TARGET_DEPTH_M,
+      },
+      modules: cloneValue(s3d.currentProjectModules),
+    };
+  }
+
+  async function createNewProject(
+    mod: ActiveWorkspaceModule,
+    name?: string
+  ): Promise<void> {
+    s3d.showSettingsPage = false;
+    s3d.activeModuleId = mod;
+    s3d.currentProjectId = null;
+    s3d.currentProjectName = name?.trim() || defaultProjectName(mod);
+    s3d.currentProjectCreatedAt = null;
+    s3d.currentProjectUpdatedAt = null;
+    s3d.currentProjectFileName = null;
+    s3d.currentProjectPath = null;
+    s3d.currentProjectModules = createEmptyWorkspaceModules();
+    await switchPrimaryModule(mod === "well-control" ? "well_control" : "drilling");
+    markWorkspaceClean();
+  }
+
+  async function saveCurrentProject(customName?: string): Promise<boolean> {
+    if (!s3d.campaignState) return false;
+    try {
+      const snapshot = buildCurrentWdrSnapshot({ name: customName });
+      const res = await saveWdrProject(snapshot, {
+        fileName: s3d.currentProjectFileName ?? undefined,
+        targetPath: s3d.currentProjectPath,
+      });
+      s3d.currentProjectId = snapshot.projectId;
+      s3d.currentProjectName = snapshot.name;
+      s3d.currentProjectCreatedAt = snapshot.createdAt;
+      s3d.currentProjectUpdatedAt = snapshot.updatedAt;
+      if (res.savedPath && s3d.currentProjectPath) {
+        s3d.currentProjectPath = res.savedPath;
+      }
+      s3d.recentProjects = res.recent;
+      markWorkspaceClean();
+      showWorkspaceNotice("success", "workspace.notices.saved", { name: snapshot.name });
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("future schema")) {
+        showWorkspaceNotice("error", "workspace.errors.futureVersionOverwrite");
+      } else {
+        showWorkspaceNotice("error", "workspace.errors.saveFailed");
+      }
+      return false;
+    }
+  }
+
+  async function saveProjectAs(newName: string, downloadFile = true): Promise<boolean> {
+    if (!s3d.campaignState) return false;
+    const cleanName = newName.trim();
+    if (!cleanName) return false;
+    try {
+      const snapshot = buildCurrentWdrSnapshot({ name: cleanName, newProjectId: true });
+      let targetPath: string | null = null;
+      let exportedName: string | undefined;
+
+      if (downloadFile) {
+        if (isTauriRuntime()) {
+          const chosen = await physicsApi.pickSaveWdrPath(sanitizeFileName(cleanName));
+          if (!chosen) {
+            return false;
+          }
+          targetPath = chosen;
+          exportedName = chosen.split(/[\\/]/).pop() ?? sanitizeFileName(cleanName);
+        } else {
+          exportedName = exportWdrToDownload(snapshot, cleanName);
+        }
+      }
+
+      const res = await saveWdrProject(snapshot, {
+        fileName: exportedName,
+        targetPath,
+      });
+      s3d.currentProjectId = snapshot.projectId;
+      s3d.currentProjectName = snapshot.name;
+      s3d.currentProjectCreatedAt = snapshot.createdAt;
+      s3d.currentProjectUpdatedAt = snapshot.updatedAt;
+      s3d.currentProjectFileName = exportedName ?? null;
+      s3d.currentProjectPath = targetPath ? (res.savedPath ?? targetPath) : null;
+      s3d.recentProjects = res.recent;
+      s3d.saveAsModalOpen = false;
+      markWorkspaceClean();
+      showWorkspaceNotice("success", "workspace.notices.savedAs", { name: snapshot.name });
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.toLowerCase().includes("future schema")) {
+        showWorkspaceNotice("error", "workspace.errors.futureVersionOverwrite");
+      } else {
+        showWorkspaceNotice("error", "workspace.errors.saveFailed");
+      }
+      return false;
+    }
+  }
+
+  async function hydrateFromWdrProject(
+    project: WdrProjectFile,
+    options?: {
+      sourceFileName?: string;
+      sourceFilePath?: string | null;
+      asUnsavedCopy?: boolean;
+    }
+  ): Promise<boolean> {
+    const activeMod = project.workspace.activeModule;
+    const drillingPayload = project.modules["well-drilling"];
+    const wcPayload = project.modules["well-control"];
+
+    const targetPayload =
+      activeMod === "well-control" ? wcPayload ?? drillingPayload : drillingPayload ?? wcPayload;
+    if (!targetPayload) {
+      showWorkspaceNotice("error", "workspace.errors.malformed", { detail: activeMod });
+      return false;
+    }
+
+    const resolvedMod: ActiveWorkspaceModule =
+      activeMod === "well-control" && wcPayload
+        ? "well-control"
+        : drillingPayload
+          ? "well-drilling"
+          : "well-control";
+
     s3d.showSettingsPage = false;
     s3d.isRunning = false;
     s3d.autoBuildActive = false;
+    s3d.autoPhase = "none";
+    s3d.cementProgress = 0;
+    s3d.narrationAr = null;
+    s3d.unitSystem = project.workspace.unitSystem;
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("wd_units", project.workspace.unitSystem);
+    }
+
+    if (options?.asUnsavedCopy) {
+      s3d.currentProjectId = null;
+      s3d.currentProjectCreatedAt = null;
+      s3d.currentProjectUpdatedAt = null;
+      s3d.currentProjectFileName = null;
+      s3d.currentProjectPath = null;
+    } else {
+      s3d.currentProjectId = project.projectId;
+      s3d.currentProjectCreatedAt = project.createdAt;
+      s3d.currentProjectUpdatedAt = project.updatedAt;
+      s3d.currentProjectFileName = options?.sourceFileName ?? null;
+      s3d.currentProjectPath = options?.sourceFilePath ?? null;
+    }
+    s3d.currentProjectName = project.name;
+    s3d.currentProjectModules = cloneValue(project.modules);
+
+    resetCampaignTracking();
+    s3d.activeModuleId = resolvedMod;
+    s3d.primaryModule = resolvedMod === "well-control" ? "well_control" : "drilling";
+    s3d.activeSubTab = "rig_3d";
+
+    const exactState = cloneValue(targetPayload.campaignState);
+    s3d.campaignState = exactState;
+    s3d.checkpoint = cloneValue(exactState);
+    s3d.campaignLog = cloneValue(targetPayload.campaignLog);
+    logSeq = s3d.campaignLog.reduce((max, entry) => Math.max(max, entry.id), 0);
+    s3d.targetMwSg = targetPayload.targetMwSg;
+    s3d.totalStrokes = targetPayload.totalStrokes;
+    s3d.pressureHistory = [];
+
+    if (resolvedMod === "well-drilling" && drillingPayload) {
+      s3d.hazardCount = drillingPayload.hazardCount;
+      s3d.mitigatedCount = drillingPayload.mitigatedCount;
+      s3d.bitSwapCount = drillingPayload.bitSwapCount;
+      s3d.autoBuildElapsedSec = drillingPayload.autoBuildElapsedSec;
+      s3d.killSheet = null;
+    } else if (wcPayload) {
+      s3d.wcScenario = wcPayload.scenario;
+      s3d.killSheet = wcPayload.killSheet ? cloneValue(wcPayload.killSheet) : null;
+      s3d.chokeOpeningPct = wcPayload.chokeOpeningPct;
+      s3d.responsePenalty = wcPayload.responsePenalty;
+      s3d.shoeFractured = wcPayload.shoeFractured;
+      s3d.properShutInDone = wcPayload.properShutInDone;
+      s3d.wellSecured = wcPayload.wellSecured;
+    }
+
+    // Recompute live telemetry once via Rust without altering saved depth/health
+    try {
+      const evalOut = await physicsApi.stepCampaignTick(cloneValue(exactState), 0.05);
+      s3d.lastOutput = {
+        ...evalOut,
+        state: cloneValue(exactState),
+      };
+      lastFormationId = evalOut.formation.id;
+    } catch {
+      // Keep restored state intact even if telemetry refresh fails
+    }
+
+    prevKick = exactState.kick_active;
+    prevSalt = exactState.salt_creep_active;
+    prevLost = exactState.lost_circulation_active;
+    prevPack = exactState.pack_off_active;
+    prevBlowout = exactState.op_state === "blowout";
+    prevCompleted = exactState.tvd_m >= 3500 && exactState.last_casing_shoe_m >= 3500;
+
+    markWorkspaceClean();
+    return true;
+  }
+
+  async function openSeededExample(): Promise<boolean> {
+    const example = createSeededExampleProject();
+    const ok = await hydrateFromWdrProject(example, { asUnsavedCopy: true });
+    if (ok) {
+      showWorkspaceNotice("info", "workspace.notices.opened", { name: example.name });
+    }
+    return ok;
+  }
+
+  async function openProjectFromRecent(projectId: string): Promise<boolean> {
+    if (projectId === SEEDED_PROJECT_ID) {
+      return openSeededExample();
+    }
+    const entry = s3d.recentProjects.find((p) => p.projectId === projectId);
+    const res = await loadWdrProjectById(projectId, entry?.filePath ?? null);
+    if (!res.ok) {
+      const notice = mapWdrErrorNotice(res);
+      showWorkspaceNotice(notice.kind, notice.messageKey, notice.params);
+      return false;
+    }
+    const ok = await hydrateFromWdrProject(res.project, {
+      sourceFileName: entry?.fileName,
+      sourceFilePath: entry?.filePath ?? null,
+    });
+    if (ok) {
+      refreshRecentProjects();
+      showWorkspaceNotice("info", "workspace.notices.opened", { name: res.project.name });
+    }
+    return ok;
+  }
+
+  async function openProjectWithDialog(): Promise<boolean> {
+    if (!isTauriRuntime()) return false;
+    const chosenPath = await physicsApi.pickOpenWdrPath();
+    if (!chosenPath) return false;
+    const res = await loadWdrFromPath(chosenPath);
+    if (!res.ok) {
+      const notice = mapWdrErrorNotice(res);
+      showWorkspaceNotice(notice.kind, notice.messageKey, notice.params);
+      return false;
+    }
+    const fileName = chosenPath.split(/[\\/]/).pop() ?? sanitizeFileName(res.project.name);
+    const ok = await hydrateFromWdrProject(res.project, {
+      sourceFileName: fileName,
+      sourceFilePath: chosenPath,
+    });
+    if (!ok) return false;
+    try {
+      s3d.recentProjects = upsertRecentProject(
+        projectToRecentEntry(res.project, fileName, chosenPath)
+      );
+    } catch {
+      // Isolate recent-index errors
+    }
+    showWorkspaceNotice("info", "workspace.notices.opened", { name: res.project.name });
+    return true;
+  }
+
+  async function openProjectFromFile(file: File): Promise<boolean> {
+    const res = await readWdrFromFile(file);
+    if (!res.ok) {
+      const notice = mapWdrErrorNotice(res);
+      showWorkspaceNotice(notice.kind, notice.messageKey, notice.params);
+      return false;
+    }
+    const ok = await hydrateFromWdrProject(res.project, { sourceFileName: file.name });
+    if (!ok) return false;
+    try {
+      const saved = await saveWdrProject(res.project, { fileName: file.name });
+      s3d.recentProjects = saved.recent;
+    } catch {
+      // Keep opened project loaded in memory even if mirroring to storage failed
+    }
+    showWorkspaceNotice("info", "workspace.notices.opened", { name: res.project.name });
+    return true;
+  }
+
+  function removeRecentProjectEntry(projectId: string) {
+    s3d.recentProjects = removeRecentProject(projectId);
+  }
+
+  async function deleteProjectFileEntry(entry: RecentProjectEntry): Promise<void> {
+    s3d.recentProjects = await deleteWdrProjectStorage(
+      entry.projectId,
+      entry.filePath ?? null
+    );
+  }
+
+  function goToHub() {
+    s3d.showSettingsPage = false;
+    s3d.simFullscreen = false;
+    s3d.isRunning = false;
+    s3d.autoBuildActive = false;
     s3d.activeModuleId = "hub";
+  }
+
+  const activeViewportMode = computed<ViewportMode>(
+    () => s3d.viewportModeByModule[s3d.primaryModule] ?? "3d"
+  );
+
+  function setViewportMode(mode: ViewportMode, module: PrimaryModule = s3d.primaryModule) {
+    s3d.viewportModeByModule[module] = mode;
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          "wd_viewport_mode_by_module",
+          JSON.stringify(s3d.viewportModeByModule)
+        );
+      } catch {
+        // Ignore storage quota errors in restricted environments
+      }
+    }
   }
 
   function setAutoMitigateHazards(val: boolean) {
@@ -1048,6 +1597,7 @@ export function useSim3dStore() {
     isCompleted,
     isNotStarted,
     currentStepIndex,
+    activeViewportMode,
     scorePct,
     checklist,
     init,
@@ -1061,6 +1611,7 @@ export function useSim3dStore() {
     setUiFontScale,
     setSidePanelWidth,
     setWcSpeed,
+    setViewportMode,
     toggleSidePanel,
     setSidePanelTab,
     switchPrimaryModule,
@@ -1072,5 +1623,18 @@ export function useSim3dStore() {
     restartCampaignFromScratch,
     replaceAssets,
     refreshKillSheet,
+    refreshRecentProjects,
+    clearWorkspaceNotice,
+    renameCurrentProject,
+    createNewProject,
+    saveCurrentProject,
+    saveProjectAs,
+    openSeededExample,
+    openProjectFromRecent,
+    openProjectWithDialog,
+    openProjectFromFile,
+    removeRecentProjectEntry,
+    deleteProjectFileEntry,
+    markWorkspaceDirty: refreshDirtyFlag,
   };
 }

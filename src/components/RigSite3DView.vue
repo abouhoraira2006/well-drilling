@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { AlertTriangle, Maximize2, Minimize2, Pause, Play } from "lucide-vue-next";
+import { AlertTriangle, Box, Layers, Maximize2, Minimize2, Pause, Play } from "lucide-vue-next";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { fmtDepth, fmtMw, fmtRop, fmtWeight } from "../utils/units";
 import { useSimulatorStore } from "../stores/simulatorStore";
@@ -10,7 +10,18 @@ import { BitCamScene } from "../three/BitCamScene";
 import type { WellboreLabel2D } from "../three/SubsurfaceWellbore";
 
 const { t, locale } = useI18n();
-const { s3d, st, out, isBlowout, isCompleted, isNotStarted, togglePlayPause, toggleAutoBuild } = useSim3dStore();
+const {
+  s3d,
+  st,
+  out,
+  isBlowout,
+  isCompleted,
+  isNotStarted,
+  activeViewportMode,
+  setViewportMode,
+  togglePlayPause,
+  toggleAutoBuild,
+} = useSim3dStore();
 const { state: simState, openEquipmentDrawer } = useSimulatorStore();
 
 const sceneContainer = ref<HTMLElement | null>(null);
@@ -230,9 +241,23 @@ onMounted(() => {
   }
 });
 
+watch(
+  () => [
+    s3d.isRunning,
+    st.value,
+    out.value,
+    s3d.cameraPreset,
+    s3d.cementProgress,
+    s3d.blockNormalizedY,
+  ],
+  () => {
+    rigScene?.requestRender();
+    bitCam?.requestRender();
+  }
+);
+
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handleKeyDown);
-  s3d.simFullscreen = false;
   rigScene?.dispose();
   bitCam?.dispose();
 });
@@ -318,6 +343,29 @@ onBeforeUnmount(() => {
         <Play v-else :size="14" />
         <span>{{ (s3d.primaryModule === 'drilling' ? s3d.autoBuildActive : s3d.isRunning) ? t("rig3d.pause") : t("rig3d.play") }}</span>
       </button>
+      <div
+        v-if="s3d.simFullscreen"
+        class="cam-zoom-row"
+        role="group"
+        :aria-label="t('subTabs.viewToggleLabel')"
+      >
+        <button
+          class="cam-btn cam-mode-btn"
+          :class="{ active: activeViewportMode === '2d' }"
+          @click="setViewportMode('2d')"
+        >
+          <Layers :size="12" />
+          <span>{{ t("subTabs.view2d") }}</span>
+        </button>
+        <button
+          class="cam-btn cam-mode-btn"
+          :class="{ active: activeViewportMode === '3d' }"
+          @click="setViewportMode('3d')"
+        >
+          <Box :size="12" />
+          <span>{{ t("subTabs.view3d") }}</span>
+        </button>
+      </div>
       <div class="cam-divider"></div>
       <button
         v-for="p in presets"
@@ -478,9 +526,9 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(4, auto);
   gap: 6px;
-  background: rgba(11, 17, 32, 0.82);
+  background: rgba(11, 17, 32, 0.88);
   backdrop-filter: blur(4px);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 8px;
   padding: 6px 10px;
   pointer-events: none;
@@ -494,12 +542,12 @@ onBeforeUnmount(() => {
 
 .hud-cell span {
   font-size: 0.6rem;
-  color: var(--text-muted);
+  color: #94a3b8;
 }
 
 .hud-cell strong {
   font-size: 0.76rem;
-  color: var(--text-primary);
+  color: #f8fafc;
 }
 
 .cam-dock {
@@ -522,6 +570,13 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
+}
+
+.cam-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }
 
 .cam-btn {

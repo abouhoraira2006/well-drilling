@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Formation } from "../types/physics";
+import { disposeObject3D } from "./models/shared";
 import { createRigModels, type RigModelRefs } from "./RigModels";
 import {
   createSubsurfaceWellbore,
@@ -57,6 +58,9 @@ export class RigScene {
   private targetLookAt: THREE.Vector3 | null = null;
   private animId: number | null = null;
   private lastTs = 0;
+  private needsRender = true;
+  private isTicking = false;
+  private disposed = false;
 
   private getState: () => RigSceneStateInput;
   private onSelectEquipment: (id: string) => void;
@@ -136,11 +140,44 @@ export class RigScene {
     this.resizeObs = new ResizeObserver(() => this.handleResize());
     this.resizeObs.observe(container);
     window.addEventListener("resize", this.handleResize);
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    this.controls.addEventListener("change", this.requestRender);
     this.renderer.domElement.addEventListener("pointerdown", this.handlePointerDown);
     this.renderer.domElement.addEventListener("pointerup", this.handlePointerUp);
 
-    this.animId = requestAnimationFrame(this.tick);
+    this.requestRender();
   }
+
+  private isHidden(): boolean {
+    return (
+      this.disposed ||
+      document.hidden ||
+      this.container.clientWidth === 0 ||
+      this.container.clientHeight === 0
+    );
+  }
+
+  public requestRender = () => {
+    if (this.disposed) return;
+    if (!this.isTicking) {
+      this.needsRender = true;
+    }
+    if (this.animId === null && !this.isHidden()) {
+      this.animId = requestAnimationFrame(this.tick);
+    }
+  };
+
+  private handleVisibilityChange = () => {
+    if (document.hidden) {
+      if (this.animId !== null) {
+        cancelAnimationFrame(this.animId);
+        this.animId = null;
+      }
+      this.lastTs = 0;
+    } else {
+      this.requestRender();
+    }
+  };
 
   public setCameraPreset(preset: CameraPreset) {
     const st = this.getState();
@@ -170,6 +207,7 @@ export class RigScene {
         this.targetLookAt = new THREE.Vector3(-6.4, 1.4, 0.8);
         break;
     }
+    this.requestRender();
   }
 
   public isZoomedIn(): boolean {
@@ -181,12 +219,14 @@ export class RigScene {
     dir.multiplyScalar(factor);
     if (dir.length() >= 4 && dir.length() <= 62) {
       this.camera.position.copy(this.controls.target).add(dir);
+      this.requestRender();
     }
   }
 
   public toggleAutoRotate(): boolean {
     this.controls.autoRotate = !this.controls.autoRotate;
     this.controls.autoRotateSpeed = 1.2;
+    this.requestRender();
     return this.controls.autoRotate;
   }
 
@@ -199,6 +239,11 @@ export class RigScene {
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this.renderer.setSize(w, h);
       this.renderer.render(this.scene, this.camera);
+      this.requestRender();
+    } else if (this.animId !== null) {
+      cancelAnimationFrame(this.animId);
+      this.animId = null;
+      this.lastTs = 0;
     }
   };
 
@@ -229,6 +274,14 @@ export class RigScene {
   };
 
   private tick = (ts: number) => {
+    if (this.isHidden()) {
+      this.animId = null;
+      this.lastTs = 0;
+      return;
+    }
+
+    this.isTicking = true;
+    this.needsRender = false;
     if (!this.lastTs) this.lastTs = ts;
     const rawDt = Math.min(0.05, (ts - this.lastTs) / 1000);
     this.lastTs = ts;
@@ -277,7 +330,7 @@ export class RigScene {
       saltCreepActive: st.saltCreepActive,
     });
 
-    this.controls.update();
+    const controlsMoved = this.controls.update();
     this.renderer.render(this.scene, this.camera);
 
     const w = this.container.clientWidth;
@@ -288,16 +341,35 @@ export class RigScene {
       );
     }
 
-    this.animId = requestAnimationFrame(this.tick);
+    this.isTicking = false;
+    const shouldContinue =
+      !this.isHidden() &&
+      (st.isRunning ||
+        this.targetCamPos !== null ||
+        this.controls.autoRotate ||
+        controlsMoved ||
+        this.needsRender);
+
+    if (shouldContinue) {
+      this.animId = requestAnimationFrame(this.tick);
+    } else {
+      this.animId = null;
+      this.lastTs = 0;
+    }
   };
 
   public dispose() {
+    this.disposed = true;
     if (this.animId !== null) cancelAnimationFrame(this.animId);
+    this.animId = null;
     this.resizeObs.disconnect();
     window.removeEventListener("resize", this.handleResize);
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    this.controls.removeEventListener("change", this.requestRender);
     this.renderer.domElement.removeEventListener("pointerdown", this.handlePointerDown);
     this.renderer.domElement.removeEventListener("pointerup", this.handlePointerUp);
     this.controls.dispose();
+    disposeObject3D(this.scene);
     this.envRT.dispose();
     this.pmrem.dispose();
     this.renderer.dispose();

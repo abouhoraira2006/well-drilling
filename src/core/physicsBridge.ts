@@ -115,4 +115,42 @@ export const physicsBridge = {
   }): Promise<KillSheetResult> {
     return invoke("calculate_kill_sheet", params);
   },
+  saveWdrProject(projectId: string, content: string): Promise<string> {
+    return invoke("save_wdr_project", { projectId, content });
+  },
+  loadWdrProject(projectId: string): Promise<string> {
+    return invoke("load_wdr_project", { projectId });
+  },
+  deleteWdrProject(projectId: string): Promise<void> {
+    return invoke("delete_wdr_project", { projectId });
+  },
+  saveWdrToPath(path: string, content: string): Promise<string> {
+    return invoke("save_wdr_to_path", { path, content });
+  },
+  loadWdrFromPath(path: string): Promise<string> {
+    return invoke("load_wdr_from_path", { path });
+  },
+  deleteWdrAtPath(path: string): Promise<void> {
+    return invoke("delete_wdr_at_path", { path });
+  },
+  checkWdrExists(projectId: string, filePath?: string | null): Promise<boolean> {
+    return invoke("check_wdr_exists", { projectId, filePath: filePath ?? null });
+  },
+  async pickSaveWdrPath(defaultPath?: string): Promise<string | null> {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const chosen = await save({
+      defaultPath,
+      filters: [{ name: "Well Drilling Project (.wdr)", extensions: ["wdr"] }],
+    });
+    return typeof chosen === "string" && chosen.trim().length > 0 ? chosen : null;
+  },
+  async pickOpenWdrPath(): Promise<string | null> {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const chosen = await open({
+      multiple: false,
+      directory: false,
+      filters: [{ name: "Well Drilling Project (.wdr)", extensions: ["wdr", "json"] }],
+    });
+    return typeof chosen === "string" && chosen.trim().length > 0 ? chosen : null;
+  },
 };

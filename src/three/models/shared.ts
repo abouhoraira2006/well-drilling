@@ -73,3 +73,45 @@ export function tagEquipment(obj: THREE.Object3D, id: string): void {
     child.userData.equipmentId = id;
   });
 }
+
+function disposeMaterial(
+  mat: THREE.Material,
+  sharedMaterials?: Set<THREE.Material>
+): void {
+  if (sharedMaterials?.has(mat)) return;
+  for (const value of Object.values(mat)) {
+    if (
+      value &&
+      typeof value === "object" &&
+      "isTexture" in value &&
+      (value as THREE.Texture).isTexture
+    ) {
+      (value as THREE.Texture).dispose();
+    }
+  }
+  mat.dispose();
+}
+
+/**
+ * Disposes scene-owned geometries, materials, and material textures under `root`
+ * while skipping any materials listed in `sharedMaterials`.
+ */
+export function disposeObject3D(
+  root: THREE.Object3D,
+  sharedMaterials?: Set<THREE.Material>
+): void {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (mesh.geometry && typeof mesh.geometry.dispose === "function") {
+      mesh.geometry.dispose();
+    }
+    const mat = (mesh as { material?: THREE.Material | THREE.Material[] }).material;
+    if (Array.isArray(mat)) {
+      for (const m of mat) {
+        if (m) disposeMaterial(m, sharedMaterials);
+      }
+    } else if (mat) {
+      disposeMaterial(mat, sharedMaterials);
+    }
+  });
+}

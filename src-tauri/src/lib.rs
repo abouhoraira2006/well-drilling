@@ -1,4 +1,5 @@
 pub mod physics;
+pub mod workspace;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -9,6 +10,7 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -34,6 +36,13 @@ pub fn run() {
             physics::campaign::replace_bit_or_pipe,
             physics::campaign::reset_campaign_to_safe,
             physics::campaign::calculate_kill_sheet,
+            workspace::save_wdr_project,
+            workspace::load_wdr_project,
+            workspace::delete_wdr_project,
+            workspace::save_wdr_to_path,
+            workspace::load_wdr_from_path,
+            workspace::delete_wdr_at_path,
+            workspace::check_wdr_exists,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,10 +1,11 @@
-# Project Agent Instructions — Well Drilling & Petroleum Engineering Suite
+# Agent Instructions — Well Drilling & Petroleum Engineering Suite
 
-Read `.agents/rules/project-guidelines.md` and `Docs/ROADMAP.md` before making any changes.
+Read `.agents/rules/project-guidelines.md` and `Docs/ROADMAP.md` before making changes (full context: `Docs/PROJECT_ARCHITECTURE.md`).
 
-Quick summary of mandatory conventions:
-1. Use `bun` (never `npm`), `vue-i18n` (`ar`/`en`/`fr`), `lucide-vue-next` icons (no emojis), and `src/styles/tokens.css`.
-2. Route all Tauri IPC calls through `src/core/physicsBridge.ts`.
-3. Register new modules in `src/modules/registry.ts` and new 3D models in `src/three/models/registry.ts`.
-4. Keep all geological/operational state machines strictly sequential and 100% physics-driven; never break `src-tauri/src/physics/` or `Reset to Default`.
-5. Update `meta/CHANGELOG.md` (English) for notable changes and verify every change with `bun run build` and `(cd src-tauri && cargo check)`.
+Quick mandatory rules:
+1. **Language:** Discuss/reply in clear Arabic; keep code, comments, commits, and `meta/CHANGELOG.md` in English.
+2. **Git & Releases:** NEVER run `git commit`, `git push`, `git tag`, or `release.mjs` unless explicitly requested.
+3. **Stack & UI:** Use `bun` (never `npm`), `vue-i18n` (`ar`/`en`/`fr`), `lucide-vue-next` + `PetroleumIcon.vue` (no emojis), and `src/styles/tokens.css` (native desktop dark/light themes, lazy-loaded instant boot).
+4. **Architecture:** Route all Tauri IPC through `src/core/physicsBridge.ts`; register modules in `src/modules/registry.ts` and 3D models in `src/three/models/registry.ts`.
+5. **Physics:** Keep workflows strictly sequential and 100% physics-driven; never break `src-tauri/src/physics/`, `Reset to Default`, or `IWCF` Well Control.
+6. **Verify:** Run `bun run check && bun run build && (cd src-tauri && cargo check)` after changes. Log notable changes in `meta/CHANGELOG.md`.

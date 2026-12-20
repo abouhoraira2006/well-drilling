@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createPdcBitMesh, type PdcBitAssembly } from "./models/drillBit";
+import { disposeObject3D } from "./models/shared";
 
 export class BitCamScene {
   private renderer: THREE.WebGLRenderer;
@@ -13,6 +14,8 @@ export class BitCamScene {
   private animId: number | null = null;
   private lastTs = 0;
   private phase = 0;
+  private needsRender = true;
+  private disposed = false;
   private container: HTMLElement;
   private resizeObs: ResizeObserver;
   private getState: () => {
@@ -109,8 +112,38 @@ export class BitCamScene {
 
     this.resizeObs = new ResizeObserver(() => this.handleResize());
     this.resizeObs.observe(container);
-    this.animId = requestAnimationFrame(this.tick);
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    this.requestRender();
   }
+
+  private isHidden(): boolean {
+    return (
+      this.disposed ||
+      document.hidden ||
+      this.container.clientWidth === 0 ||
+      this.container.clientHeight === 0
+    );
+  }
+
+  public requestRender = () => {
+    if (this.disposed) return;
+    this.needsRender = true;
+    if (this.animId === null && !this.isHidden()) {
+      this.animId = requestAnimationFrame(this.tick);
+    }
+  };
+
+  private handleVisibilityChange = () => {
+    if (document.hidden) {
+      if (this.animId !== null) {
+        cancelAnimationFrame(this.animId);
+        this.animId = null;
+      }
+      this.lastTs = 0;
+    } else {
+      this.requestRender();
+    }
+  };
 
   private handleResize = () => {
     const w = this.container.clientWidth;
@@ -121,10 +154,21 @@ export class BitCamScene {
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this.renderer.setSize(w, h);
       this.renderer.render(this.scene, this.camera);
+    } else if (this.animId !== null) {
+      cancelAnimationFrame(this.animId);
+      this.animId = null;
+      this.lastTs = 0;
     }
   };
 
   private tick = (ts: number) => {
+    if (this.isHidden()) {
+      this.animId = null;
+      this.lastTs = 0;
+      return;
+    }
+
+    this.needsRender = false;
     if (!this.lastTs) this.lastTs = ts;
     const rawDt = Math.min(0.05, (ts - this.lastTs) / 1000);
     this.lastTs = ts;
@@ -172,12 +216,23 @@ export class BitCamScene {
 
     (this.rockBase.material as THREE.MeshStandardMaterial).color.set(st.formationColor);
     this.renderer.render(this.scene, this.camera);
-    this.animId = requestAnimationFrame(this.tick);
+
+    const activeMotion = st.isRunning && !st.isCasingOrCementing;
+    if (!this.isHidden() && (activeMotion || this.needsRender)) {
+      this.animId = requestAnimationFrame(this.tick);
+    } else {
+      this.animId = null;
+      this.lastTs = 0;
+    }
   };
 
   public dispose() {
+    this.disposed = true;
     if (this.animId !== null) cancelAnimationFrame(this.animId);
+    this.animId = null;
     this.resizeObs.disconnect();
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    disposeObject3D(this.scene);
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement) {
       this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);

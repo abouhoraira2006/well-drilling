@@ -29,6 +29,27 @@
   --radius-xs: 2px;
   --radius-sm: 3px;
   --radius-md: 4px;
+
+  /* Semantic Action & 2D Schematic Tokens (Dark Industrial) */
+  --btn-safe-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(245, 158, 11, 0.14));
+  --btn-safe-bg-hover: rgba(16, 185, 129, 0.34);
+  --btn-safe-border: rgba(16, 185, 129, 0.65);
+  --btn-safe-text: #d1fae5;
+  --btn-danger-bg: rgba(239, 68, 68, 0.16);
+  --btn-danger-bg-hover: rgba(239, 68, 68, 0.3);
+  --btn-danger-border: rgba(239, 68, 68, 0.5);
+  --btn-danger-text: #fecaca;
+  --alert-banner-bg: rgba(239, 68, 68, 0.22);
+  --alert-banner-text: #fecaca;
+
+  --svg-plot-bg: #17171a;
+  --svg-bop-bg: #1f1f23;
+  --svg-bop-stroke: #9898a2;
+  --svg-equip-bg: #1f1f23;
+  --svg-equip-stroke: #9898a2;
+  --svg-mud-opacity: 0.2;
+  --svg-mud-obm-opacity: 0.22;
+  --svg-callout-fill: #f59e0b;
 }
 
 :root[data-theme="light"] {
@@ -54,4 +75,25 @@
   --status-warn: #d97706;
   --status-danger: #dc2626;
   --status-info: #0284c7;
+
+  /* Semantic Action & 2D Schematic Tokens (Light Lab) */
+  --btn-safe-bg: linear-gradient(135deg, rgba(22, 163, 74, 0.14), rgba(217, 119, 6, 0.08));
+  --btn-safe-bg-hover: #16a34a;
+  --btn-safe-border: rgba(22, 163, 74, 0.58);
+  --btn-safe-text: #065f46;
+  --btn-danger-bg: rgba(220, 38, 38, 0.10);
+  --btn-danger-bg-hover: #dc2626;
+  --btn-danger-border: rgba(220, 38, 38, 0.48);
+  --btn-danger-text: #991b1b;
+  --alert-banner-bg: rgba(220, 38, 38, 0.10);
+  --alert-banner-text: #991b1b;
+
+  --svg-plot-bg: #ffffff;
+  --svg-bop-bg: #e4e4e7;
+  --svg-bop-stroke: #3f3f46;
+  --svg-equip-bg: #f4f4f5;
+  --svg-equip-stroke: #52525b;
+  --svg-mud-opacity: 0.26;
+  --svg-mud-obm-opacity: 0.24;
+  --svg-callout-fill: #b45309;
 }

@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   Activity,
+  AlertCircle,
+  BookOpen,
   Box,
   Cpu,
   FolderOpen,
   Layers,
   LayoutGrid,
+  Play,
   Plus,
   Settings,
   ShieldAlert,
+  Trash2,
+  X,
 } from "lucide-vue-next";
 import PetroleumIcon from "../components/icons/PetroleumIcon.vue";
 import { useSim3dStore } from "../stores/sim3dStore";
+import { checkWdrEntryExists, isTauriRuntime } from "../core/workspaceStorage";
+import type { RecentProjectEntry } from "../types/workspace";
+import { fmtDepth } from "../utils/units";
 import {
   SUITE_MODULES,
   type SuiteModuleId,
@@ -23,11 +31,103 @@ import pkg from "../../package.json";
 
 const emit = defineEmits<{
   (e: "select-module", id: SuiteModuleId): void;
+  (e: "open-project", projectId: string): void;
+  (e: "open-dialog"): void;
+  (e: "open-example"): void;
+  (e: "open-file", file: File): void;
 }>();
 
-const { t } = useI18n();
-const { s3d } = useSim3dStore();
+const { t, locale } = useI18n();
+const { s3d, removeRecentProjectEntry, deleteProjectFileEntry } = useSim3dStore();
 const currentVersion = pkg.version;
+const fileInputRef = ref<HTMLInputElement | null>(null);
+const missingFiles = ref<Record<string, boolean>>({});
+const pendingDelete = ref<RecentProjectEntry | null>(null);
+const deletingFile = ref(false);
+
+async function refreshFileExistence() {
+  const entries = s3d.recentProjects;
+  const next: Record<string, boolean> = {};
+  await Promise.all(
+    entries.map(async (entry) => {
+      if (entry.isSeeded) return;
+      const exists = await checkWdrEntryExists(entry);
+      if (!exists) {
+        next[entry.projectId] = true;
+      }
+    })
+  );
+  missingFiles.value = next;
+}
+
+onMounted(() => {
+  void refreshFileExistence();
+});
+
+watch(
+  () => s3d.recentProjects,
+  () => {
+    void refreshFileExistence();
+  }
+);
+
+function triggerOpenWdr() {
+  if (isTauriRuntime()) {
+    emit("open-dialog");
+    return;
+  }
+  fileInputRef.value?.click();
+}
+
+function requestDeleteFile(entry: RecentProjectEntry) {
+  pendingDelete.value = entry;
+}
+
+function cancelDeleteFile() {
+  pendingDelete.value = null;
+}
+
+async function confirmDeleteFile() {
+  const target = pendingDelete.value;
+  if (!target || deletingFile.value) return;
+  deletingFile.value = true;
+  try {
+    await deleteProjectFileEntry(target);
+    pendingDelete.value = null;
+  } finally {
+    deletingFile.value = false;
+  }
+}
+
+function handleFileInput(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  emit("open-file", file);
+}
+
+function modeLabel(activeModule: "well-drilling" | "well-control"): string {
+  return activeModule === "well-control"
+    ? t("modules.well-control.title")
+    : t("modules.well-drilling.title");
+}
+
+function formatUpdatedAt(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat(locale.value === "ar" ? "ar-DZ" : locale.value, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 16).replace("T", " ");
+  }
+}
 
 const readyModules = computed(() =>
   SUITE_MODULES.filter((m) => m.status === "active" || m.status === "beta")
@@ -100,6 +200,31 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
           <Box :size="14" />
           <span class="rail-cta-lbl">{{ t("modules.equipment-library.title") }}</span>
         </button>
+
+        <input
+          ref="fileInputRef"
+          type="file"
+          accept=".wdr,.json,application/json"
+          class="hidden-file-input"
+          @change="handleFileInput"
+        />
+        <button
+          type="button"
+          class="rail-cta"
+          @click="triggerOpenWdr"
+        >
+          <FolderOpen :size="14" />
+          <span class="rail-cta-lbl">{{ t("workspace.openFile") }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="rail-cta"
+          @click="emit('open-example')"
+        >
+          <BookOpen :size="14" />
+          <span class="rail-cta-lbl">{{ t("hub.openExampleBtn") }}</span>
+        </button>
       </div>
 
       <div class="rail-spacer"></div>
@@ -124,9 +249,10 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
         </div>
 
         <div class="tpl-grid">
-          <article
+          <button
             v-for="mod in readyModules"
             :key="mod.id"
+            type="button"
             class="tpl-tile"
             @click="emit('select-module', mod.id)"
           >
@@ -142,7 +268,7 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
               </span>
             </div>
             <p>{{ t(mod.descriptionKey) }}</p>
-          </article>
+          </button>
         </div>
       </section>
 
@@ -150,6 +276,10 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
       <section class="hub-section recent-section">
         <div class="sec-hdr">
           <h2>{{ t("hub.recentTitle") }}</h2>
+          <button class="hdr-open-btn" @click="triggerOpenWdr">
+            <FolderOpen :size="13" />
+            <span>{{ t("workspace.openFile") }}</span>
+          </button>
         </div>
 
         <div class="recent-box">
@@ -157,10 +287,102 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
             <span>{{ t("hub.recentColName") }}</span>
             <span>{{ t("hub.recentColDepth") }}</span>
             <span>{{ t("hub.recentColMode") }}</span>
+            <span>{{ t("hub.recentColUpdated") }}</span>
+            <span class="col-actions">{{ t("hub.recentColActions") }}</span>
           </div>
-          <div class="recent-empty">
+
+          <div v-if="s3d.recentProjects.length > 0" class="recent-list" role="list">
+            <div
+              v-for="entry in s3d.recentProjects"
+              :key="entry.projectId"
+              class="recent-row"
+              :class="{ missing: missingFiles[entry.projectId] }"
+              role="listitem"
+            >
+              <button
+                type="button"
+                class="recent-row-main"
+                :disabled="Boolean(missingFiles[entry.projectId])"
+                @click="emit('open-project', entry.projectId)"
+              >
+                <div class="recent-name-cell">
+                  <span class="recent-name">{{ entry.name }}</span>
+                  <span v-if="entry.isSeeded" class="example-tag">{{ t("workspace.exampleBadge") }}</span>
+                  <span v-if="missingFiles[entry.projectId]" class="missing-tag">
+                    <AlertCircle :size="11" />
+                    <span>{{ t("workspace.fileMissing") }}</span>
+                  </span>
+                </div>
+                <span class="mono recent-depth">
+                  {{ fmtDepth(entry.currentDepthM, s3d.unitSystem, 0) }} / {{ fmtDepth(entry.targetDepthM, s3d.unitSystem, 0) }}
+                </span>
+                <span class="recent-mode">{{ modeLabel(entry.activeModule) }}</span>
+                <span class="mono recent-date">{{ formatUpdatedAt(entry.updatedAt) }}</span>
+              </button>
+              <div class="recent-row-actions">
+                <button
+                  type="button"
+                  class="row-act-btn primary"
+                  :disabled="Boolean(missingFiles[entry.projectId])"
+                  :title="t('workspace.open')"
+                  @click="emit('open-project', entry.projectId)"
+                >
+                  <Play :size="12" />
+                  <span>{{ t("workspace.open") }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="row-act-btn"
+                  :title="t('hub.removeRecent')"
+                  :aria-label="t('hub.removeRecent')"
+                  @click="removeRecentProjectEntry(entry.projectId)"
+                >
+                  <X :size="12" />
+                </button>
+                <button
+                  v-if="!entry.isSeeded"
+                  type="button"
+                  class="row-act-btn danger"
+                  :title="t('hub.deleteProjectFile')"
+                  :aria-label="t('hub.deleteProjectFile')"
+                  @click="requestDeleteFile(entry)"
+                >
+                  <Trash2 :size="12" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="recent-empty">
             <FolderOpen :size="15" />
             <span>{{ t("hub.recentEmpty") }}</span>
+            <button type="button" class="empty-open-btn" @click="triggerOpenWdr">
+              {{ t("workspace.openFile") }}
+            </button>
+            <button type="button" class="empty-open-btn secondary" @click="emit('open-example')">
+              {{ t("hub.openExampleBtn") }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Delete File Confirmation Bar -->
+        <div v-if="pendingDelete" class="delete-confirm-bar" role="alertdialog" aria-modal="false">
+          <span class="delete-confirm-msg">
+            {{ t("hub.deleteConfirmMsg", { name: pendingDelete.name }) }}
+          </span>
+          <div class="delete-confirm-actions">
+            <button type="button" class="row-act-btn" @click="cancelDeleteFile">
+              {{ t("workspace.cancel") }}
+            </button>
+            <button
+              type="button"
+              class="row-act-btn danger solid"
+              :disabled="deletingFile"
+              @click="confirmDeleteFile"
+            >
+              <Trash2 :size="12" />
+              <span>{{ t("hub.deleteConfirmBtn") }}</span>
+            </button>
           </div>
         </div>
       </section>
@@ -172,16 +394,17 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
         </div>
 
         <div class="upcoming-grid">
-          <div
+          <button
             v-for="mod in upcomingModules"
             :key="mod.id"
+            type="button"
             class="up-tile"
             @click="emit('select-module', mod.id)"
           >
             <component :is="iconFor(mod.icon)" :size="14" class="up-ico" />
             <span class="up-title">{{ t(mod.titleKey) }}</span>
             <span class="up-soon">{{ t("app.soonBadge") }}</span>
-          </div>
+          </button>
         </div>
       </section>
     </div>
@@ -399,6 +622,9 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
   flex-direction: column;
   gap: 6px;
   cursor: pointer;
+  text-align: start;
+  font-family: var(--font-sans);
+  width: 100%;
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 
@@ -474,9 +700,34 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
   overflow: hidden;
 }
 
+.hidden-file-input {
+  display: none;
+}
+
+.hdr-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.hdr-open-btn:hover {
+  border-color: var(--oil-gold);
+  color: var(--oil-gold);
+}
+
 .recent-cols {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: minmax(180px, 2fr) minmax(110px, 1fr) minmax(120px, 1.2fr) minmax(120px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
   padding: 7px 12px;
   font-size: 0.69rem;
   font-weight: 700;
@@ -485,11 +736,222 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
   background: var(--bg-elevated);
 }
 
+.col-actions {
+  text-align: end;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.recent-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  transition: background 0.12s ease;
+}
+
+.recent-row:last-child {
+  border-bottom: none;
+}
+
+.recent-row:hover {
+  background: var(--bg-elevated);
+}
+
+.recent-row.missing {
+  opacity: 0.72;
+}
+
+.recent-row-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(105px, 1fr) minmax(110px, 1.2fr) minmax(110px, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 5px 8px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.recent-row-main:disabled {
+  cursor: not-allowed;
+}
+
+.recent-row-main:focus-visible,
+.tpl-tile:focus-visible,
+.up-tile:focus-visible,
+.row-act-btn:focus-visible {
+  outline: 2px solid var(--oil-gold);
+  outline-offset: -2px;
+}
+
+.recent-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.recent-name {
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.example-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--info-cyan);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+.missing-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--gas-red);
+  border: 1px solid var(--gas-red);
+  border-radius: var(--radius-xs);
+  padding: 1px 5px;
+  flex-shrink: 0;
+}
+
+.recent-depth,
+.recent-date {
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+}
+
+.recent-mode {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.row-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+
+.row-act-btn.primary:hover {
+  border-color: var(--oil-gold);
+  color: var(--oil-gold);
+}
+
+.row-act-btn.danger:hover {
+  border-color: var(--gas-red);
+  color: var(--gas-red);
+}
+
+.row-act-btn.danger.solid {
+  background: var(--gas-red);
+  border-color: var(--gas-red);
+  color: #ffffff;
+}
+
+.row-act-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.delete-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gas-red);
+  background: var(--bg-elevated);
+  font-size: 0.73rem;
+  color: var(--text-primary);
+}
+
+.delete-confirm-msg {
+  font-weight: 600;
+}
+
+.delete-confirm-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.empty-open-btn.secondary {
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.empty-open-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--oil-gold);
+  background: transparent;
+  color: var(--oil-gold);
+  font-family: var(--font-sans);
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+
+@media (max-width: 960px) {
+  .recent-cols {
+    grid-template-columns: minmax(140px, 1.8fr) minmax(95px, 1fr) auto;
+  }
+
+  .recent-row-main {
+    grid-template-columns: minmax(140px, 1.8fr) minmax(95px, 1fr);
+  }
+
+  .recent-cols span:nth-child(3),
+  .recent-cols span:nth-child(4),
+  .recent-mode,
+  .recent-date {
+    display: none;
+  }
+}
+
 .recent-empty {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 20px 14px;
   font-size: 0.74rem;
@@ -511,7 +973,9 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
   border: 1px solid var(--border-subtle);
   background: var(--bg-secondary);
   color: var(--text-secondary);
+  font-family: var(--font-sans);
   font-size: 0.73rem;
+  text-align: start;
   cursor: pointer;
 }
 

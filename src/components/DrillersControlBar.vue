@@ -552,9 +552,9 @@ function openLotModal() {
 
 .reset-default-btn {
   width: 100%;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(245, 158, 11, 0.14));
-  border: 1px solid rgba(16, 185, 129, 0.65);
-  color: #d1fae5;
+  background: var(--btn-safe-bg);
+  border: 1px solid var(--btn-safe-border);
+  color: var(--btn-safe-text);
   padding: 5px 6px;
   border-radius: 6px;
   font-family: var(--font-sans);
@@ -567,15 +567,15 @@ function openLotModal() {
 }
 
 .reset-default-btn:hover {
-  background: rgba(16, 185, 129, 0.34);
+  background: var(--btn-safe-bg-hover);
   color: #fff;
 }
 
 .restart-zero-btn {
   width: 100%;
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-  color: #fecaca;
+  background: var(--btn-danger-bg);
+  border: 1px solid var(--btn-danger-border);
+  color: var(--btn-danger-text);
   padding: 5px 6px;
   border-radius: 6px;
   font-family: var(--font-sans);
@@ -588,7 +588,7 @@ function openLotModal() {
 }
 
 .restart-zero-btn:hover {
-  background: rgba(239, 68, 68, 0.28);
+  background: var(--btn-danger-bg-hover);
   color: #fff;
 }
 
@@ -740,9 +740,9 @@ function openLotModal() {
 }
 
 .op-btn.danger {
-  border-color: var(--gas-red);
-  background: rgba(239, 68, 68, 0.22);
-  color: #fecaca;
+  border-color: var(--btn-danger-border);
+  background: var(--btn-danger-bg);
+  color: var(--btn-danger-text);
 }
 
 .guided-glow {

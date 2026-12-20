@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { FileText, Home, Settings } from "lucide-vue-next";
+import { FileDown, FileText, FolderOpen, Home, Save, Settings } from "lucide-vue-next";
 import PetroleumIcon from "./icons/PetroleumIcon.vue";
 import { useSim3dStore, type WellControlScenario } from "../stores/sim3dStore";
+import { isTauriRuntime } from "../core/workspaceStorage";
 import CustomSelect from "./CustomSelect.vue";
 
 const { t, tm } = useI18n();
+const fileInputRef = ref<HTMLInputElement | null>(null);
 
 const {
   s3d,
@@ -14,7 +16,26 @@ const {
   currentStepIndex,
   goToHub,
   loadWellControlScenario,
+  saveCurrentProject,
+  openProjectWithDialog,
+  openProjectFromFile,
 } = useSim3dStore();
+
+function triggerOpenFile() {
+  if (isTauriRuntime()) {
+    void openProjectWithDialog();
+    return;
+  }
+  fileInputRef.value?.click();
+}
+
+async function handleFileSelected(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  await openProjectFromFile(file);
+}
 
 const isDrillingOrWc = computed(
   () =>
@@ -66,9 +87,54 @@ const progressPct = computed(() => {
           <h1 class="brand-title">{{ t("app.title") }}</h1>
           <p class="brand-sub">{{ t("app.subtitle") }}</p>
         </div>
+
+        <div
+          v-if="isDrillingOrWc"
+          class="project-pill"
+          :class="{ dirty: s3d.isWorkspaceDirty }"
+          :title="s3d.isWorkspaceDirty ? t('workspace.unsavedChanges') : t('workspace.savedState')"
+        >
+          <span v-if="s3d.isWorkspaceDirty" class="dirty-dot" aria-label="unsaved">•</span>
+          <span class="project-name">{{ s3d.currentProjectName }}</span>
+          <span class="project-ext mono">.wdr</span>
+        </div>
       </div>
 
       <div class="mode-controls">
+        <div v-if="isDrillingOrWc" class="ws-actions">
+          <input
+            ref="fileInputRef"
+            type="file"
+            accept=".wdr,.json,application/json"
+            class="hidden-file-input"
+            @change="handleFileSelected"
+          />
+          <button
+            class="ws-btn"
+            :class="{ 'is-dirty': s3d.isWorkspaceDirty }"
+            :title="t('workspace.saveShortcut')"
+            @click="saveCurrentProject()"
+          >
+            <Save :size="14" />
+            <span>{{ t("workspace.save") }}</span>
+          </button>
+          <button
+            class="ws-btn"
+            :title="t('workspace.saveAs')"
+            @click="s3d.saveAsModalOpen = true"
+          >
+            <FileDown :size="14" />
+            <span>{{ t("workspace.saveAs") }}</span>
+          </button>
+          <button
+            class="ws-btn"
+            :title="t('workspace.openFile')"
+            @click="triggerOpenFile"
+          >
+            <FolderOpen :size="14" />
+            <span>{{ t("workspace.open") }}</span>
+          </button>
+        </div>
         <CustomSelect
           v-if="isDrillingOrWc && s3d.primaryModule === 'well_control'"
           :model-value="s3d.wcScenario"
@@ -257,6 +323,79 @@ const progressPct = computed(() => {
 .brand-sub {
   font-size: 0.66rem;
   color: var(--text-secondary);
+}
+
+.project-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 240px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.project-pill.dirty {
+  border-color: var(--oil-gold);
+  color: var(--text-primary);
+}
+
+.dirty-dot {
+  color: var(--oil-gold);
+  font-weight: 900;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.project-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.project-ext {
+  font-size: 0.64rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.ws-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hidden-file-input {
+  display: none;
+}
+
+.ws-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  font-family: var(--font-sans);
+  font-size: 0.71rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ws-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.ws-btn.is-dirty {
+  border-color: var(--oil-gold);
+  color: var(--oil-gold);
 }
 
 .primary-switcher {
