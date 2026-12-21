@@ -460,7 +460,8 @@
       "futureVersion": "Ce fichier .wdr utilise une version plus récente (v{version}). Mettez à jour l'application avant de l'ouvrir.",
       "futureVersionOverwrite": "Enregistrement bloqué : refus d'écraser une version de schéma plus récente.",
       "malformed": "Impossible d'ouvrir le fichier : données requises manquantes ou invalides ({detail}).",
-      "saveFailed": "Échec de l'enregistrement du projet. Veuillez réessayer."
+      "saveFailed": "Échec de l'enregistrement du projet. Veuillez réessayer.",
+      "reauthorizeRequired": "Session redémarrée : veuillez resélectionner ce fichier .wdr pour autoriser l'accès."
     }
   }
 }

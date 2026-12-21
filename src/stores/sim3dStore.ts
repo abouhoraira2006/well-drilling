@@ -34,13 +34,14 @@ import {
   generateProjectId,
   isTauriRuntime,
   listRecentProjects,
-  loadWdrFromPath,
   loadWdrProjectById,
+  parseAndValidateWdr,
   projectToRecentEntry,
   readWdrFromFile,
   removeRecentProject,
   sanitizeFileName,
   saveWdrProject,
+  serializeWdrProject,
   upsertRecentProject,
 } from "../core/workspaceStorage";
 
@@ -377,6 +378,9 @@ function mapWdrErrorNotice(res: Extract<WdrParseResult, { ok: false }>): Workspa
   }
   if (res.code === "invalid_schema_version") {
     return { kind: "error", messageKey: "workspace.errors.invalidVersion" };
+  }
+  if (res.code === "unauthorized_path") {
+    return { kind: "info", messageKey: "workspace.errors.reauthorizeRequired" };
   }
   return {
     kind: "error",
@@ -1272,15 +1276,36 @@ export function useSim3dStore() {
 
       if (downloadFile) {
         if (isTauriRuntime()) {
-          const chosen = await physicsApi.pickSaveWdrPath(sanitizeFileName(cleanName));
-          if (!chosen) {
+          const json = serializeWdrProject(snapshot);
+          const chosenPath = await physicsApi.pickAndSaveWdrAs(
+            sanitizeFileName(cleanName),
+            json
+          );
+          if (!chosenPath) {
             return false;
           }
-          targetPath = chosen;
-          exportedName = chosen.split(/[\\/]/).pop() ?? sanitizeFileName(cleanName);
-        } else {
-          exportedName = exportWdrToDownload(snapshot, cleanName);
+          exportedName = chosenPath.split(/[\\/]/).pop() ?? sanitizeFileName(cleanName);
+          let recent: RecentProjectEntry[];
+          try {
+            recent = upsertRecentProject(
+              projectToRecentEntry(snapshot, exportedName, chosenPath)
+            );
+          } catch {
+            recent = listRecentProjects();
+          }
+          s3d.currentProjectId = snapshot.projectId;
+          s3d.currentProjectName = snapshot.name;
+          s3d.currentProjectCreatedAt = snapshot.createdAt;
+          s3d.currentProjectUpdatedAt = snapshot.updatedAt;
+          s3d.currentProjectFileName = exportedName;
+          s3d.currentProjectPath = chosenPath;
+          s3d.recentProjects = recent;
+          s3d.saveAsModalOpen = false;
+          markWorkspaceClean();
+          showWorkspaceNotice("success", "workspace.notices.savedAs", { name: snapshot.name });
+          return true;
         }
+        exportedName = exportWdrToDownload(snapshot, cleanName);
       }
 
       const res = await saveWdrProject(snapshot, {
@@ -1431,6 +1456,10 @@ export function useSim3dStore() {
     const entry = s3d.recentProjects.find((p) => p.projectId === projectId);
     const res = await loadWdrProjectById(projectId, entry?.filePath ?? null);
     if (!res.ok) {
+      if (res.code === "unauthorized_path" && isTauriRuntime()) {
+        showWorkspaceNotice("info", "workspace.errors.reauthorizeRequired");
+        return openProjectWithDialog();
+      }
       const notice = mapWdrErrorNotice(res);
       showWorkspaceNotice(notice.kind, notice.messageKey, notice.params);
       return false;
@@ -1448,23 +1477,23 @@ export function useSim3dStore() {
 
   async function openProjectWithDialog(): Promise<boolean> {
     if (!isTauriRuntime()) return false;
-    const chosenPath = await physicsApi.pickOpenWdrPath();
-    if (!chosenPath) return false;
-    const res = await loadWdrFromPath(chosenPath);
+    const picked = await physicsApi.pickAndOpenWdr();
+    if (!picked) return false;
+    const res = parseAndValidateWdr(picked.content);
     if (!res.ok) {
       const notice = mapWdrErrorNotice(res);
       showWorkspaceNotice(notice.kind, notice.messageKey, notice.params);
       return false;
     }
-    const fileName = chosenPath.split(/[\\/]/).pop() ?? sanitizeFileName(res.project.name);
+    const fileName = picked.path.split(/[\\/]/).pop() ?? sanitizeFileName(res.project.name);
     const ok = await hydrateFromWdrProject(res.project, {
       sourceFileName: fileName,
-      sourceFilePath: chosenPath,
+      sourceFilePath: picked.path,
     });
     if (!ok) return false;
     try {
       s3d.recentProjects = upsertRecentProject(
-        projectToRecentEntry(res.project, fileName, chosenPath)
+        projectToRecentEntry(res.project, fileName, picked.path)
       );
     } catch {
       // Isolate recent-index errors
@@ -1497,10 +1526,11 @@ export function useSim3dStore() {
   }
 
   async function deleteProjectFileEntry(entry: RecentProjectEntry): Promise<void> {
-    s3d.recentProjects = await deleteWdrProjectStorage(
-      entry.projectId,
-      entry.filePath ?? null
-    );
+    if (entry.isSeeded || entry.filePath) {
+      removeRecentProjectEntry(entry.projectId);
+      return;
+    }
+    s3d.recentProjects = await deleteWdrProjectStorage(entry.projectId);
   }
 
   function goToHub() {

@@ -1,11 +1,14 @@
 use crate::physics::campaign::{CampaignState, KillSheetResult};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
 
 pub const CURRENT_WDR_SCHEMA_VERSION: i64 = 1;
 pub const MAX_WDR_FILE_BYTES: usize = 5 * 1024 * 1024; // 5 MB
@@ -517,38 +520,203 @@ pub fn delete_wdr_project(app: tauri::AppHandle, project_id: String) -> Result<(
     Ok(())
 }
 
-#[tauri::command]
-pub fn save_wdr_to_path(path: String, content: String) -> Result<String, String> {
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PickedWdrFile {
+    pub path: String,
+    pub content: String,
+}
+
+/// In-memory set of external `.wdr` file paths explicitly authorized by the user
+/// via native OS Open/Save-As dialogs during the current application session.
+#[derive(Default)]
+pub struct AuthorizedPaths(pub Mutex<HashSet<PathBuf>>);
+
+impl AuthorizedPaths {
+    pub fn authorize(&self, path: &Path) -> Result<PathBuf, String> {
+        let normalized = normalize_wdr_path(path)?;
+        let mut guard = self
+            .0
+            .lock()
+            .map_err(|_| "Failed to lock AuthorizedPaths".to_string())?;
+        guard.insert(normalized.clone());
+        Ok(normalized)
+    }
+
+    pub fn is_authorized(&self, path: &Path) -> Result<PathBuf, String> {
+        let normalized = normalize_wdr_path(path)?;
+        let guard = self
+            .0
+            .lock()
+            .map_err(|_| "Failed to lock AuthorizedPaths".to_string())?;
+        if guard.contains(&normalized) {
+            Ok(normalized)
+        } else {
+            Err("Unauthorized .wdr file path: please re-select the file using the Open or Save As dialog".to_string())
+        }
+    }
+}
+
+/// Validates that a filesystem path is absolute, contains no `..` traversal,
+/// ends with `.wdr` (case-insensitive), and resolves to a canonical path.
+pub fn normalize_wdr_path(path: &Path) -> Result<PathBuf, String> {
+    if path.as_os_str().is_empty() {
+        return Err("Target file path cannot be empty".to_string());
+    }
+    if !path.is_absolute() {
+        return Err("Relative .wdr file paths are not allowed".to_string());
+    }
+    if path
+        .components()
+        .any(|c| matches!(c, Component::ParentDir))
+    {
+        return Err("Path traversal ('..') is not allowed in .wdr paths".to_string());
+    }
+    let has_wdr_ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("wdr"))
+        .unwrap_or(false);
+    if !has_wdr_ext {
+        return Err("Only .wdr project files are permitted".to_string());
+    }
+
+    if path.exists() {
+        fs::canonicalize(path).map_err(|e| format!("Failed resolving .wdr file path: {e}"))
+    } else {
+        let file_name = path
+            .file_name()
+            .ok_or_else(|| "Target .wdr path has no file name".to_string())?;
+        let parent = path
+            .parent()
+            .ok_or_else(|| "Target .wdr path has no parent directory".to_string())?;
+        if !parent.exists() {
+            return Err("Target parent directory does not exist".to_string());
+        }
+        let canon_parent = fs::canonicalize(parent)
+            .map_err(|e| format!("Failed resolving parent directory: {e}"))?;
+        Ok(canon_parent.join(file_name))
+    }
+}
+
+fn sanitize_dialog_file_name(raw: Option<String>) -> String {
+    let cleaned: String = raw
+        .unwrap_or_default()
+        .trim()
+        .chars()
+        .filter(|c| !matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') && !c.is_control())
+        .collect();
+    let trimmed = cleaned.trim();
+    let base = if trimmed.is_empty() { "well-project" } else { trimmed };
+    if base.to_ascii_lowercase().ends_with(".wdr") {
+        base.to_string()
+    } else {
+        format!("{base}.wdr")
+    }
+}
+
+pub fn save_wdr_to_authorized_path(
+    authorized: &AuthorizedPaths,
+    path: &str,
+    content: &str,
+) -> Result<String, String> {
     let trimmed = path.trim();
     if trimmed.is_empty() {
         return Err("Target file path cannot be empty".to_string());
     }
-    validate_wdr_payload(&content)?;
-    let target = PathBuf::from(trimmed);
-    atomic_write_wdr_file(&target, &content)?;
-    Ok(target.to_string_lossy().into_owned())
+    let norm = authorized.is_authorized(Path::new(trimmed))?;
+    validate_wdr_payload(content)?;
+    atomic_write_wdr_file(&norm, content)?;
+    let final_norm = authorized.authorize(&norm).unwrap_or(norm);
+    Ok(final_norm.to_string_lossy().into_owned())
 }
 
-#[tauri::command]
-pub fn load_wdr_from_path(path: String) -> Result<String, String> {
+pub fn load_wdr_from_authorized_path(
+    authorized: &AuthorizedPaths,
+    path: &str,
+) -> Result<String, String> {
     let trimmed = path.trim();
     if trimmed.is_empty() {
         return Err("Source file path cannot be empty".to_string());
     }
-    read_and_validate_wdr_file(&PathBuf::from(trimmed))
+    let norm = authorized.is_authorized(Path::new(trimmed))?;
+    read_and_validate_wdr_file(&norm)
 }
 
 #[tauri::command]
-pub fn delete_wdr_at_path(path: String) -> Result<(), String> {
-    let trimmed = path.trim();
-    if trimmed.is_empty() {
-        return Ok(());
-    }
-    let target = PathBuf::from(trimmed);
-    if target.exists() {
-        fs::remove_file(&target).map_err(|e| format!("Failed deleting .wdr file: {e}"))?;
-    }
-    Ok(())
+pub async fn pick_and_open_wdr(
+    app: tauri::AppHandle,
+    authorized: tauri::State<'_, AuthorizedPaths>,
+) -> Result<Option<PickedWdrFile>, String> {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .add_filter("Well Drilling Project (.wdr)", &["wdr"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|e| format!("Failed opening file dialog: {e}"))?;
+
+    let Some(file_path) = picked else {
+        return Ok(None);
+    };
+    let raw_path = file_path
+        .into_path()
+        .map_err(|e| format!("Selected file path is not a local filesystem path: {e}"))?;
+    let norm = authorized.authorize(&raw_path)?;
+    let content = read_and_validate_wdr_file(&norm)?;
+    Ok(Some(PickedWdrFile {
+        path: norm.to_string_lossy().into_owned(),
+        content,
+    }))
+}
+
+#[tauri::command]
+pub async fn pick_and_save_wdr_as(
+    app: tauri::AppHandle,
+    authorized: tauri::State<'_, AuthorizedPaths>,
+    default_file_name: Option<String>,
+    content: String,
+) -> Result<Option<String>, String> {
+    validate_wdr_payload(&content)?;
+    let safe_name = sanitize_dialog_file_name(default_file_name);
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_file_name(safe_name)
+            .add_filter("Well Drilling Project (.wdr)", &["wdr"])
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| format!("Failed opening save dialog: {e}"))?;
+
+    let Some(file_path) = picked else {
+        return Ok(None);
+    };
+    let raw_path = file_path
+        .into_path()
+        .map_err(|e| format!("Selected save path is not a local filesystem path: {e}"))?;
+    let norm = authorized.authorize(&raw_path)?;
+    atomic_write_wdr_file(&norm, &content)?;
+    let final_norm = authorized.authorize(&norm).unwrap_or(norm);
+    Ok(Some(final_norm.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+pub fn save_wdr_to_path(
+    authorized: tauri::State<'_, AuthorizedPaths>,
+    path: String,
+    content: String,
+) -> Result<String, String> {
+    save_wdr_to_authorized_path(&authorized, &path, &content)
+}
+
+#[tauri::command]
+pub fn load_wdr_from_path(
+    authorized: tauri::State<'_, AuthorizedPaths>,
+    path: String,
+) -> Result<String, String> {
+    load_wdr_from_authorized_path(&authorized, &path)
 }
 
 #[tauri::command]
@@ -560,7 +728,9 @@ pub fn check_wdr_exists(
     if let Some(p) = file_path {
         let trimmed = p.trim();
         if !trimmed.is_empty() {
-            return Path::new(trimmed).is_file();
+            return normalize_wdr_path(Path::new(trimmed))
+                .map(|norm| norm.is_file())
+                .unwrap_or(false);
         }
     }
     match project_file_path(&app, &project_id) {
@@ -687,6 +857,69 @@ mod tests {
         fs::write(&target, future.as_bytes()).unwrap();
         let err = atomic_write_wdr_file(&target, &second).unwrap_err();
         assert!(err.contains("future schemaVersion"));
+
+        let _ = fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn normalize_wdr_path_rejects_traversal_relative_and_non_wdr_extensions() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "wdr_norm_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&temp_dir);
+        fs::create_dir_all(&temp_dir).unwrap();
+
+        // Relative paths
+        assert!(normalize_wdr_path(Path::new("project.wdr")).is_err());
+        assert!(normalize_wdr_path(Path::new("sub/project.wdr")).is_err());
+
+        // Traversal attempts
+        let traversal = temp_dir.join("..").join("escape.wdr");
+        assert!(normalize_wdr_path(&traversal).is_err());
+
+        // Non-.wdr extensions
+        assert!(normalize_wdr_path(&temp_dir.join("project.json")).is_err());
+        assert!(normalize_wdr_path(&temp_dir.join("secret.txt")).is_err());
+        assert!(normalize_wdr_path(&temp_dir.join("noext")).is_err());
+        assert!(normalize_wdr_path(&temp_dir.join("project.wdr.bak")).is_err());
+
+        // Valid .wdr and case-insensitive .WDR
+        assert!(normalize_wdr_path(&temp_dir.join("valid.wdr")).is_ok());
+        assert!(normalize_wdr_path(&temp_dir.join("VALID.WDR")).is_ok());
+
+        let _ = fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn authorized_paths_rejects_unauthorized_and_allows_authorized_wdr() {
+        let temp_dir = std::env::temp_dir().join(format!(
+            "wdr_auth_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&temp_dir);
+        fs::create_dir_all(&temp_dir).unwrap();
+
+        let target = temp_dir.join("authorized_well.wdr");
+        let target_str = target.to_string_lossy().into_owned();
+        let payload = valid_sample_wdr_json(1, "auth-proj-01", 900.0);
+
+        let auth = AuthorizedPaths::default();
+
+        // Unauthorized save and load must be rejected
+        let save_err = save_wdr_to_authorized_path(&auth, &target_str, &payload).unwrap_err();
+        assert!(save_err.contains("Unauthorized"));
+
+        fs::write(&target, payload.as_bytes()).unwrap();
+        let load_err = load_wdr_from_authorized_path(&auth, &target_str).unwrap_err();
+        assert!(load_err.contains("Unauthorized"));
+
+        // Authorize via AuthorizedPaths and verify save + load succeed
+        let norm = auth.authorize(&target).unwrap();
+        let saved = save_wdr_to_authorized_path(&auth, &norm.to_string_lossy(), &payload).unwrap();
+        assert!(saved.ends_with("authorized_well.wdr"));
+        let loaded = load_wdr_from_authorized_path(&auth, &target_str).unwrap();
+        assert!(loaded.contains("auth-proj-01"));
 
         let _ = fs::remove_dir_all(&temp_dir);
     }

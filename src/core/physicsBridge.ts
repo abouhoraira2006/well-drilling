@@ -15,6 +15,11 @@ import type {
   WellControlCheck,
 } from "../types/physics";
 
+export interface PickedWdrFile {
+  path: string;
+  content: string;
+}
+
 /**
  * Centralized IPC bridge for all Rust physics & equipment commands.
  * Future Web/WASM builds or additional petroleum modules route through here.
@@ -130,27 +135,19 @@ export const physicsBridge = {
   loadWdrFromPath(path: string): Promise<string> {
     return invoke("load_wdr_from_path", { path });
   },
-  deleteWdrAtPath(path: string): Promise<void> {
-    return invoke("delete_wdr_at_path", { path });
-  },
   checkWdrExists(projectId: string, filePath?: string | null): Promise<boolean> {
     return invoke("check_wdr_exists", { projectId, filePath: filePath ?? null });
   },
-  async pickSaveWdrPath(defaultPath?: string): Promise<string | null> {
-    const { save } = await import("@tauri-apps/plugin-dialog");
-    const chosen = await save({
-      defaultPath,
-      filters: [{ name: "Well Drilling Project (.wdr)", extensions: ["wdr"] }],
+  pickAndSaveWdrAs(
+    defaultFileName: string | undefined,
+    content: string
+  ): Promise<string | null> {
+    return invoke("pick_and_save_wdr_as", {
+      defaultFileName: defaultFileName ?? null,
+      content,
     });
-    return typeof chosen === "string" && chosen.trim().length > 0 ? chosen : null;
   },
-  async pickOpenWdrPath(): Promise<string | null> {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const chosen = await open({
-      multiple: false,
-      directory: false,
-      filters: [{ name: "Well Drilling Project (.wdr)", extensions: ["wdr", "json"] }],
-    });
-    return typeof chosen === "string" && chosen.trim().length > 0 ? chosen : null;
+  pickAndOpenWdr(): Promise<PickedWdrFile | null> {
+    return invoke("pick_and_open_wdr");
   },
 };

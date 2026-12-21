@@ -728,10 +728,14 @@ export async function loadWdrProjectById(
         : await physicsBridge.loadWdrProject(projectId);
       return parseAndValidateWdr(raw);
     } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      if (detail.includes("Unauthorized")) {
+        return { ok: false, code: "unauthorized_path", detail };
+      }
       return {
         ok: false,
         code: "invalid_json",
-        detail: err instanceof Error ? err.message : String(err),
+        detail,
       };
     }
   }
@@ -753,6 +757,9 @@ export async function loadWdrFromPath(path: string): Promise<WdrParseResult> {
     return parseAndValidateWdr(raw);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
+    if (detail.includes("Unauthorized")) {
+      return { ok: false, code: "unauthorized_path", detail };
+    }
     if (detail.includes("maximum") || detail.includes("MAX_WDR_FILE_BYTES")) {
       return { ok: false, code: "file_too_large", detail };
     }
@@ -764,13 +771,10 @@ export async function loadWdrFromPath(path: string): Promise<WdrParseResult> {
 }
 
 export async function deleteWdrProjectStorage(
-  projectId: string,
-  filePath?: string | null
+  projectId: string
 ): Promise<RecentProjectEntry[]> {
   if (isTauriRuntime()) {
-    if (filePath) {
-      await physicsBridge.deleteWdrAtPath(filePath);
-    } else if (isValidProjectId(projectId)) {
+    if (isValidProjectId(projectId)) {
       await physicsBridge.deleteWdrProject(projectId);
     }
   } else {

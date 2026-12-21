@@ -140,7 +140,8 @@ export type WdrValidationErrorCode =
   | "missing_workspace"
   | "missing_well"
   | "missing_modules"
-  | "invalid_module_payload";
+  | "invalid_module_payload"
+  | "unauthorized_path";
 
 export type WdrParseResult =
   | { ok: true; project: WdrProjectFile }

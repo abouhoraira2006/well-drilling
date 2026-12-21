@@ -10,6 +10,7 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(workspace::AuthorizedPaths::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -39,9 +40,10 @@ pub fn run() {
             workspace::save_wdr_project,
             workspace::load_wdr_project,
             workspace::delete_wdr_project,
+            workspace::pick_and_open_wdr,
+            workspace::pick_and_save_wdr_as,
             workspace::save_wdr_to_path,
             workspace::load_wdr_from_path,
-            workspace::delete_wdr_at_path,
             workspace::check_wdr_exists,
         ])
         .run(tauri::generate_context!())

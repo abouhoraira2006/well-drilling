@@ -80,6 +80,7 @@ function triggerOpenWdr() {
 }
 
 function requestDeleteFile(entry: RecentProjectEntry) {
+  if (entry.isSeeded || entry.filePath) return;
   pendingDelete.value = entry;
 }
 
@@ -340,7 +341,7 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
                   <X :size="12" />
                 </button>
                 <button
-                  v-if="!entry.isSeeded"
+                  v-if="!entry.isSeeded && !entry.filePath"
                   type="button"
                   class="row-act-btn danger"
                   :title="t('hub.deleteProjectFile')"

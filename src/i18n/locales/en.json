@@ -460,7 +460,8 @@
       "futureVersion": "This .wdr file uses a newer schema version (v{version}). Update the app before opening it.",
       "futureVersionOverwrite": "Save blocked: refusing to overwrite a newer schema version project file.",
       "malformed": "Unable to open file: required project data is missing or invalid ({detail}).",
-      "saveFailed": "Failed to save project. Please try again."
+      "saveFailed": "Failed to save project. Please try again.",
+      "reauthorizeRequired": "Session restarted: please re-select this .wdr file to authorize access."
     }
   }
 }

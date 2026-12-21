@@ -10,6 +10,13 @@ TEMPLATE FOR FUTURE RELEASES:
 ## [X.Y.Z] - YYYY-MM-DD
 ### Added
 - ...
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
+
 ### Changed
 - ...
 ### Fixed
@@ -19,6 +26,7 @@ TEMPLATE FOR FUTURE RELEASES:
 ## [Unreleased]
 
 ### Added
+- **Windows CI Verification Workflow (`.github/workflows/ci.yml`):** Added a lightweight `windows-latest` GitHub Actions workflow triggered on `push` (`main`), `pull_request`, and `workflow_dispatch` running `bun install --frozen-lockfile`, `bun run check` (including `#[cfg(windows)]` `.wdr` atomic replace tests), and `bun run build`.
 - **Non-Destructive `2D | 3D` View Switcher & Live Wellbore SVG Schematic (`App.vue`, `RigSite3DView.vue`, `WellboreSchematic2D.vue`, `src/utils/wellboreSchematic.ts`):** Added a per-module `2D | 3D` toggle (`wd_viewport_mode_by_module`) in the workspace subtab bar and fullscreen docks that unmounts/suspends WebGL in `2D` mode without resetting, pausing, or advancing simulation state. Built a data-driven SVG wellbore schematic synced with Hassi Messaoud formations, casing shoes, cement sheath, drillstring/bit depth, mud weight, and active hazards (`kick`, `salt_creep`, `lost_circulation`, `pack_off`, `pipe_washout`) with `ar`/`en`/`fr`, Metric/API units, Dark/Light tokens, and print/PDF styling.
 - **Versioned `.wdr` Workspace Persistence (`schemaVersion: 1`):** Added `src/types/workspace.ts`, `src/core/workspaceStorage.ts`, `src-tauri/src/workspace.rs`, and `src/components/SaveProjectModal.vue` with create, save (`Ctrl+S`), save-as (`Ctrl+Shift+S` + portable `.wdr` export), open `.wdr`, dirty-state indicator (`•`), strict schema/payload validation rejecting malformed and future-version files without silent overwrite, and one seeded example project (*Hassi Messaoud — Pre-Trias Salt 2,350 m*).
 - **Live Recent & Saved Campaigns (`HomeHub.vue`):** Wired the Recent & Saved Campaigns table with reopen, remove-from-recent, `Open .wdr File`, depth/target display in active units, and clean empty state.
@@ -29,6 +37,13 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Authoritative Storage, Canonical Dirty State & HomeHub UX (`src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):** Removed full-payload `localStorage` duplication in Tauri runtime, derived dirty state from canonical key-sorted payload serialization, made the built-in *Pre-Trias Salt* example **Copy-on-Open** with a permanent launcher button, separated **Remove from Recent** from **Delete Project File** (with confirmation), added backing-file existence checks, and converted HomeHub tiles/rows to accessible semantic `<button>` controls.
 - **2D Schematic Honesty Badge & Repo Hygiene (`WellboreSchematic2D.vue`, `Docs/`, `src/assets/`):** Added a localized `"Schematic — Not to Scale"` badge, documented the intentional substep early-stop training boundary in `Docs/PROJECT_ARCHITECTURE.md`, and removed completed temporary docs and unused template/image assets.
 - **Localization, Tests & Benchmark Template:** Added `ar`/`en`/`fr` parity keys for workspace and `2D | 3D` viewport actions/errors, Vitest + Rust unit tests (`src/__tests__/workspace.test.ts`, `src/__tests__/viewport.test.ts`, `src-tauri/src/workspace.rs`, substepping tests in `src-tauri/src/physics/campaign.rs`), and the manual performance benchmark matrix (`Docs/PERFORMANCE_BENCHMARK.md`, local).
+
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
 
 ### Changed
 - **On-Demand WebGL Rendering & Pause Freeze (`RigScene.ts`, `BitCamScene.ts`, `EquipSideCamScene.ts`, `LeftAnalyticsPanel.vue`):** Stopped continuous `requestAnimationFrame` loops while paused (`isRunning === false`) with no active camera motion/transition; suspended rendering when `document.hidden`, zero-sized, or when the Equipment Cam tab is inactive; and tied `EquipSideCamScene` animations strictly to simulation `dt`.
@@ -44,6 +59,13 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Live 3D Equipment Camera & Restart from Scratch (`EquipSideCamScene.ts`, `DrillersControlBar.vue`):** Real-time 3D equipment side camera (`Top Drive`, `Tricone Bit`, `BOP Stack`, `Mud Pumps`) with animated BOP rams and mud flow, plus a `From Zero` campaign restart button and manual `BOP` / `Pump Kill Mud` access in Drilling mode.
 - **Custom Petroleum Technical SVG Library (`PetroleumIcon.vue`):** Dedicated oilfield SVG icons for equipment, drilling, and UI chrome across `ar`/`en`/`fr`.
 
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
+
 ### Changed
 - **Instant-Boot Performance Architecture (`vite.config.ts`, `App.vue`, `AppUpdater.vue`):** Lazy-loaded heavy views/modals via `defineAsyncComponent`, isolated `vendor-three`, `vendor-markdown`, `vendor-i18n`, and `vendor-icons` chunks, and deferred startup IPC/markdown loading.
 - **Native Desktop UI Overhaul (`tokens.css`, `theme.css`, `HomeHub.vue`, `SettingsView.vue`, `KpiStrip.vue`):** Neutral Carbon/Graphite & Light Lab palette, edge-to-edge Premiere/Blender/Cursor launcher with `24px` desktop status bar, docked Preferences window with search & font scaling, and flat `1px`-divided live telemetry strip.
@@ -55,6 +77,13 @@ TEMPLATE FOR FUTURE RELEASES:
 ### Added
 - **Single-File Embedded Offline Smart Installer (`installer/`):** Embedded the NSIS setup payload (`include_bytes!`) at build time in CI so `Well-Drilling-Smart-Installer_<version>_x64.exe` works seamlessly both online (fetching latest) and 100% offline on air-gapped lab PCs.
 - **Redesigned Driller Gauge Controls (`DrillersControlBar.vue`):** Upgraded `MW`, `SPM`, `WOB`, `RPM`, and `Tripping` controls with high-contrast value badges and `−` / `+` fine-adjustment buttons.
+
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
 
 ### Changed
 - **Fast-Only Drilling Playback (`DrillersControlBar.vue`, `RigSite3DView.vue`):** Removed slow real-time manual playback in Drilling mode in favor of the fast Auto-Build speeds (`5m`, `3m`, `75s`), and wired the 3D Fullscreen Play/Pause button to `toggleAutoBuild()`.
@@ -86,10 +115,24 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Distinct Well Simulation & Installer Icons:** Redesigned the main app icon (`src-tauri/icons/`) to depict 3D subsurface wellbore simulation & reservoir telemetry, and created a separate emerald/cyan package-install icon (`installer/src-tauri/icons/`) for the Smart Installer.
 - **Auto-Open "What's New" After Updates (`ChangelogModal.vue`, `App.vue`):** Automatically displays only the latest release notes once after the app updates to a new version, with improved readability.
 
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
+
 ### Changed
 - **Passive In-App Updater (`src-tauri/tauri.conf.json`):** Configured `plugins.updater.windows.installMode` to `"passive"` so users see background installation progress during updates without any manual wizard clicks.
 
 ## [0.2.22] - 2026-12-18
+
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
 
 ### Changed
 - **Redesigned Settings & Native IT Audit Workspace (`SettingsView.vue`):** Replaced the raw Markdown README viewer with native diagnostic cards (Application Stack & Runtime, Rust Physics Core modules, live Hassi Messaoud stratigraphic profile, and License/Maintainer details) fully localized in `ar`/`en`/`fr`.
@@ -138,6 +181,13 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Custom Dark Dropdown (`CustomSelect.vue`):** Replaced native OS `<select>` popups with a custom-styled dark dropdown menu for Well Control scenarios and Settings options.
 - **Vector Icon System (`lucide-vue-next`):** Replaced emoji icons across the header, driller's control bar, updater, and changelog modals with crisp, tree-shaken SVG icons.
 
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
+
 ### Changed
 - Integrated `marked` (`src/utils/markdown.ts`) for full GitHub-Flavored Markdown rendering in both Version History and IT Documentation views.
 - Streamlined the Updates card for end-users/instructors by keeping technical specs inside the IT tab and restricting release/rollback control to published releases.
@@ -155,6 +205,13 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Dual-Module Architecture:** Clean separation between **Drilling & Well Construction** (`0–3,500 m` campaign with 3-tier Auto-Build & Smart Time-Warp) and **Well Control (IWCF)** (Driller's Method, Swab Kick, LOT & MAASP scenarios, Auto Kill Sheet, Remote Choke, and Performance Scorecard).
 - **Organic Parameter-Driven Failure Engine:** Real-time detection of Gas Kicks, Salt Creep (`Trias Salifère`), Lost Circulation, Cuttings Pack-off, Swab/Surge, and Bit/Pipe wear with guided Arabic diagnostic hints and instant safe reset.
 - **Tauri v2 Auto-Updater & Version Control:** Signed NSIS installer (`-setup.exe`), automated GitHub Actions release pipeline (`latest.json`), in-app update checker (`AppUpdater`), and offline-bundled English Version History (`ChangelogModal`).
+
+### Security
+- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
+  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
+  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
+  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
+  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
 
 ### Changed
 - Renamed project and desktop bundle identity from `well-compltion` to `Well-Drilling` with a custom 3D drilling derrick application icon.
