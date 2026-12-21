@@ -25,6 +25,8 @@ TEMPLATE FOR FUTURE RELEASES:
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 ### Added
 - **Windows CI Verification Workflow (`.github/workflows/ci.yml`):** Added a lightweight `windows-latest` GitHub Actions workflow triggered on `push` (`main`), `pull_request`, and `workflow_dispatch` running `bun install --frozen-lockfile`, `bun run check` (including `#[cfg(windows)]` `.wdr` atomic replace tests), and `bun run build`.
 - **Non-Destructive `2D | 3D` View Switcher & Live Wellbore SVG Schematic (`App.vue`, `RigSite3DView.vue`, `WellboreSchematic2D.vue`, `src/utils/wellboreSchematic.ts`):** Added a per-module `2D | 3D` toggle (`wd_viewport_mode_by_module`) in the workspace subtab bar and fullscreen docks that unmounts/suspends WebGL in `2D` mode without resetting, pausing, or advancing simulation state. Built a data-driven SVG wellbore schematic synced with Hassi Messaoud formations, casing shoes, cement sheath, drillstring/bit depth, mud weight, and active hazards (`kick`, `salt_creep`, `lost_circulation`, `pack_off`, `pipe_washout`) with `ar`/`en`/`fr`, Metric/API units, Dark/Light tokens, and print/PDF styling.
