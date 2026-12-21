@@ -32,17 +32,35 @@ body,
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow: hidden;
+  overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Native desktop text-selection discipline */
+/* Native desktop text-selection & drag discipline */
 header,
 nav,
 aside,
 button,
 label,
-.badge {
+[role="tab"],
+[role="tablist"],
+[role="separator"],
+.badge,
+.subtab-bar,
+.tool-rail,
+.viewport-toolbar,
+.breadcrumb-bar,
+.desktop-statusbar {
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+svg,
+img,
+button,
+a {
+  -webkit-user-drag: none;
 }
 
 input,
@@ -51,8 +69,12 @@ pre,
 code,
 .md-content,
 .rep-table,
-.selectable {
+.selectable,
+.quick-spec-v,
+.detail-row-v,
+.location-v {
   user-select: text;
+  -webkit-user-select: text;
 }
 
 button,

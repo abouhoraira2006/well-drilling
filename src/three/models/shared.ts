@@ -102,6 +102,9 @@ export function disposeObject3D(
 ): void {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
+    if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
+      (mesh as THREE.InstancedMesh).dispose();
+    }
     if (mesh.geometry && typeof mesh.geometry.dispose === "function") {
       mesh.geometry.dispose();
     }

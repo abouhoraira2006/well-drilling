@@ -50,6 +50,17 @@
   --svg-mud-opacity: 0.2;
   --svg-mud-obm-opacity: 0.22;
   --svg-callout-fill: #f59e0b;
+
+  /* Completion Equipment 2D Schematics (illustrative, theme-aware) */
+  --completion-metal: #94a3b8;
+  --completion-metal-dark: #64748b;
+  --completion-machined: #cbd5e1;
+  --completion-elastomer: #27272a;
+  --completion-bore: #0b1120;
+  --completion-annulus: #06b6d4;
+  --completion-production: #22c55e;
+  --completion-injection: #38bdf8;
+  --completion-copper: #c87941;
 }
 
 :root[data-theme="light"] {
@@ -96,4 +107,15 @@
   --svg-mud-opacity: 0.26;
   --svg-mud-obm-opacity: 0.24;
   --svg-callout-fill: #b45309;
+
+  /* Completion Equipment 2D Schematics (illustrative, theme-aware) */
+  --completion-metal: #71717a;
+  --completion-metal-dark: #52525b;
+  --completion-machined: #a1a1aa;
+  --completion-elastomer: #18181b;
+  --completion-bore: #3f3f46;
+  --completion-annulus: #0284c7;
+  --completion-production: #16a34a;
+  --completion-injection: #0284c7;
+  --completion-copper: #b45309;
 }
