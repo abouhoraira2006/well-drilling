@@ -1,3 +1,5 @@
+use tauri::Manager;
+
 pub mod physics;
 pub mod workspace;
 
@@ -10,6 +12,54 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_zoom(1.0);
+                let _ = window.with_webview(|platform_webview| {
+                    #[cfg(target_os = "linux")]
+                    {
+                        use gtk::prelude::WidgetExt;
+                        use webkit2gtk::WebViewExt;
+
+                        let webview = platform_webview.inner();
+                        webview.set_zoom_level(1.0);
+                        webview.connect_event(|_, event| {
+                            if event.event_type() == gdk::EventType::TouchpadPinch {
+                                return glib::Propagation::Stop;
+                            }
+                            glib::Propagation::Proceed
+                        });
+                        webview.connect_zoom_level_notify(|wv| {
+                            if (wv.zoom_level() - 1.0).abs() > 1e-6 {
+                                wv.set_zoom_level(1.0);
+                            }
+                        });
+                    }
+
+                    #[cfg(target_os = "windows")]
+                    {
+                        use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings5;
+                        use windows_core::Interface;
+
+                        unsafe {
+                            if let Ok(core) = platform_webview.controller().CoreWebView2() {
+                                if let Ok(settings) = core.Settings() {
+                                    let _ = settings.SetIsZoomControlEnabled(false);
+                                    if let Ok(settings5) = settings.cast::<ICoreWebView2Settings5>()
+                                    {
+                                        let _ = settings5.SetIsPinchZoomEnabled(false);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+                    let _ = platform_webview;
+                });
+            }
+            Ok(())
+        })
         .manage(workspace::AuthorizedPaths::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -37,6 +87,10 @@ pub fn run() {
             physics::campaign::replace_bit_or_pipe,
             physics::campaign::reset_campaign_to_safe,
             physics::campaign::calculate_kill_sheet,
+            physics::completion::init_completion_state,
+            physics::completion::validate_completion_string,
+            physics::completion::trigger_completion_event,
+            physics::completion::step_completion_tick,
             workspace::save_wdr_project,
             workspace::load_wdr_project,
             workspace::delete_wdr_project,

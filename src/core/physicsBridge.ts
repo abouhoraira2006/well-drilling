@@ -14,6 +14,13 @@ import type {
   SimulationTelemetry,
   WellControlCheck,
 } from "../types/physics";
+import type {
+  CompletionEvent,
+  CompletionScenarioId,
+  CompletionState,
+  CompletionStepOutput,
+  CompletionWellProfile,
+} from "../types/completion";
 
 export interface PickedWdrFile {
   path: string;
@@ -119,6 +126,30 @@ export const physicsBridge = {
     pipeIdIn: number;
   }): Promise<KillSheetResult> {
     return invoke("calculate_kill_sheet", params);
+  },
+  initCompletionState(
+    scenario: CompletionScenarioId,
+    optionalDrilledProfile?: CompletionWellProfile | null
+  ): Promise<CompletionState> {
+    return invoke("init_completion_state", {
+      scenario,
+      optionalDrilledProfile: optionalDrilledProfile ?? null,
+    });
+  },
+  validateCompletionString(state: CompletionState): Promise<string[]> {
+    return invoke("validate_completion_string", { state });
+  },
+  triggerCompletionEvent(
+    state: CompletionState,
+    event: CompletionEvent
+  ): Promise<CompletionState> {
+    return invoke("trigger_completion_event", { state, event });
+  },
+  stepCompletionTick(
+    state: CompletionState,
+    dtSec: number
+  ): Promise<CompletionStepOutput> {
+    return invoke("step_completion_tick", { state, dtSec });
   },
   saveWdrProject(projectId: string, content: string): Promise<string> {
     return invoke("save_wdr_project", { projectId, content });

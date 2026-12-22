@@ -9,6 +9,12 @@ import type {
 import type { CameraPreset } from "../three/RigScene";
 import type { SuiteModuleId } from "../modules/registry";
 import type { UnitSystem } from "../utils/units";
+import type { WellControlPayload, WellDrillingPayload } from "../types/workspace";
+import {
+  applyCompletionWorkspacePayload,
+  getCompletionWorkspacePayload,
+  resetCompletionWorkspace,
+} from "./completionStore";
 import {
   CURRENT_WDR_SCHEMA_VERSION,
   DEFAULT_TARGET_DEPTH_M,
@@ -307,13 +313,14 @@ let savedFingerprint: string | null = null;
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
 function activeWorkspaceModuleKey(): ActiveWorkspaceModule {
+  if (s3d.activeModuleId === "well-completion") return "well-completion";
   return s3d.primaryModule === "well_control" ? "well-control" : "well-drilling";
 }
 
 function defaultProjectName(mod: ActiveWorkspaceModule): string {
-  return mod === "well-control"
-    ? "Hassi Messaoud — IWCF Control"
-    : "Hassi Messaoud — Well #1";
+  if (mod === "well-control") return "Hassi Messaoud — IWCF Control";
+  if (mod === "well-completion") return "Hassi Messaoud — Well Completion";
+  return "Hassi Messaoud — Well #1";
 }
 
 function currentFingerprint(): string {
@@ -390,6 +397,13 @@ function mapWdrErrorNotice(res: Extract<WdrParseResult, { ok: false }>): Workspa
 }
 
 function syncActiveModulePayloadIntoEnvelope() {
+  if (s3d.activeModuleId === "well-completion") {
+    const payload = getCompletionWorkspacePayload();
+    if (payload) {
+      s3d.currentProjectModules["well-completion"] = cloneValue(payload);
+    }
+    return;
+  }
   if (!s3d.campaignState) return;
   if (s3d.primaryModule === "drilling") {
     s3d.currentProjectModules["well-drilling"] = {
@@ -1163,6 +1177,15 @@ export function useSim3dStore() {
       await createNewProject("well-drilling");
     } else if (id === "well-control") {
       await createNewProject("well-control");
+    } else if (id === "well-completion") {
+      s3d.simFullscreen = false;
+      s3d.isRunning = false;
+      s3d.autoBuildActive = false;
+      s3d.primaryModule = "drilling";
+      // Keep existing project envelope so completion saves can merge with other modules.
+      if (!s3d.currentProjectId && !s3d.currentProjectCreatedAt) {
+        s3d.currentProjectName = defaultProjectName("well-completion" as ActiveWorkspaceModule) || "Well Completion";
+      }
     } else {
       s3d.simFullscreen = false;
       s3d.isRunning = false;
@@ -1231,12 +1254,16 @@ export function useSim3dStore() {
     s3d.currentProjectFileName = null;
     s3d.currentProjectPath = null;
     s3d.currentProjectModules = createEmptyWorkspaceModules();
-    await switchPrimaryModule(mod === "well-control" ? "well_control" : "drilling");
+    if (mod === "well-completion") {
+      resetCompletionWorkspace();
+    } else {
+      await switchPrimaryModule(mod === "well-control" ? "well_control" : "drilling");
+    }
     markWorkspaceClean();
   }
 
   async function saveCurrentProject(customName?: string): Promise<boolean> {
-    if (!s3d.campaignState) return false;
+    if (!s3d.campaignState && s3d.activeModuleId !== "well-completion") return false;
     try {
       const snapshot = buildCurrentWdrSnapshot({ name: customName });
       const res = await saveWdrProject(snapshot, {
@@ -1255,6 +1282,7 @@ export function useSim3dStore() {
       showWorkspaceNotice("success", "workspace.notices.saved", { name: snapshot.name });
       return true;
     } catch (err) {
+      console.error("[wdr] saveCurrentProject failed:", err);
       const msg = err instanceof Error ? err.message : "";
       if (msg.toLowerCase().includes("future schema")) {
         showWorkspaceNotice("error", "workspace.errors.futureVersionOverwrite");
@@ -1266,7 +1294,7 @@ export function useSim3dStore() {
   }
 
   async function saveProjectAs(newName: string, downloadFile = true): Promise<boolean> {
-    if (!s3d.campaignState) return false;
+    if (!s3d.campaignState && s3d.activeModuleId !== "well-completion") return false;
     const cleanName = newName.trim();
     if (!cleanName) return false;
     try {
@@ -1324,6 +1352,7 @@ export function useSim3dStore() {
       showWorkspaceNotice("success", "workspace.notices.savedAs", { name: snapshot.name });
       return true;
     } catch (err) {
+      console.error("[wdr] saveProjectAs failed:", err);
       const msg = err instanceof Error ? err.message : "";
       if (msg.toLowerCase().includes("future schema")) {
         showWorkspaceNotice("error", "workspace.errors.futureVersionOverwrite");
@@ -1345,9 +1374,14 @@ export function useSim3dStore() {
     const activeMod = project.workspace.activeModule;
     const drillingPayload = project.modules["well-drilling"];
     const wcPayload = project.modules["well-control"];
+    const completionPayload = project.modules["well-completion"];
 
     const targetPayload =
-      activeMod === "well-control" ? wcPayload ?? drillingPayload : drillingPayload ?? wcPayload;
+      activeMod === "well-control"
+        ? wcPayload ?? drillingPayload ?? completionPayload
+        : activeMod === "well-completion"
+          ? completionPayload ?? drillingPayload ?? wcPayload
+          : drillingPayload ?? wcPayload ?? completionPayload;
     if (!targetPayload) {
       showWorkspaceNotice("error", "workspace.errors.malformed", { detail: activeMod });
       return false;
@@ -1356,9 +1390,13 @@ export function useSim3dStore() {
     const resolvedMod: ActiveWorkspaceModule =
       activeMod === "well-control" && wcPayload
         ? "well-control"
-        : drillingPayload
-          ? "well-drilling"
-          : "well-control";
+        : activeMod === "well-completion" && completionPayload
+          ? "well-completion"
+          : drillingPayload
+            ? "well-drilling"
+            : wcPayload
+              ? "well-control"
+              : "well-completion";
 
     s3d.showSettingsPage = false;
     s3d.isRunning = false;
@@ -1389,16 +1427,31 @@ export function useSim3dStore() {
 
     resetCampaignTracking();
     s3d.activeModuleId = resolvedMod;
-    s3d.primaryModule = resolvedMod === "well-control" ? "well_control" : "drilling";
     s3d.activeSubTab = "rig_3d";
+    s3d.currentProjectModules = cloneValue(project.modules);
 
-    const exactState = cloneValue(targetPayload.campaignState);
+    if (resolvedMod === "well-completion") {
+      s3d.primaryModule = "drilling";
+      s3d.campaignState = null;
+      s3d.lastOutput = null;
+      s3d.killSheet = null;
+      s3d.pressureHistory = [];
+      if (completionPayload) {
+        applyCompletionWorkspacePayload(cloneValue(completionPayload));
+      }
+      markWorkspaceClean();
+      return true;
+    }
+
+    s3d.primaryModule = resolvedMod === "well-control" ? "well_control" : "drilling";
+
+    const exactState = cloneValue((targetPayload as WellDrillingPayload | WellControlPayload).campaignState);
     s3d.campaignState = exactState;
     s3d.checkpoint = cloneValue(exactState);
-    s3d.campaignLog = cloneValue(targetPayload.campaignLog);
+    s3d.campaignLog = cloneValue((targetPayload as WellDrillingPayload | WellControlPayload).campaignLog);
     logSeq = s3d.campaignLog.reduce((max, entry) => Math.max(max, entry.id), 0);
-    s3d.targetMwSg = targetPayload.targetMwSg;
-    s3d.totalStrokes = targetPayload.totalStrokes;
+    s3d.targetMwSg = (targetPayload as WellDrillingPayload | WellControlPayload).targetMwSg;
+    s3d.totalStrokes = (targetPayload as WellDrillingPayload | WellControlPayload).totalStrokes;
     s3d.pressureHistory = [];
 
     if (resolvedMod === "well-drilling" && drillingPayload) {

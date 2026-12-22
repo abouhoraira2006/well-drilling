@@ -4666,8 +4666,11 @@ dependencies = [
 
 [[package]]
 name = "well-drilling"
-version = "0.4.1"
+version = "0.4.3"
 dependencies = [
+ "gdk",
+ "glib",
+ "gtk",
  "serde",
  "serde_json",
  "tauri",
@@ -4676,6 +4679,9 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-process",
  "tauri-plugin-updater",
+ "webkit2gtk",
+ "webview2-com",
+ "windows-core 0.61.2",
 ]
 
 [[package]]

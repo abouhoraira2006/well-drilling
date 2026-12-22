@@ -997,5 +997,305 @@
       "variantName": "BPV — Clapet anti-retour sur support de tubing",
       "variantNote": "Isolation unidirectionnelle permettant la dépose sécurisée de l'arbre de production et la protection d'urgence."
     }
+  },
+  "completion": {
+    "title": "Complétion de Puits",
+    "scenarioLabel": "Sélection du scénario",
+    "scenarios": {
+      "natural_flow": "Écoulement Naturel",
+      "gas_lift": "Lift au Gaz (Gas Lift)",
+      "sand_control": "Contrôle du Sable",
+      "free_workbench": "Atelier Libre"
+    },
+    "viewLabel": "Mode d'affichage",
+    "view2d": "2D",
+    "view3d": {
+      "label": "3D",
+      "title": "Vue d'assemblage 3D",
+      "subtitle": "La vue 3D réutilisant les modèles de la bibliothèque d'équipements arrivera à la tâche 3. Votre conception est conservée lors du changement de vue.",
+      "placeholderNote": "3D Assembly View — Coming in Task 3",
+      "liveLabel": "Assemblage en direct (synchronisé)",
+      "presets": {
+        "fullString": "Colonne complète",
+        "surfaceTree": "Arbre de surface",
+        "packerZone": "Packer et zone",
+        "reset": "Réinitialiser"
+      },
+      "hideCasing": "Masquer les tubages",
+      "showCasing": "Afficher les tubages",
+      "hideFormations": "Masquer les formations",
+      "showFormations": "Afficher les formations"
+    },
+    "validate": "Valider",
+    "reset": "Réinitialiser",
+    "tubingSizeLabel": "Taille du Tubing",
+    "resizePalette": "Redimensionner la palette (double-clic pour réinitialiser)",
+    "resizeAdvisor": "Redimensionner le panneau guide (double-clic pour réinitialiser)",
+    "autoTubingBadge": "Tubing Auto",
+    "importedProfile": "Importé du puits foré",
+    "defaultProfile": "Profil par défaut du scénario",
+    "wellCard": {
+      "tvd": "TVD",
+      "pr": "Pression réservoir Pr",
+      "pi": "Indice de productivité PI",
+      "openHole": "Complétion à ciel ouvert"
+    },
+    "kpi": {
+      "qo": "Débit d'huile (Qo)",
+      "whp": "Pression en tête (WHP)",
+      "bhp": "Pression de fond (BHP)",
+      "drawdown": "Overbalance / Drawdown",
+      "annulusP": "Pression annulaire",
+      "gasLiftRate": "Débit d'injection de gaz",
+      "phase": "Phase"
+    },
+    "phase": {
+      "designing": "Conception",
+      "running_in_hole": "Descente (RIH)",
+      "packer_set": "Packer posé",
+      "pressure_tested": "Essai de pression",
+      "perforated": "Perforé",
+      "producing": "En production",
+      "shut_in": "Puits fermé",
+      "failed": "Échec"
+    },
+    "slots": {
+      "wellhead_tree": "Tête de puits / X-mas Tree",
+      "tubing": "Tubing de production",
+      "safety_valve": "Soupape de sûreté (SCSSV)",
+      "downhole_accessory": "Accessoires de fond (SPM / SSD)",
+      "packer": "Packer",
+      "lower_completion": "Complétion inférieure (Liner / Screen)"
+    },
+    "palette": {
+      "title": "Catalogue de Complétion",
+      "searchPlaceholder": "Rechercher : Packer, SPM, SCSSV, SSD, Choke...",
+      "clearSearch": "Effacer la recherche",
+      "collapse": "Réduire la palette d'équipements",
+      "expand": "Déplier la palette d'équipements",
+      "dragHint": "Glissez l'équipement vers un emplacement compatible ou cliquez sur + pour l'ajouter.",
+      "noResults": "Aucun équipement correspondant",
+      "add": "Ajouter",
+      "groupLower": "1. Complétion inférieure et perforation",
+      "groupPacker": "2. Packers de production",
+      "groupAccessory": "3. Accessoires de fond (SPM / SSD / X-XN)",
+      "groupSafety": "4. Soupapes de sûreté de fond (SCSSV)",
+      "groupWellhead": "5. Tête de puits et X-mas Tree",
+      "groupTubing": "Tubing de production EUE",
+      "xmas_tree": "Arbre de Noël",
+      "wellhead_spool": "Bobine de tête de tubing",
+      "prod_choke": "Drossel de production réglable",
+      "bpv_wellhead_plug": "Bouchon anti-retour",
+      "tubing238": "2-3/8\" EUE (60.3 mm)",
+      "tubing278": "2-7/8\" EUE (73.0 mm)",
+      "tubing312": "3-1/2\" EUE (88.9 mm)",
+      "tubing412": "4-1/2\" EUE (114.3 mm)",
+      "scssv_valve": "Soupape de sûreté de fond",
+      "storm_choke_sscsv": "Soupape de sûreté à vélocité",
+      "spm_gas_lift": "Mandrin à poche latérale",
+      "ssd_sleeve": "Manchette coulissante",
+      "landing_nipple": "Nipple de landing",
+      "landing_nipple_x": "Nipple X (au-dessus du packer)",
+      "landing_nipple_xn": "Nipple XN (sous le packer)",
+      "mule_shoe": "Guide de réentrée",
+      "permanent_packer": "Packer permanent à alésage étanche",
+      "retrievable_packer": "Packer démontable",
+      "swellable_packer": "Packer gonflable en trou ouvert",
+      "slotted_liner": "Liner fendu",
+      "wire_wrapped_screen": "Crible à enroulement de fil",
+      "perforating_gun": "Canon de perforation"
+    },
+    "stringList": {
+      "title": "Colonne de complétion active",
+      "empty": "Aucun outil ajouté — assemblez du fond vers la surface.",
+      "autoTubingHint": "Le tubing {size} relie automatiquement les outils.",
+      "depthUnit": "m",
+      "removeItem": "Retirer l'outil"
+    },
+    "schematic": {
+      "title": "Schéma 2D de la colonne de complétion",
+      "notToScale": "Schéma — Non à l'échelle",
+      "casingId": "Diamètre intérieur du casing",
+      "pr": "Pression réservoir Pr",
+      "sandRisk": "Risque de production de sable",
+      "gasLiftRequired": "Lift au gaz requis",
+      "productionZone": "Zone de production / Cambrian Ra",
+      "perforationsActive": "Perforations actives / trou ouvert",
+      "perforationsPending": "Perforations en attente",
+      "casingShoe": "Sabot de casing",
+      "surfaceCasing": "Casing de surface 13-3/8\"",
+      "intermediateCasing": "Casing intermédiaire 9-5/8\"",
+      "productionCasing": "Casing de production 7\"",
+      "productionLiner": "Liner de production 4-1/2\"",
+      "openHoleSection": "Section trou ouvert",
+      "killWing": "Branche Kill Wing",
+      "prodWing": "Branche Prod + Choke",
+      "controlLine": "Ligne de contrôle SCSSV",
+      "resetView": "Centrer / Réinitialiser la vue",
+      "toggleInfo": "Infos / Annotations",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "editDepth": "Modifier profondeur",
+      "deleteTool": "Retirer l'outil",
+      "dropHere": "Déposez l'équipement ici",
+      "emptySlot": "Emplacement vide",
+      "infoLabel": "Infos / Annotations",
+      "hideInfo": "Masquer les infos et annotations",
+      "showInfo": "Afficher les infos et annotations"
+    },
+    "slotEditor": {
+      "remove": "Retirer l'équipement",
+      "depth": "Profondeur (m)",
+      "od": "Diamètre extérieur OD (mm)",
+      "variant": "Dimension / Variante",
+      "empty": "Sélectionnez ou déposez un équipement pour modifier sa profondeur, son OD ou sa variante."
+    },
+    "control": {
+      "sequenceTitle": "Opérations séquentielles et production",
+      "validate": "Valider la colonne",
+      "rih": "Descente (RIH)",
+      "setPacker": "Poser le Packer",
+      "pressureTest": "Essai de pression",
+      "perforate": "Perforer",
+      "openWell": "Ouvrir le puits",
+      "shutIn": "Fermer le puits (Shut In)",
+      "chokeLabel": "Ouverture du drossel (%)",
+      "gasLiftLabel": "Débit d'injection du lift au gaz",
+      "gasLiftUnavailable": "Installer d'abord un mandrin SPM",
+      "validationErrorBanner": "Erreurs de validation mécanique",
+      "failureBanner": "Échec de la complétion",
+      "sandWarning": "La production de sable a obstrué le puits : installez un Slotted Liner ou un crible Wire-Wrapped.",
+      "sandRiskWarning": "Attention : formation sableuse non consolidée sans crible, le puits échouera en production.",
+      "annulusLeakAlert": "Alerte de fuite annulaire : l'étanchéité du packer n'est pas vérifiée — la pression annulaire augmente.",
+      "deadWellWarning": "Puits mort : la pression réservoir ne surmonte pas la colonne de fluide ; ajoutez un SPM et injectez du gaz."
+    },
+    "advisor": {
+      "title": "Conseiller Technique",
+      "expand": "Déplier le conseiller",
+      "collapse": "Replier le conseiller",
+      "decisionTab": "Conseil de choix",
+      "guideTab": "Guide de procédure",
+      "decisionIntro": "Critères de choix des équipements selon la fiche puits. Les vérifications mécaniques et IPR réelles sont calculées par le moteur physique.",
+      "decisionNote": "Les performances sont calculées à partir de la pression réservoir, du diamètre du casing et de la profondeur du packer — jamais à partir de ce tableau.",
+      "decisionHeaders": {
+        "condition": "Condition d'ingénierie",
+        "equipment": "Équipement recommandé",
+        "reason": "Justification technique"
+      },
+      "decisionRows": {
+        "naturalFlowCond": "Pression réservoir supérieure à la colonne hydrostatique + contre-pression séparateur",
+        "naturalFlowEquip": "Écoulement naturel : X-mas Tree + Tubing + Packer + SCSSV",
+        "naturalFlowReason": "L'énergie du réservoir suffit sans injection ; régler le drossel pour piloter Qo et WHP.",
+        "gasLiftCond": "Pression réservoir faible ; puits mort sans assistance",
+        "gasLiftEquip": "Gas Lift SPM + injection de gaz",
+        "gasLiftReason": "Le gaz injecté réduit le gradient effectif et la pression hydrostatique, restaurant l'IPR.",
+        "sandCond": "Formation non consolidée ou risque de sable actif",
+        "sandEquip": "Slotted Liner / Crible Wire-Wrapped",
+        "sandReason": "Empêche l'arrivée de sable qui boucherait le tubing et ferait échouer la complétion.",
+        "packerCond": "Isolation de l'annulaire au-dessus de la zone productive",
+        "packerEquip": "Packer permanent / démontable",
+        "packerReason": "Posé au-dessus de la couche pour isoler l'annulaire ; permanent pour la longue durée, démontable pour workover.",
+        "scssvCond": "Protection contre l'écoulement incontrôlé en cas de perte de contrôle en surface",
+        "scssvEquip": "SCSSV / SSCSV + Drossel de production",
+        "scssvReason": "Barrière de sécurité de fond à fermeture automatique ; le drossel contrôle le drawdown et le débit."
+      },
+      "guidedTitle": "Étapes du scénario guidé (adaptées à la phase)",
+      "freeTitle": "Liste de référence statique — Atelier Libre",
+      "freeToggle": "Afficher la liste de référence",
+      "freeNote": "Cette liste est une référence statique d'auto-vérification ; elle ne s'adapte pas à la phase et ne remplace pas la validation physique.",
+      "checklist": {
+        "wellCard": "Lire TVD, pression réservoir Pr, diamètre intérieur du casing et risque sable",
+        "treeAndChoke": "Installer le X-mas Tree et le drossel en surface",
+        "tubing": "Choisir un tubing EUE compatible avec le casing",
+        "packer": "Poser un packer au-dessus de la zone avec un OD inférieur au casing",
+        "safetyValve": "Installer une soupape SCSSV au-dessus du packer",
+        "rih": "Valider la colonne puis descendre (RIH)",
+        "pressureTest": "Poser le packer et vérifier l'isolation par essai de pression",
+        "produce": "Perforer si casing, ouvrir le puits et régler drossel / lift au gaz"
+      },
+      "steps": {
+        "assemble": "Assemblage et validation mécanique",
+        "rih": "Descente de la colonne (RIH)",
+        "packer": "Pose du Packer",
+        "pressureTest": "Essai de pression et isolation annulaire",
+        "perforate": "Perforation de la zone de production",
+        "produce": "Ouverture du puits et mise en production",
+        "monitor": "Suivi de Qo, WHP et pression annulaire"
+      },
+      "stepStatus": {
+        "done": "Terminé",
+        "active": "Étape en cours",
+        "pending": "En attente",
+        "warning": "Correction requise"
+      },
+      "sequenceTitle": "Séquence d'installation (du fond vers la surface)",
+      "sequenceIntro": "Débutant en complétion ? Installez la colonne dans cet ordre — commencez par le fond et terminez en surface.",
+      "sequenceInstalled": "Installé",
+      "sequencePending": "Non installé",
+      "sequenceItems": {
+        "lower": {
+          "title": "Complétion inférieure : Liner fendu / Crible / Mule Shoe",
+          "purpose": "Point de départ au fond : contrôle du sable et sabot de guidage pour le réentrée dans la zone productive."
+        },
+        "xnNipple": {
+          "title": "Nipple XN (sous le packer)",
+          "purpose": "Profil de pose No-Go sous le packer pour obturateurs et jauges de pression au câble."
+        },
+        "packer": {
+          "title": "Packer de production (isolation)",
+          "purpose": "Isole l'annulaire au-dessus du réservoir pour forcer les fluides dans le tubing de production."
+        },
+        "xNipple": {
+          "title": "Nipple X (au-dessus du packer)",
+          "purpose": "Profil de pose sélectif au-dessus du packer pour les essais de pression et les obturateurs."
+        },
+        "ssd": {
+          "title": "SSD (manchette coulissante)",
+          "purpose": "Ouvre ou isole les orifices du tubing pour la circulation et le kill du puits."
+        },
+        "spm": {
+          "title": "SPM (mandrin de lift au gaz, si nécessaire)",
+          "purpose": "Porte la soupape de lift au gaz qui allège la colonne de fluide dans les puits à faible pression."
+        },
+        "scssv": {
+          "title": "SCSSV (soupape de sécurité)",
+          "purpose": "Ferme automatiquement le tubing en cas de perte de contrôle en surface."
+        },
+        "wellhead": {
+          "title": "Tête de puits et X-mas Tree (surface et drossel)",
+          "purpose": "Point d'arrivée en surface : suspension du tubing, contrôle du débit et réglage du drossel de production."
+        }
+      }
+    },
+    "errors": {
+      "emptyString": "La colonne de complétion est vide : ajoutez les équipements requis avant la descente.",
+      "mechanicalInterference": "Interférence mécanique : OD {od} mm >= diamètre intérieur casing {casing} mm.",
+      "unknownModel": "Clé de modèle de complétion inconnue dans la colonne.",
+      "depthOutOfRange": "Profondeur d'équipement hors de la plage autorisée du puits.",
+      "invalidOd": "Diamètre extérieur invalide pour un composant.",
+      "missingWellhead": "Composant de surface requis : tête de puits / X-mas Tree.",
+      "missingTubing": "Tubing de production requis.",
+      "missingPacker": "Packer de production requis.",
+      "missingSafetyValve": "Soupape de sûreté de fond requise (SCSSV / SSCSV).",
+      "wellheadAtSurface": "La tête de puits / X-mas Tree doit être en surface (profondeur <= 15 m).",
+      "safetyAbovePacker": "Ordre invalide : la soupape de sûreté doit être au-dessus du packer.",
+      "packerAboveZone": "Le packer doit être posé au-dessus de la zone de production.",
+      "lowerBelowPacker": "Ordre invalide : la complétion inférieure doit être sous le packer.",
+      "failedPhase": "Impossible de continuer après un échec ; réinitialisez la complétion d'abord.",
+      "noPerforationOpenHole": "Une complétion à ciel ouvert ne nécessite pas de perforation.",
+      "pressureTestFailed": "Échec de l'essai de pression d'isolation du packer.",
+      "sandPlugged": "La production de sable a obstrué le puits : crible absent.",
+      "phaseOrder": "Opération interdite dans la phase actuelle ; respectez l'ordre séquentiel.",
+      "stringLocked": "La modification de la colonne est verrouillée après la descente (RIH) ; réinitialisez pour reconcevoir.",
+      "generic": "{message}"
+    },
+    "workspace": {
+      "paletteToggle": "Afficher/masquer le catalogue d'équipements",
+      "advisorToggle": "Afficher/masquer le conseiller",
+      "focusMode": "Mode focus (Échap)",
+      "exitFocusMode": "Quitter le mode focus (Échap)",
+      "resizePalette": "Redimensionner le catalogue d'équipements",
+      "resizeAdvisor": "Redimensionner le conseiller"
+    }
   }
 }

@@ -15,6 +15,9 @@ import pkg from "../package.json";
 const EquipmentLibraryView = defineAsyncComponent(
   () => import("./modules/equipment-library/EquipmentLibraryView.vue")
 );
+const WellCompletionView = defineAsyncComponent(
+  () => import("./modules/well-completion/WellCompletionView.vue")
+);
 const ComingSoonModule = defineAsyncComponent(
   () => import("./components/ComingSoonModule.vue")
 );
@@ -199,7 +202,9 @@ function handleGlobalShortcuts(e: KeyboardEvent) {
     s3d.showSettingsPage = false;
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
     const inWorkspace =
-      s3d.activeModuleId === "well-drilling" || s3d.activeModuleId === "well-control";
+      s3d.activeModuleId === "well-drilling" ||
+      s3d.activeModuleId === "well-control" ||
+      s3d.activeModuleId === "well-completion";
     if (!inWorkspace || s3d.showSettingsPage) return;
     e.preventDefault();
     if (e.shiftKey) {
@@ -259,6 +264,10 @@ onBeforeUnmount(() => {
 
     <EquipmentLibraryView
       v-else-if="s3d.activeModuleId === 'equipment-library'"
+    />
+
+    <WellCompletionView
+      v-else-if="s3d.activeModuleId === 'well-completion'"
     />
 
     <ComingSoonModule

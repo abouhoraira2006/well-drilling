@@ -108,10 +108,10 @@ function handleFileInput(e: Event) {
   emit("open-file", file);
 }
 
-function modeLabel(activeModule: "well-drilling" | "well-control"): string {
-  return activeModule === "well-control"
-    ? t("modules.well-control.title")
-    : t("modules.well-drilling.title");
+function modeLabel(activeModule: "well-drilling" | "well-control" | "well-completion"): string {
+  if (activeModule === "well-control") return t("modules.well-control.title");
+  if (activeModule === "well-completion") return t("modules.well-completion.title");
+  return t("modules.well-drilling.title");
 }
 
 function formatUpdatedAt(iso: string): string {

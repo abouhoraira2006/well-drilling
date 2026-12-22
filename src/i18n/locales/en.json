@@ -997,5 +997,305 @@
       "variantName": "BPV — Tubing Hanger Check Plug",
       "variantNote": "One-way check isolation enabling safe wellhead or X-mas tree removal and emergency protection."
     }
+  },
+  "completion": {
+    "title": "Well Completion",
+    "scenarioLabel": "Scenario selector",
+    "scenarios": {
+      "natural_flow": "Natural Flow",
+      "gas_lift": "Gas Lift",
+      "sand_control": "Sand Control",
+      "free_workbench": "Free Workbench"
+    },
+    "viewLabel": "Viewport mode",
+    "view2d": "2D",
+    "view3d": {
+      "label": "3D",
+      "title": "3D Assembly View",
+      "subtitle": "The 3D completion assembly viewer reusing the Equipment Library models arrives in Task 3. Your string design is preserved when switching views.",
+      "placeholderNote": "3D Assembly View — Coming in Task 3",
+      "liveLabel": "Live assembly (synchronized)",
+      "presets": {
+        "fullString": "Full String",
+        "surfaceTree": "Surface Tree",
+        "packerZone": "Packer & Zone",
+        "reset": "Reset"
+      },
+      "hideCasing": "Hide Casings",
+      "showCasing": "Show Casings",
+      "hideFormations": "Hide Formations",
+      "showFormations": "Show Formations"
+    },
+    "validate": "Validate",
+    "reset": "Reset",
+    "tubingSizeLabel": "Tubing Size",
+    "resizePalette": "Resize equipment palette (double-click to reset)",
+    "resizeAdvisor": "Resize advisor panel (double-click to reset)",
+    "autoTubingBadge": "Auto-Tubing",
+    "importedProfile": "Imported from drilled well",
+    "defaultProfile": "Scenario default profile",
+    "wellCard": {
+      "tvd": "TVD",
+      "pr": "Reservoir Pr",
+      "pi": "Productivity Index PI",
+      "openHole": "Open Hole completion"
+    },
+    "kpi": {
+      "qo": "Oil Rate (Qo)",
+      "whp": "Wellhead Pressure (WHP)",
+      "bhp": "Bottomhole Pressure (BHP)",
+      "drawdown": "Drawdown",
+      "annulusP": "Annulus P",
+      "gasLiftRate": "Gas Lift Rate",
+      "phase": "Phase"
+    },
+    "phase": {
+      "designing": "Designing",
+      "running_in_hole": "Running In Hole (RIH)",
+      "packer_set": "Packer Set",
+      "pressure_tested": "Pressure Tested",
+      "perforated": "Perforated",
+      "producing": "Producing",
+      "shut_in": "Shut In",
+      "failed": "Failed"
+    },
+    "slots": {
+      "wellhead_tree": "Wellhead / X-mas Tree",
+      "tubing": "Production Tubing",
+      "safety_valve": "Safety Valve (SCSSV)",
+      "downhole_accessory": "Downhole Accessory (SPM / SSD)",
+      "packer": "Packer",
+      "lower_completion": "Lower Completion (Liner / Screen)"
+    },
+    "palette": {
+      "title": "Completion Equipment",
+      "searchPlaceholder": "Search: Packer, SPM, SCSSV, SSD, Choke...",
+      "clearSearch": "Clear search",
+      "collapse": "Collapse equipment palette",
+      "expand": "Expand equipment palette",
+      "dragHint": "Drag equipment onto a matching 2D Snap Slot, or click + to add instantly.",
+      "noResults": "No matching equipment",
+      "add": "Add",
+      "groupLower": "1. Lower Completion & Perforating",
+      "groupPacker": "2. Production Packers",
+      "groupAccessory": "3. Downhole Accessories (SPM / SSD / X-XN)",
+      "groupSafety": "4. Subsurface Safety Valves (SCSSV)",
+      "groupWellhead": "5. Surface Wellhead & X-mas Tree",
+      "groupTubing": "EUE Production Tubing",
+      "xmas_tree": "Christmas Tree",
+      "wellhead_spool": "Tubing-Head Spool",
+      "prod_choke": "Adjustable Production Choke",
+      "bpv_wellhead_plug": "Back-Pressure Valve",
+      "tubing238": "2-3/8\" EUE (60.3 mm)",
+      "tubing278": "2-7/8\" EUE (73.0 mm)",
+      "tubing312": "3-1/2\" EUE (88.9 mm)",
+      "tubing412": "4-1/2\" EUE (114.3 mm)",
+      "scssv_valve": "Surface-Controlled Safety Valve",
+      "storm_choke_sscsv": "Velocity Safety Valve",
+      "spm_gas_lift": "Side-Pocket Gas Lift Mandrel",
+      "ssd_sleeve": "Sliding Side-Door Sleeve",
+      "landing_nipple": "Landing Nipple",
+      "landing_nipple_x": "X Landing Nipple (Above Packer)",
+      "landing_nipple_xn": "XN Landing Nipple (Below Packer)",
+      "mule_shoe": "Mule Shoe Re-Entry Guide",
+      "permanent_packer": "Permanent Sealbore Packer",
+      "retrievable_packer": "Retrievable Production Packer",
+      "swellable_packer": "Open-Hole Swellable Packer",
+      "slotted_liner": "Slotted Liner",
+      "wire_wrapped_screen": "Wire-Wrapped Sand Screen",
+      "perforating_gun": "Hollow-Carrier Perforating Gun"
+    },
+    "stringList": {
+      "title": "Active Completion String",
+      "empty": "No tools added yet — assemble bottom-up from Lower Completion to Surface.",
+      "autoTubingHint": "{size} tubing spans automatically between tools.",
+      "depthUnit": "m",
+      "removeItem": "Remove tool"
+    },
+    "schematic": {
+      "title": "2D Completion String Schematic",
+      "notToScale": "Schematic — Not to Scale",
+      "casingId": "Casing ID",
+      "pr": "Reservoir Pr",
+      "sandRisk": "Sand Production Risk",
+      "gasLiftRequired": "Gas Lift Required",
+      "productionZone": "Cambrian Ra / Production Zone",
+      "perforationsActive": "Perforations active / open hole",
+      "perforationsPending": "Perforations pending",
+      "casingShoe": "Casing shoe",
+      "surfaceCasing": "13-3/8\" Surface Casing",
+      "intermediateCasing": "9-5/8\" Intermediate Casing",
+      "productionCasing": "7\" Production Casing",
+      "productionLiner": "4-1/2\" Production Liner",
+      "openHoleSection": "Open-Hole Interval",
+      "killWing": "Kill Wing",
+      "prodWing": "Prod Wing + Choke",
+      "controlLine": "SCSSV Control Line",
+      "resetView": "Center / Reset View",
+      "toggleInfo": "Show/Hide Info",
+      "zoomIn": "Zoom In",
+      "zoomOut": "Zoom Out",
+      "editDepth": "Edit Depth",
+      "deleteTool": "Remove Tool",
+      "dropHere": "Drop equipment here",
+      "emptySlot": "Empty slot",
+      "infoLabel": "Info / Annotations",
+      "hideInfo": "Hide info and annotations",
+      "showInfo": "Show info and annotations"
+    },
+    "slotEditor": {
+      "remove": "Remove item from slot",
+      "depth": "Depth (m)",
+      "od": "OD (mm)",
+      "variant": "Size / Variant",
+      "empty": "Select or drop equipment on a slot to edit depth, OD, or variant."
+    },
+    "control": {
+      "sequenceTitle": "Sequential Operations & Production",
+      "validate": "Validate String",
+      "rih": "Run In Hole (RIH)",
+      "setPacker": "Set Packer",
+      "pressureTest": "Pressure Test",
+      "perforate": "Perforate",
+      "openWell": "Open Well",
+      "shutIn": "Shut In",
+      "chokeLabel": "Production Choke %",
+      "gasLiftLabel": "Gas Lift Injection Rate",
+      "gasLiftUnavailable": "Install an SPM mandrel first",
+      "validationErrorBanner": "Mechanical validation errors",
+      "failureBanner": "Completion failure",
+      "sandWarning": "Sand production plugged the wellbore: install a Slotted Liner or Wire-Wrapped Screen.",
+      "sandRiskWarning": "Warning: unconsolidated sand formation without a sand screen will fail during production.",
+      "annulusLeakAlert": "Annulus leak alert: packer isolation is not verified — annulus pressure has built up.",
+      "deadWellWarning": "Dead well: reservoir pressure cannot overcome the fluid column; add an SPM and inject gas."
+    },
+    "advisor": {
+      "title": "Engineering Advisor",
+      "expand": "Expand advisor",
+      "collapse": "Collapse advisor",
+      "decisionTab": "Decision Advisor",
+      "guideTab": "Procedure Guide",
+      "decisionIntro": "Equipment selection criteria driven by the well card. Actual mechanical and IPR checks are computed by the physics engine at runtime.",
+      "decisionNote": "All ratings and performance are calculated from reservoir pressure, casing ID, and packer depth — not from this reference table.",
+      "decisionHeaders": {
+        "condition": "Engineering condition",
+        "equipment": "Recommended equipment",
+        "reason": "Technical rationale"
+      },
+      "decisionRows": {
+        "naturalFlowCond": "Reservoir pressure exceeds hydrostatic column + separator backpressure",
+        "naturalFlowEquip": "Natural Flow: X-mas Tree + Tubing + Packer + SCSSV",
+        "naturalFlowReason": "Reservoir energy sustains flow without gas injection; tune the choke to manage Qo and WHP.",
+        "gasLiftCond": "Low reservoir pressure; well is dead without assistance",
+        "gasLiftEquip": "SPM Gas Lift + gas injection",
+        "gasLiftReason": "Injected gas lowers effective fluid gradient and hydrostatic backpressure, restoring IPR flow.",
+        "sandCond": "Unconsolidated formation or formation sand-risk flag active",
+        "sandEquip": "Slotted Liner / Wire-Wrapped Screen",
+        "sandReason": "Controls sand influx that would otherwise plug tubing and fail the completion.",
+        "packerCond": "Annulus isolation above the producing interval",
+        "packerEquip": "Permanent / Retrievable Packer",
+        "packerReason": "Set above the pay zone to seal the annulus; permanent for long-term production, retrievable for workovers.",
+        "scssvCond": "Surface blowout / loss of wellhead control protection",
+        "scssvEquip": "SCSSV / SSCSV + Production Choke",
+        "scssvReason": "Subsurface safety barrier closes on loss of surface control; choke regulates drawdown and rate."
+      },
+      "guidedTitle": "Guided Scenario Steps (adaptive to phase)",
+      "freeTitle": "Static Reference Checklist — Free Workbench",
+      "freeToggle": "Show reference checklist",
+      "freeNote": "This is a static self-review list; it does not adapt to the phase and does not replace physics validation.",
+      "checklist": {
+        "wellCard": "Read TVD, reservoir pressure Pr, casing ID, and sand-risk flag",
+        "treeAndChoke": "Install X-mas Tree and production choke at surface",
+        "tubing": "Select EUE production tubing size compatible with casing ID",
+        "packer": "Set a packer above the pay zone with OD below casing ID",
+        "safetyValve": "Install an SCSSV above the packer",
+        "rih": "Validate the string and run it in hole (RIH)",
+        "pressureTest": "Set packer and verify annulus isolation by pressure test",
+        "produce": "Perforate if cased, open the well, and tune choke / gas lift"
+      },
+      "steps": {
+        "assemble": "Assemble string & mechanical validation",
+        "rih": "Run In Hole (RIH)",
+        "packer": "Set Packer",
+        "pressureTest": "Pressure Test & annulus isolation",
+        "perforate": "Perforate producing interval",
+        "produce": "Open Well & commission",
+        "monitor": "Monitor Qo, WHP, and annulus pressure"
+      },
+      "stepStatus": {
+        "done": "Done",
+        "active": "Current step",
+        "pending": "Pending",
+        "warning": "Needs correction"
+      },
+      "sequenceTitle": "Bottom-Up Equipment Sequence",
+      "sequenceIntro": "New to well completion? Install the string in this order — start from the bottom and finish at surface.",
+      "sequenceInstalled": "Installed",
+      "sequencePending": "Not installed",
+      "sequenceItems": {
+        "lower": {
+          "title": "Lower Completion: Slotted Liner / Screen / Mule Shoe",
+          "purpose": "Start at the bottom: sand control and a guide shoe for smooth re-entry into the pay zone."
+        },
+        "xnNipple": {
+          "title": "XN Nipple (Below Packer)",
+          "purpose": "No-Go landing profile below the packer for wireline plugs and pressure gauges."
+        },
+        "packer": {
+          "title": "Production Packer (Isolation)",
+          "purpose": "Seals the annulus above the reservoir so fluids only enter the production tubing."
+        },
+        "xNipple": {
+          "title": "X Nipple (Above Packer)",
+          "purpose": "Selective landing profile above the packer for pressure tests and plugs."
+        },
+        "ssd": {
+          "title": "SSD (Sliding Side-Door)",
+          "purpose": "Opens or isolates tubing ports for circulation and well killing."
+        },
+        "spm": {
+          "title": "SPM (Gas Lift Mandrel, when needed)",
+          "purpose": "Holds the gas-lift valve that lightens the fluid column in low-pressure wells."
+        },
+        "scssv": {
+          "title": "SCSSV (Safety Valve)",
+          "purpose": "Closes the tubing automatically if surface control is lost."
+        },
+        "wellhead": {
+          "title": "Wellhead & X-mas Tree (Surface & Choke)",
+          "purpose": "Finish at surface: hang the tubing, control the flow, and set the production choke."
+        }
+      }
+    },
+    "errors": {
+      "emptyString": "Completion string is empty: add the required equipment before running in hole.",
+      "mechanicalInterference": "Mechanical interference: item OD {od} mm >= casing ID {casing} mm.",
+      "unknownModel": "Unknown completion model key in the string.",
+      "depthOutOfRange": "Equipment depth is outside the allowed wellbore range.",
+      "invalidOd": "Invalid outer diameter for a string component.",
+      "missingWellhead": "Missing required Wellhead / X-mas Tree component.",
+      "missingTubing": "Missing required Production Tubing.",
+      "missingPacker": "Missing required Production Packer.",
+      "missingSafetyValve": "Missing required Subsurface Safety Valve (SCSSV / SSCSV).",
+      "wellheadAtSurface": "Wellhead / Tree must be at surface (depth <= 15 m).",
+      "safetyAbovePacker": "Invalid string order: Safety Valve must be installed above the Packer.",
+      "packerAboveZone": "Packer depth must be above the production zone.",
+      "lowerBelowPacker": "Invalid string order: Lower Completion must be below the Packer.",
+      "failedPhase": "Cannot continue from Failed phase; reset the completion first.",
+      "noPerforationOpenHole": "Open-hole completion does not require perforation.",
+      "pressureTestFailed": "Packer isolation pressure test failed.",
+      "sandPlugged": "Sand production plugged the wellbore: missing sand screen.",
+      "phaseOrder": "Operation not allowed in the current phase; follow the sequential order.",
+      "stringLocked": "String editing is locked after Run In Hole (RIH); reset to redesign.",
+      "generic": "{message}"
+    },
+    "workspace": {
+      "paletteToggle": "Toggle equipment palette",
+      "advisorToggle": "Toggle advisor panel",
+      "focusMode": "Focus Mode (Esc)",
+      "exitFocusMode": "Exit Focus Mode (Esc)",
+      "resizePalette": "Resize equipment palette",
+      "resizeAdvisor": "Resize advisor panel"
+    }
   }
 }

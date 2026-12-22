@@ -42,6 +42,13 @@ const isDrillingOrWc = computed(
     !s3d.showSettingsPage &&
     (s3d.activeModuleId === "well-drilling" || s3d.activeModuleId === "well-control")
 );
+const isWorkspaceModule = computed(
+  () =>
+    !s3d.showSettingsPage &&
+    (s3d.activeModuleId === "well-drilling" ||
+      s3d.activeModuleId === "well-control" ||
+      s3d.activeModuleId === "well-completion")
+);
 
 const drillingSteps = computed(() => tm("steps.drilling") as string[]);
 const wcSteps = computed(() => tm("steps.wc") as string[]);
@@ -89,7 +96,7 @@ const progressPct = computed(() => {
         </div>
 
         <div
-          v-if="isDrillingOrWc"
+          v-if="isWorkspaceModule"
           class="project-pill"
           :class="{ dirty: s3d.isWorkspaceDirty }"
           :title="s3d.isWorkspaceDirty ? t('workspace.unsavedChanges') : t('workspace.savedState')"
@@ -101,7 +108,7 @@ const progressPct = computed(() => {
       </div>
 
       <div class="mode-controls">
-        <div v-if="isDrillingOrWc" class="ws-actions">
+        <div v-if="isWorkspaceModule" class="ws-actions">
           <input
             ref="fileInputRef"
             type="file"

@@ -18,6 +18,15 @@ interface HighlightEntry {
   clone: THREE.Material | THREE.Material[];
 }
 
+interface CameraTransition {
+  fromPos: THREE.Vector3;
+  toPos: THREE.Vector3;
+  fromTarget: THREE.Vector3;
+  toTarget: THREE.Vector3;
+  startedAt: number;
+  durationMs: number;
+}
+
 const HOVER_COLOR = 0x22d3ee;
 const SELECTED_COLOR = 0xf59e0b;
 const REFERENCE_CASING_PART_IDS = new Set([
@@ -45,6 +54,11 @@ export class EquipmentViewer3D {
   private referenceCasingVisible = true;
   private partList: ViewerPartInfo[] = [];
   private animId: number | null = null;
+  private needsRender = false;
+  private ticking = false;
+  private interacting = false;
+  private cameraTransition: CameraTransition | null = null;
+  private disposed = false;
   private lastWidth = 0;
   private lastHeight = 0;
   private resizeObs: ResizeObserver;
@@ -122,7 +136,86 @@ export class EquipmentViewer3D {
     canvas.addEventListener("pointerdown", this.handlePointerDown);
     canvas.addEventListener("pointerup", this.handlePointerUp);
 
-    this.animate();
+    this.controls.addEventListener("start", this.handleControlsStart);
+    this.controls.addEventListener("change", this.requestRender);
+    this.controls.addEventListener("end", this.handleControlsEnd);
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+
+    this.requestRender();
+  }
+
+  private isSuspended(): boolean {
+    return (
+      this.disposed ||
+      !this.active ||
+      document.hidden ||
+      this.container.clientWidth <= 0 ||
+      this.container.clientHeight <= 0
+    );
+  }
+
+  private stopLoop(): void {
+    if (this.animId !== null) {
+      cancelAnimationFrame(this.animId);
+      this.animId = null;
+    }
+    this.needsRender = false;
+  }
+
+  /** Schedules a single frame for any explicit visual mutation or control motion. */
+  public requestRender = (): void => {
+    if (this.isSuspended()) return;
+    this.needsRender = true;
+    if (this.animId === null && !this.ticking) {
+      this.animId = requestAnimationFrame(this.tick);
+    }
+  };
+
+  private handleControlsStart = (): void => {
+    this.interacting = true;
+    this.requestRender();
+  };
+
+  private handleControlsEnd = (): void => {
+    this.interacting = false;
+    this.requestRender();
+  };
+
+  private handleVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.stopLoop();
+    } else {
+      this.requestRender();
+    }
+  };
+
+  private transitionCameraTo(
+    position: THREE.Vector3,
+    target: THREE.Vector3,
+    durationMs = 220
+  ): void {
+    // Flush leftover OrbitControls damping before interpolating.
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = true;
+    this.cameraTransition = {
+      fromPos: this.camera.position.clone(),
+      toPos: position.clone(),
+      fromTarget: this.controls.target.clone(),
+      toTarget: target.clone(),
+      startedAt: performance.now(),
+      durationMs,
+    };
+    this.requestRender();
+  }
+
+  private finishCameraTransition(): void {
+    if (!this.cameraTransition) return;
+    const { toPos, toTarget } = this.cameraTransition;
+    this.cameraTransition = null;
+    this.camera.position.copy(toPos);
+    this.controls.target.copy(toTarget);
+    this.controls.update();
   }
 
   public setModel(key: Model3DKey | null, variant?: string): void {
@@ -136,15 +229,19 @@ export class EquipmentViewer3D {
       this.currentModel = null;
     }
     if (!key) {
+      this.cameraTransition = null;
       this.onPartsChange?.([]);
       this.onHasCasingChange?.(false);
+      this.requestRender();
       return;
     }
 
     const mesh = createModelByKey(key, variant);
     if (!mesh) {
+      this.cameraTransition = null;
       this.onPartsChange?.([]);
       this.onHasCasingChange?.(false);
+      this.requestRender();
       return;
     }
 
@@ -155,6 +252,7 @@ export class EquipmentViewer3D {
     this.onPartsChange?.([...this.partList]);
     this.onHasCasingChange?.(this.referenceCasingObjects.length > 0);
     this.resetView();
+    this.requestRender();
   }
 
   public hasReferenceCasing(): boolean {
@@ -173,7 +271,7 @@ export class EquipmentViewer3D {
     if (!visible && this.selectedPart && REFERENCE_CASING_PART_IDS.has(this.selectedPart.partId)) {
       this.clearSelection();
     }
-    if (this.active) this.renderer.render(this.scene, this.camera);
+    this.requestRender();
   }
 
   public getParts(): ViewerPartInfo[] {
@@ -187,7 +285,7 @@ export class EquipmentViewer3D {
     if (part && focus && this.currentModel) {
       this.focusOnPart(part);
     }
-    if (this.active) this.renderer.render(this.scene, this.camera);
+    this.requestRender();
   }
 
   public focusOnPart(part: ViewerPartInfo): void {
@@ -214,10 +312,7 @@ export class EquipmentViewer3D {
       .subVectors(this.camera.position, this.controls.target)
       .normalize();
     if (dir.lengthSq() < 1e-4) dir.set(0.62, 0.3, 0.72).normalize();
-    this.camera.position.copy(center).addScaledVector(dir, fit);
-    this.controls.target.copy(center);
-    this.controls.update();
-    if (this.active) this.renderer.render(this.scene, this.camera);
+    this.transitionCameraTo(center.clone().addScaledVector(dir, fit), center);
   }
 
   public setTheme(isLight: boolean): void {
@@ -228,11 +323,13 @@ export class EquipmentViewer3D {
     if (mats[0] instanceof THREE.LineBasicMaterial) {
       mats[0].color.setHex(isLight ? 0xd4d4d8 : 0x26262b);
     }
-    if (this.active) this.renderer.render(this.scene, this.camera);
+    this.requestRender();
   }
 
   public capturePngDataUrl(): string | null {
     if (!this.currentModel) return null;
+    // Capture the settled target framing rather than a mid-transition frame.
+    this.finishCameraTransition();
     this.renderer.render(this.scene, this.camera);
     try {
       return this.renderer.domElement.toDataURL("image/png");
@@ -279,12 +376,11 @@ export class EquipmentViewer3D {
 
     this.controls.minDistance = 0.7;
     this.controls.maxDistance = Math.max(fit * 3.2, 12);
-    this.camera.position.copy(target).addScaledVector(dir, distance);
-    this.controls.target.copy(target);
-    this.controls.update();
+    this.transitionCameraTo(target.clone().addScaledVector(dir, distance), target);
   }
 
   public zoomBy(factor: number): void {
+    this.finishCameraTransition();
     const offset = new THREE.Vector3().subVectors(
       this.camera.position,
       this.controls.target
@@ -299,6 +395,7 @@ export class EquipmentViewer3D {
     offset.setLength(nextLength);
     this.camera.position.copy(this.controls.target).add(offset);
     this.controls.update();
+    this.requestRender();
   }
 
   public zoomIn(): void {
@@ -312,6 +409,7 @@ export class EquipmentViewer3D {
   public setWireframe(enabled: boolean): void {
     this.wireframeEnabled = enabled;
     this.applyWireframe();
+    this.requestRender();
   }
 
   public getWireframe(): boolean {
@@ -322,14 +420,12 @@ export class EquipmentViewer3D {
     if (this.active === active) return;
     this.active = active;
     if (!active) {
-      if (this.animId !== null) {
-        cancelAnimationFrame(this.animId);
-        this.animId = null;
-      }
+      this.stopLoop();
+      this.interacting = false;
       this.clearHover();
     } else {
       this.handleResize();
-      if (this.animId === null) this.animate();
+      this.requestRender();
     }
   }
 
@@ -341,7 +437,13 @@ export class EquipmentViewer3D {
   }
 
   public dispose(): void {
-    if (this.animId !== null) cancelAnimationFrame(this.animId);
+    this.disposed = true;
+    this.stopLoop();
+    this.cameraTransition = null;
+    this.controls.removeEventListener("start", this.handleControlsStart);
+    this.controls.removeEventListener("change", this.requestRender);
+    this.controls.removeEventListener("end", this.handleControlsEnd);
+    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     this.container.removeEventListener("wheel", this.handleWheel, true);
     const canvas = this.renderer.domElement;
     canvas.removeEventListener("pointermove", this.handlePointerMove);
@@ -529,13 +631,15 @@ export class EquipmentViewer3D {
 
   private refreshHighlights(): void {
     this.restoreHighlights();
-    if (!this.currentModel) return;
-    if (this.selectedPart) {
-      this.highlightPart(this.selectedPart, SELECTED_COLOR, 0.65);
+    if (this.currentModel) {
+      if (this.selectedPart) {
+        this.highlightPart(this.selectedPart, SELECTED_COLOR, 0.65);
+      }
+      if (this.hoveredPart) {
+        this.highlightPart(this.hoveredPart, HOVER_COLOR, 0.6);
+      }
     }
-    if (this.hoveredPart) {
-      this.highlightPart(this.hoveredPart, HOVER_COLOR, 0.6);
-    }
+    this.requestRender();
   }
 
   private highlightPart(
@@ -611,10 +715,13 @@ export class EquipmentViewer3D {
     });
   }
 
-  private handleResize(): void {
+  private handleResize = (): void => {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || document.hidden) {
+      this.stopLoop();
+      return;
+    }
     if (w === this.lastWidth && h === this.lastHeight) return;
     this.lastWidth = w;
     this.lastHeight = h;
@@ -622,18 +729,56 @@ export class EquipmentViewer3D {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     // Redraw synchronously so live splitter drags never show a cleared frame.
-    if (this.active) this.renderer.render(this.scene, this.camera);
-  }
-
-  private animate = (): void => {
-    if (!this.active) {
-      this.animId = null;
-      return;
-    }
-    this.animId = requestAnimationFrame(this.animate);
-    this.controls.autoRotate = this.autoRotate;
-    this.controls.autoRotateSpeed = 1.4;
-    this.controls.update();
     this.renderer.render(this.scene, this.camera);
+    this.requestRender();
+  };
+
+  /**
+   * Strict on-demand frame: never self-schedules while static. Frames continue
+   * only for auto-rotate, active controls/damping, or a camera transition.
+   */
+  private tick = (): void => {
+    this.animId = null;
+    this.ticking = true;
+    try {
+      if (this.isSuspended()) return;
+
+      let transitioning = false;
+      if (this.cameraTransition) {
+        const t = this.cameraTransition;
+        const progress = Math.min(
+          1,
+          (performance.now() - t.startedAt) / Math.max(t.durationMs, 1)
+        );
+        const eased = 1 - Math.pow(1 - progress, 3);
+        this.camera.position.lerpVectors(t.fromPos, t.toPos, eased);
+        this.controls.target.lerpVectors(t.fromTarget, t.toTarget, eased);
+        if (progress >= 1) {
+          this.cameraTransition = null;
+        } else {
+          transitioning = true;
+        }
+      }
+
+      this.controls.autoRotate = this.autoRotate && !transitioning;
+      this.controls.autoRotateSpeed = 1.4;
+      const controlsMoved = this.controls.update();
+
+      this.renderer.render(this.scene, this.camera);
+
+      const shouldContinue =
+        this.autoRotate ||
+        this.interacting ||
+        transitioning ||
+        controlsMoved ||
+        this.needsRender;
+      this.needsRender = false;
+
+      if (shouldContinue && !this.isSuspended()) {
+        this.animId = requestAnimationFrame(this.tick);
+      }
+    } finally {
+      this.ticking = false;
+    }
   };
 }

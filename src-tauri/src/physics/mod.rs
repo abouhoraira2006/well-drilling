@@ -1,4 +1,5 @@
 pub mod campaign;
+pub mod completion;
 pub mod drilling;
 pub mod equipment;
 pub mod geology;

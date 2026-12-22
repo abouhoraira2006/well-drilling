@@ -286,4 +286,130 @@ describe("workspace .wdr persistence & validation (schema v1)", () => {
     expect(store.s3d.currentProjectId).not.toBeNull();
     expect(store.s3d.currentProjectId).not.toBe(SEEDED_PROJECT_ID);
   });
+
+  it("round-trips .wdr schema v1 with populated well-completion payload and rejects invalid completion payload", () => {
+    const project = createSeededExampleProject();
+    project.modules["well-completion"] = {
+      completionState: {
+        scenario: "natural_flow",
+        phase: "producing",
+        well_profile: {
+          target_depth_m: 3500,
+          reservoir_pressure_bar: 470,
+          productivity_index_m3_d_bar: 3.5,
+          casing_id_mm: 154.8,
+          formation_sand_risk: false,
+          requires_gas_lift: false,
+          open_hole: false,
+        },
+        string_items: [
+          {
+            slot: "wellhead_tree",
+            model_key: "xmas_tree",
+            variant: null,
+            depth_m: 0,
+            od_mm: 346,
+          },
+          {
+            slot: "packer",
+            model_key: "permanent_packer",
+            variant: null,
+            depth_m: 3300,
+            od_mm: 142,
+          },
+        ],
+        choke_opening_pct: 55,
+        gas_lift_rate_setpoint_m3_d: 0,
+        scssv_open: true,
+        tree_wing_open: true,
+        packer_set: true,
+        pressure_test_passed: true,
+        perforated: true,
+        isolation_verified: true,
+        packer_integrity_ok: true,
+        elapsed_time_sec: 120,
+        cumulative_oil_m3: 0.27,
+        failure_reason: null,
+      },
+      lastOutput: null,
+      importedFromDrilling: true,
+    };
+
+    const json = serializeWdrProject(project);
+    const parsed = parseAndValidateWdr(json);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.project.modules["well-completion"]?.completionState.phase).toBe("producing");
+    expect(parsed.project.modules["well-completion"]?.completionState.string_items.length).toBe(2);
+    expect(parsed.project.modules["well-completion"]?.importedFromDrilling).toBe(true);
+
+    // Invalid choke_opening_pct (> 100) must be rejected
+    const bad = JSON.parse(json);
+    bad.modules["well-completion"].completionState.choke_opening_pct = 150;
+    const badRes = parseAndValidateWdr(JSON.stringify(bad));
+    expect(badRes.ok).toBe(false);
+    if (!badRes.ok) {
+      expect(badRes.code).toBe("invalid_module_payload");
+      expect(badRes.detail).toBe("well-completion");
+    }
+  });
+
+  it("round-trips .wdr schema v1 with activeModule=well-completion, tubing size, and multi-SPM + X/XN nipples", () => {
+    const project = createSeededExampleProject();
+    project.workspace.activeModule = "well-completion";
+    project.modules["well-drilling"] = null;
+    project.modules["well-completion"] = {
+      completionState: {
+        scenario: "gas_lift",
+        phase: "packer_set",
+        well_profile: {
+          target_depth_m: 3200,
+          reservoir_pressure_bar: 245,
+          productivity_index_m3_d_bar: 2.8,
+          casing_id_mm: 154.8,
+          formation_sand_risk: false,
+          requires_gas_lift: true,
+          open_hole: false,
+        },
+        selected_tubing_size: '3-1/2"',
+        string_items: [
+          { id: "wh-1", slot: "wellhead_tree", model_key: "xmas_tree", variant: null, depth_m: 0, od_mm: 346 },
+          { id: "scssv-1", slot: "safety_valve", model_key: "scssv_valve", variant: null, depth_m: 120, od_mm: 114.3 },
+          { id: "spm-1", slot: "downhole_accessory", model_key: "spm_gas_lift", variant: null, depth_m: 1100, od_mm: 114.3 },
+          { id: "spm-2", slot: "downhole_accessory", model_key: "spm_gas_lift", variant: null, depth_m: 1850, od_mm: 114.3 },
+          { id: "nipple-x", slot: "downhole_accessory", model_key: "landing_nipple", variant: "X", depth_m: 2600, od_mm: 105 },
+          { id: "pkr-1", slot: "packer", model_key: "permanent_packer", variant: null, depth_m: 2950, od_mm: 142 },
+          { id: "nipple-xn", slot: "downhole_accessory", model_key: "landing_nipple", variant: "XN", depth_m: 3020, od_mm: 105 },
+          { id: "shoe-1", slot: "lower_completion", model_key: "mule_shoe", variant: null, depth_m: 3150, od_mm: 102 },
+        ],
+        choke_opening_pct: 50,
+        gas_lift_rate_setpoint_m3_d: 18000,
+        scssv_open: true,
+        tree_wing_open: true,
+        packer_set: true,
+        pressure_test_passed: false,
+        perforated: false,
+        isolation_verified: false,
+        packer_integrity_ok: true,
+        elapsed_time_sec: 0,
+        cumulative_oil_m3: 0,
+        failure_reason: null,
+      },
+      lastOutput: null,
+      importedFromDrilling: false,
+    };
+
+    const json = serializeWdrProject(project);
+    const parsed = parseAndValidateWdr(json);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.project.workspace.activeModule).toBe("well-completion");
+    const restored = parsed.project.modules["well-completion"]?.completionState;
+    expect(restored?.selected_tubing_size).toBe('3-1/2"');
+    expect(restored?.string_items.length).toBe(8);
+    expect(restored?.string_items[2].id).toBe("spm-1");
+    expect(restored?.string_items[3].id).toBe("spm-2");
+    expect(restored?.string_items[4].variant).toBe("X");
+    expect(restored?.string_items[6].variant).toBe("XN");
+  });
 });

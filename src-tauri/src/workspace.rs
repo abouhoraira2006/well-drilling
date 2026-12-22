@@ -1,4 +1,5 @@
 use crate::physics::campaign::{CampaignState, KillSheetResult};
+use crate::physics::completion::{CompletionState, CompletionStepOutput};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -20,6 +21,7 @@ const PROJECTS_DIR_NAME: &str = "projects";
 enum ActiveWorkspaceModule {
     WellDrilling,
     WellControl,
+    WellCompletion,
 }
 
 #[derive(Debug, Deserialize)]
@@ -96,6 +98,16 @@ struct WellControlPayload {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct WellCompletionPayload {
+    completion_state: CompletionState,
+    #[allow(dead_code)]
+    last_output: Option<CompletionStepOutput>,
+    #[allow(dead_code)]
+    imported_from_drilling: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct WorkspaceMeta {
     #[allow(dead_code)]
     active_module: ActiveWorkspaceModule,
@@ -117,7 +129,7 @@ struct WorkspaceModules {
     #[serde(rename = "well-control")]
     well_control: Option<WellControlPayload>,
     #[serde(rename = "well-completion", default)]
-    well_completion: Option<Value>,
+    well_completion: Option<WellCompletionPayload>,
     #[serde(rename = "well-testing", default)]
     well_testing: Option<Value>,
     #[serde(rename = "reservoir-sim", default)]
@@ -287,6 +299,49 @@ fn validate_kill_sheet(ks: &KillSheetResult) -> Result<(), String> {
     Ok(())
 }
 
+fn validate_completion_state(c: &CompletionState) -> Result<(), String> {
+    check_range(c.well_profile.target_depth_m, 1.0, 20_000.0, "well_profile.target_depth_m")?;
+    check_range(
+        c.well_profile.reservoir_pressure_bar,
+        0.0,
+        3_000.0,
+        "well_profile.reservoir_pressure_bar",
+    )?;
+    check_range(
+        c.well_profile.productivity_index_m3_d_bar,
+        0.0,
+        500.0,
+        "well_profile.productivity_index_m3_d_bar",
+    )?;
+    check_range(c.well_profile.casing_id_mm, 10.0, 1_000.0, "well_profile.casing_id_mm")?;
+    if c.string_items.len() > 100 {
+        return Err("completion string_items exceeds max count (100)".to_string());
+    }
+    for item in &c.string_items {
+        if item.id.len() > 128 {
+            return Err("Invalid completion string item id length".to_string());
+        }
+        if item.model_key.is_empty() || item.model_key.len() > 64 {
+            return Err("Invalid completion string item model_key".to_string());
+        }
+        validate_opt_len(&item.variant, 32, "string_items.variant")?;
+        check_range(item.depth_m, 0.0, 20_000.0, "string_items.depth_m")?;
+        check_range(item.od_mm, 0.0, 2_000.0, "string_items.od_mm")?;
+    }
+    validate_opt_len(&c.selected_tubing_size, 32, "selected_tubing_size")?;
+    check_range(c.choke_opening_pct, 0.0, 100.0, "choke_opening_pct")?;
+    check_range(
+        c.gas_lift_rate_setpoint_m3_d,
+        0.0,
+        100_000.0,
+        "gas_lift_rate_setpoint_m3_d",
+    )?;
+    check_range(c.elapsed_time_sec, 0.0, 100_000_000.0, "elapsed_time_sec")?;
+    check_range(c.cumulative_oil_m3, 0.0, 100_000_000.0, "cumulative_oil_m3")?;
+    validate_opt_len(&c.failure_reason, 512, "failure_reason")?;
+    Ok(())
+}
+
 /// Validates a full `.wdr` JSON string against schema v1, strict serde types,
 /// physical ranges, bounded lengths, and UTC timestamps.
 pub fn validate_wdr_payload(content: &str) -> Result<(), String> {
@@ -363,7 +418,6 @@ pub fn validate_wdr_payload(content: &str) -> Result<(), String> {
     }
 
     for (key, opt_val) in [
-        ("well-completion", &parsed.modules.well_completion),
         ("well-testing", &parsed.modules.well_testing),
         ("reservoir-sim", &parsed.modules.reservoir_sim),
     ] {
@@ -372,6 +426,10 @@ pub fn validate_wdr_payload(content: &str) -> Result<(), String> {
                 return Err(format!("Placeholder module '{key}' must be an object or null"));
             }
         }
+    }
+
+    if let Some(ref wc_comp) = parsed.modules.well_completion {
+        validate_completion_state(&wc_comp.completion_state)?;
     }
 
     Ok(())
@@ -920,6 +978,150 @@ mod tests {
         assert!(saved.ends_with("authorized_well.wdr"));
         let loaded = load_wdr_from_authorized_path(&auth, &target_str).unwrap();
         assert!(loaded.contains("auth-proj-01"));
+
+        let _ = fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn validate_wdr_accepts_populated_well_completion_and_rejects_invalid() {
+        use crate::physics::completion::{
+            init_completion_state, CompletionScenarioId, CompletionSlotType, CompletionStringItem,
+        };
+
+        let mut comp = init_completion_state(CompletionScenarioId::NaturalFlow, None);
+        comp.string_items.push(CompletionStringItem {
+            id: "wh-1".to_string(),
+            slot: CompletionSlotType::WellheadTree,
+            model_key: "xmas_tree".to_string(),
+            variant: None,
+            depth_m: 0.0,
+            od_mm: 346.0,
+        });
+        let comp_json = serde_json::to_string(&comp).unwrap();
+
+        let base = valid_sample_wdr_json(1, "comp-proj-01", 3500.0);
+        let populated = base.replace(
+            r#""well-completion": null"#,
+            &format!(
+                r#""well-completion": {{ "completionState": {comp_json}, "lastOutput": null, "importedFromDrilling": true }}"#
+            ),
+        );
+        assert!(validate_wdr_payload(&populated).is_ok());
+
+        let invalid_choke = populated.replace(r#""choke_opening_pct":50.0"#, r#""choke_opening_pct":150.0"#);
+        assert!(validate_wdr_payload(&invalid_choke).is_err());
+    }
+
+    #[test]
+    fn round_trips_well_completion_active_module_with_multi_spm_and_xn_nipples() {
+        use crate::physics::completion::{
+            init_completion_state, CompletionPhase, CompletionScenarioId, CompletionSlotType,
+            CompletionStringItem,
+        };
+
+        let mut comp = init_completion_state(CompletionScenarioId::GasLift, None);
+        comp.phase = CompletionPhase::PackerSet;
+        comp.selected_tubing_size = Some("3-1/2\"".to_string());
+        comp.packer_set = true;
+        comp.string_items = vec![
+            CompletionStringItem {
+                id: "wh-tree-1".to_string(),
+                slot: CompletionSlotType::WellheadTree,
+                model_key: "xmas_tree".to_string(),
+                variant: None,
+                depth_m: 0.0,
+                od_mm: 346.0,
+            },
+            CompletionStringItem {
+                id: "scssv-1".to_string(),
+                slot: CompletionSlotType::SafetyValve,
+                model_key: "scssv_valve".to_string(),
+                variant: None,
+                depth_m: 120.0,
+                od_mm: 114.3,
+            },
+            CompletionStringItem {
+                id: "spm-1".to_string(),
+                slot: CompletionSlotType::DownholeAccessory,
+                model_key: "spm_gas_lift".to_string(),
+                variant: None,
+                depth_m: 1100.0,
+                od_mm: 114.3,
+            },
+            CompletionStringItem {
+                id: "spm-2".to_string(),
+                slot: CompletionSlotType::DownholeAccessory,
+                model_key: "spm_gas_lift".to_string(),
+                variant: None,
+                depth_m: 1850.0,
+                od_mm: 114.3,
+            },
+            CompletionStringItem {
+                id: "nipple-x".to_string(),
+                slot: CompletionSlotType::DownholeAccessory,
+                model_key: "landing_nipple".to_string(),
+                variant: Some("X".to_string()),
+                depth_m: 2600.0,
+                od_mm: 105.0,
+            },
+            CompletionStringItem {
+                id: "pkr-1".to_string(),
+                slot: CompletionSlotType::Packer,
+                model_key: "permanent_packer".to_string(),
+                variant: None,
+                depth_m: 2950.0,
+                od_mm: 142.0,
+            },
+            CompletionStringItem {
+                id: "nipple-xn".to_string(),
+                slot: CompletionSlotType::DownholeAccessory,
+                model_key: "landing_nipple".to_string(),
+                variant: Some("XN".to_string()),
+                depth_m: 3020.0,
+                od_mm: 105.0,
+            },
+            CompletionStringItem {
+                id: "shoe-1".to_string(),
+                slot: CompletionSlotType::LowerCompletion,
+                model_key: "mule_shoe".to_string(),
+                variant: None,
+                depth_m: 3150.0,
+                od_mm: 102.0,
+            },
+        ];
+
+        let comp_json = serde_json::to_string(&comp).unwrap();
+        let base = valid_sample_wdr_json(1, "comp-multi-spm-01", 3200.0)
+            .replace(r#""activeModule": "well-drilling""#, r#""activeModule": "well-completion""#)
+            .replace(
+                r#""well-completion": null"#,
+                &format!(
+                    r#""well-completion": {{ "completionState": {comp_json}, "lastOutput": null, "importedFromDrilling": false }}"#
+                ),
+            );
+
+        assert!(validate_wdr_payload(&base).is_ok());
+
+        let temp_dir = std::env::temp_dir().join(format!(
+            "wdr_comp_roundtrip_{}_{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = fs::remove_dir_all(&temp_dir);
+        fs::create_dir_all(&temp_dir).unwrap();
+        let target = temp_dir.join("completion_multi_spm.wdr");
+
+        atomic_write_wdr_file(&target, &base).unwrap();
+        let loaded = read_and_validate_wdr_file(&target).unwrap();
+        let parsed: WdrProjectFile = serde_json::from_str(&loaded).unwrap();
+        let restored = parsed.modules.well_completion.unwrap().completion_state;
+        assert_eq!(restored.phase, CompletionPhase::PackerSet);
+        assert_eq!(restored.selected_tubing_size.as_deref(), Some("3-1/2\""));
+        assert_eq!(restored.string_items.len(), 8);
+        assert_eq!(restored.string_items[2].id, "spm-1");
+        assert_eq!(restored.string_items[3].id, "spm-2");
+        assert_eq!(restored.string_items[4].variant.as_deref(), Some("X"));
+        assert_eq!(restored.string_items[6].variant.as_deref(), Some("XN"));
 
         let _ = fs::remove_dir_all(&temp_dir);
     }

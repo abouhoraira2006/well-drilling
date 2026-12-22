@@ -398,41 +398,71 @@ export function createXmasTree(): THREE.Group {
   tagCompletionPart(treeCap, "xmas_tree", "treeCap");
   root.add(treeCap);
 
-  // 8) Production wing valve (+X) and choke interface
+  // 8) Production wing valve (+X) -> Production Choke body -> downward flowline elbow
   const pwv = buildWingValve(mats, 1, 350, wingY);
   tagCompletionPart(pwv, "xmas_tree", "productionWingValve");
   root.add(pwv);
 
   const chokeInterface = new THREE.Group();
-  chokeInterface.add(xCylinder(58, 156, 522, wingY, mats.steelGrey, 20));
-  chokeInterface.add(xCylinder(100, 34, 617, wingY, mats.galvSteel, 24));
-  addBoltsAlongX(chokeInterface, 617, wingY, 82, 8, 7, 48, mats.steelGrey);
+  // Connecting spool from PWV (+444) to Production Choke body
+  chokeInterface.add(xCylinder(56, 86, 487, wingY, mats.steelGrey, 18));
+  chokeInterface.add(xCylinder(96, 26, 542, wingY, mats.galvSteel, 20));
+  addBoltsAlongX(chokeInterface, 542, wingY, 78, 8, 6, 40, mats.steelGrey);
+
+  // Production Choke body (angled/vertical bonnet + needle stem + safetyYellow adjuster wheel)
+  chokeInterface.add(xCylinder(68, 120, 615, wingY, mats.steelGrey, 20));
+  const chokeBonnet = new THREE.Mesh(
+    new THREE.CylinderGeometry(42, 52, 68, 16),
+    mats.galvSteel
+  );
+  chokeBonnet.position.set(615, wingY + 86, 0);
+  const chokeStem = new THREE.Mesh(
+    new THREE.CylinderGeometry(11, 11, 48, 12),
+    mats.machined
+  );
+  chokeStem.position.set(615, wingY + 140, 0);
+  const chokeWheel = createHandwheel(82, 10, mats.safetyYellow, mats.galvSteel, 3);
+  chokeWheel.position.set(615, wingY + 172, 0);
+  chokeInterface.add(chokeBonnet, chokeStem, chokeWheel);
+
+  // Downstream choke flange & bent downward flowline elbow pipe
+  chokeInterface.add(xCylinder(92, 24, 686, wingY, mats.galvSteel, 20));
+  const elbowCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(698, wingY, 0),
+    new THREE.Vector3(770, wingY, 0),
+    new THREE.Vector3(818, wingY - 26, 0),
+    new THREE.Vector3(832, wingY - 82, 0),
+    new THREE.Vector3(832, wingY - 210, 0),
+  ]);
+  const flowlineElbow = new THREE.Mesh(
+    new THREE.TubeGeometry(elbowCurve, 16, 46, 16, false),
+    mats.steelGrey
+  );
+  const flowlineOutletFlange = new THREE.Mesh(
+    new THREE.CylinderGeometry(82, 82, 26, 20),
+    mats.galvSteel
+  );
+  flowlineOutletFlange.position.set(832, wingY - 222, 0);
   const chokeBore = new THREE.Mesh(
-    new THREE.CylinderGeometry(30, 30, 4, 20),
+    new THREE.CylinderGeometry(32, 32, 4, 16),
     mats.boreDark
   );
-  chokeBore.rotation.z = Math.PI / 2;
-  chokeBore.position.set(636, wingY, 0);
-  chokeInterface.add(chokeBore);
+  chokeBore.position.set(832, wingY - 236, 0);
+  chokeInterface.add(flowlineElbow, flowlineOutletFlange, chokeBore);
   tagCompletionPart(chokeInterface, "xmas_tree", "chokeInterface");
   root.add(chokeInterface);
 
-  // 9) Kill / injection wing valve (-X) and end connector
+  // 9) Kill / injection wing valve (-X) and straight blind flanged cap
   const kwv = buildWingValve(mats, -1, 350, wingY);
   tagCompletionPart(kwv, "xmas_tree", "killWingValve");
   root.add(kwv);
 
   const killConn = new THREE.Group();
-  killConn.add(xCylinder(58, 156, -522, wingY, mats.steelGrey, 20));
-  killConn.add(xCylinder(95, 34, -617, wingY, mats.galvSteel, 24));
-  addBoltsAlongX(killConn, -617, wingY, 78, 8, 7, 48, mats.steelGrey);
-  const killBore = new THREE.Mesh(
-    new THREE.CylinderGeometry(30, 30, 4, 20),
-    mats.boreDark
-  );
-  killBore.rotation.z = Math.PI / 2;
-  killBore.position.set(-636, wingY, 0);
-  killConn.add(killBore);
+  killConn.add(xCylinder(58, 130, -509, wingY, mats.steelGrey, 18));
+  killConn.add(xCylinder(96, 30, -588, wingY, mats.galvSteel, 20));
+  addBoltsAlongX(killConn, -588, wingY, 78, 8, 7, 44, mats.steelGrey);
+  // Blind flange cap on Kill Wing
+  killConn.add(xCylinder(96, 22, -616, wingY, mats.steelGrey, 20));
   tagCompletionPart(killConn, "xmas_tree", "killWingConnection");
   root.add(killConn);
 

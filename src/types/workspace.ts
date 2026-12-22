@@ -3,6 +3,13 @@ import type {
   CampaignState,
   KillSheetResult,
 } from "./physics";
+import type {
+  CompletionPhase,
+  CompletionScenarioId,
+  CompletionSlotType,
+  CompletionState,
+  CompletionStepOutput,
+} from "./completion";
 import type { UnitSystem } from "../utils/units";
 
 export const WDR_FORMAT = "wdr" as const;
@@ -32,7 +39,7 @@ export interface CampaignLogEntry {
   detail: string;
 }
 
-export type ActiveWorkspaceModule = "well-drilling" | "well-control";
+export type ActiveWorkspaceModule = "well-drilling" | "well-control" | "well-completion";
 
 export type WorkspaceModuleKey =
   | ActiveWorkspaceModule
@@ -66,6 +73,39 @@ export const VALID_LOG_KINDS: readonly CampaignLogKind[] = [
   "complete",
 ];
 
+export const VALID_COMPLETION_SCENARIOS: readonly CompletionScenarioId[] = [
+  "natural_flow",
+  "gas_lift",
+  "sand_control",
+  "free_workbench",
+];
+
+export const VALID_COMPLETION_PHASES: readonly CompletionPhase[] = [
+  "designing",
+  "running_in_hole",
+  "packer_set",
+  "pressure_tested",
+  "perforated",
+  "producing",
+  "shut_in",
+  "failed",
+];
+
+export const VALID_COMPLETION_SLOTS: readonly CompletionSlotType[] = [
+  "lower_completion",
+  "packer",
+  "downhole_accessory",
+  "safety_valve",
+  "tubing",
+  "wellhead_tree",
+];
+
+export interface WellCompletionPayload {
+  completionState: CompletionState;
+  lastOutput: CompletionStepOutput | null;
+  importedFromDrilling: boolean;
+}
+
 export interface WellDrillingPayload {
   campaignState: CampaignState;
   campaignLog: CampaignLogEntry[];
@@ -94,7 +134,7 @@ export interface WellControlPayload {
 export interface WorkspaceModules {
   "well-drilling": WellDrillingPayload | null;
   "well-control": WellControlPayload | null;
-  "well-completion": Record<string, unknown> | null;
+  "well-completion": WellCompletionPayload | null;
   "well-testing": Record<string, unknown> | null;
   "reservoir-sim": Record<string, unknown> | null;
 }

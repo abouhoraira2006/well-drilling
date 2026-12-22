@@ -997,5 +997,305 @@
       "variantName": "BPV — صمام عدم الرجوع داخل حاضن الأنابيب",
       "variantNote": "يعزل ضغط البئر أحادياً أثناء صيانة أو فك شجرة الميلاد ورأس البئر."
     }
+  },
+  "completion": {
+    "title": "إتمام الآبار",
+    "scenarioLabel": "اختيار السيناريو",
+    "scenarios": {
+      "natural_flow": "التدفق الطبيعي",
+      "gas_lift": "الرفع بالغاز (Gas Lift)",
+      "sand_control": "التحكم بالرمال",
+      "free_workbench": "المنصة الحرة"
+    },
+    "viewLabel": "وضع العرض",
+    "view2d": "2D",
+    "view3d": {
+      "label": "3D",
+      "title": "عارض التجميع ثلاثي الأبعاد",
+      "subtitle": "سيُفعّل عارض 3D لتجميع سلسلة الإتمام في المهمة الثالثة، مع إعادة استخدام مجسمات مكتبة المعدات.",
+      "placeholderNote": "3D Assembly View — Coming in Task 3",
+      "liveLabel": "تجميع حي (متزامن)",
+      "presets": {
+        "fullString": "السلسلة كاملة",
+        "surfaceTree": "شجرة السطح",
+        "packerZone": "الحشوة والمنطقة",
+        "reset": "إعادة ضبط"
+      },
+      "hideCasing": "إخفاء التغليف",
+      "showCasing": "إظهار التغليف",
+      "hideFormations": "إخفاء الطبقات",
+      "showFormations": "إظهار الطبقات"
+    },
+    "validate": "التحقق",
+    "reset": "إعادة الضبط",
+    "tubingSizeLabel": "مقاس أنابيب الإنتاج",
+    "resizePalette": "تغيير عرض قائمة المعدات (نقر مزدوج للإرجاع)",
+    "resizeAdvisor": "تغيير عرض لوحة الإرشاد (نقر مزدوج للإرجاع)",
+    "autoTubingBadge": "أنابيب تلقائية",
+    "importedProfile": "مستورد من بئر محفور",
+    "defaultProfile": "بيانات السيناريو الافتراضية",
+    "wellCard": {
+      "tvd": "العمق TVD",
+      "pr": "ضغط المكمن Pr",
+      "pi": "مؤشر الإنتاجية PI",
+      "openHole": "إكمال مكشوف (Open Hole)"
+    },
+    "kpi": {
+      "qo": "إنتاج النفط (Qo)",
+      "whp": "ضغط رأس البئر (WHP)",
+      "bhp": "ضغط قاع البئر (BHP)",
+      "drawdown": "هبوط الضغط (Drawdown)",
+      "annulusP": "ضغط الحلقة",
+      "gasLiftRate": "معدل حقن الغاز",
+      "phase": "المرحلة"
+    },
+    "phase": {
+      "designing": "التصميم والتركيب",
+      "running_in_hole": "الإنزال (RIH)",
+      "packer_set": "تثبيت الباكر",
+      "pressure_tested": "اختبار العزل",
+      "perforated": "التثقيب",
+      "producing": "قيد الإنتاج",
+      "shut_in": "إغلاق البئر",
+      "failed": "فشل الإتمام"
+    },
+    "slots": {
+      "wellhead_tree": "شجرة الإنتاج (X-mas Tree)",
+      "tubing": "أنابيب الإنتاج (Tubing)",
+      "safety_valve": "صمام الأمان (SCSSV)",
+      "downhole_accessory": "ملحقات قاع البئر (SPM / SSD)",
+      "packer": "الباكر (Packer)",
+      "lower_completion": "إكمال الطبقة (Liner / Screen)"
+    },
+    "palette": {
+      "title": "كتالوج معدات الإتمام",
+      "searchPlaceholder": "ابحث: Packer، SPM، SCSSV، SSD، Choke...",
+      "clearSearch": "مسح البحث",
+      "collapse": "طي قائمة المعدات",
+      "expand": "فتح قائمة المعدات",
+      "dragHint": "اسحب المعدة إلى خانة التموضع المناسبة أو استخدم زر + للإضافة الفورية.",
+      "noResults": "لا توجد معدات مطابقة للبحث",
+      "add": "إضافة",
+      "groupLower": "1. الإكمال السفلي والتثقيب",
+      "groupPacker": "2. الباكرات (Packer)",
+      "groupAccessory": "3. ملحقات قاع البئر (SPM / SSD / X-XN)",
+      "groupSafety": "4. صمامات الأمان السفلية (SCSSV)",
+      "groupWellhead": "5. رأس البئر وشجرة الإنتاج",
+      "groupTubing": "أنابيب الإنتاج EUE",
+      "xmas_tree": "شجرة الإنتاج",
+      "wellhead_spool": "بكرة رأس الأنابيب",
+      "prod_choke": "خانق الإنتاج القابل للضبط",
+      "bpv_wellhead_plug": "صمام فحص رأس البئر",
+      "tubing238": "2-3/8\" EUE (60.3 mm)",
+      "tubing278": "2-7/8\" EUE (73.0 mm)",
+      "tubing312": "3-1/2\" EUE (88.9 mm)",
+      "tubing412": "4-1/2\" EUE (114.3 mm)",
+      "scssv_valve": "صمام الأمان السفلي",
+      "storm_choke_sscsv": "صمام الأمان بالسرعة",
+      "spm_gas_lift": "ماندريل الرفع بالغاز",
+      "ssd_sleeve": "كمّ التدوير المنزلق",
+      "landing_nipple": "حلقة التثبيت",
+      "landing_nipple_x": "حلقة تثبيت X (فوق الباكر)",
+      "landing_nipple_xn": "حلقة تثبيت XN (أسفل الباكر)",
+      "mule_shoe": "حذاء التوجيه السفلي",
+      "permanent_packer": "باكر دائم",
+      "retrievable_packer": "باكر قابل للسحب",
+      "swellable_packer": "باكر منتفخ",
+      "slotted_liner": "بطانة مثقبة",
+      "wire_wrapped_screen": "شاشة سلكية للرمال",
+      "perforating_gun": "بندقية التثقيب"
+    },
+    "stringList": {
+      "title": "سلسلة الإتمام المركّبة",
+      "empty": "لم تُضف معدات بعد — ابدأ من الإكمال السفلي إلى السطح.",
+      "autoTubingHint": "أنابيب الإنتاج {size} تمتد تلقائياً بين المعدات.",
+      "depthUnit": "m",
+      "removeItem": "حذف المعدة"
+    },
+    "schematic": {
+      "title": "مخطط سلسلة الإتمام 2D",
+      "notToScale": "مخطط توضيحي — غير مقياس",
+      "casingId": "قطر الغلاف الداخلي",
+      "pr": "ضغط المكمن",
+      "sandRisk": "خطر إنتاج الرمال",
+      "gasLiftRequired": "يتطلب رفعاً بالغاز",
+      "productionZone": "طبقة الإنتاج / Cambrian Ra",
+      "perforationsActive": "التثقيب مفعّل / فتح مكشوف",
+      "perforationsPending": "بانتظار التثقيب",
+      "casingShoe": "حذاء الغلاف",
+      "surfaceCasing": "غلاف سطحي \"13-3/8",
+      "intermediateCasing": "غلاف متوسط \"9-5/8",
+      "productionCasing": "غلاف الإنتاج \"7",
+      "productionLiner": "بطانة إنتاج \"4-1/2",
+      "openHoleSection": "مقطع بئر مكشوف (Open Hole)",
+      "killWing": "جناح القتل (Kill Wing)",
+      "prodWing": "جناح الإنتاج + Choke",
+      "controlLine": "خط تحكم SCSSV",
+      "resetView": "توسيط / إعادة ضبط العرض",
+      "toggleInfo": "الشروحات / المعلومات",
+      "zoomIn": "تكبير",
+      "zoomOut": "تصغير",
+      "editDepth": "تعديل العمق",
+      "deleteTool": "حذف المعدة",
+      "dropHere": "أفلت المعدة هنا",
+      "emptySlot": "خانة فارغة",
+      "infoLabel": "الشروحات / المعلومات",
+      "hideInfo": "إخفاء الشروحات والمعلومات",
+      "showInfo": "إظهار الشروحات والمعلومات"
+    },
+    "slotEditor": {
+      "remove": "إزالة المعدة من الخانة",
+      "depth": "العمق (m)",
+      "od": "القطر الخارجي OD (mm)",
+      "variant": "المقاس / الطراز",
+      "empty": "اختر خانة أو أفلت معدة لعرض خيارات التعديل."
+    },
+    "control": {
+      "sequenceTitle": "العمليات التسلسلية والإنتاج",
+      "validate": "التحقق من السلسلة",
+      "rih": "الإنزال (RIH)",
+      "setPacker": "تثبيت الباكر",
+      "pressureTest": "اختبار الضغط",
+      "perforate": "التثقيب (Perforate)",
+      "openWell": "فتح البئر",
+      "shutIn": "إغلاق البئر (Shut In)",
+      "chokeLabel": "فتحة خانق الإنتاج (Choke)",
+      "gasLiftLabel": "معدل حقن غاز الرفع",
+      "gasLiftUnavailable": "يتطلب تركيب SPM أولاً",
+      "validationErrorBanner": "أخطاء التحقق الميكانيكي",
+      "failureBanner": "فشل تشغيل الإتمام",
+      "sandWarning": "إنتاج الرمال سدّ مسار الإنتاج: يلزم Slotted Liner أو Wire-Wrapped Screen.",
+      "sandRiskWarning": "تحذير: التكوين رملي هشّ وبدون شاشة تحكم بالرمال سيفشل البئر عند الإنتاج.",
+      "annulusLeakAlert": "إنذار تسرب حلقي: عزل الباكر غير مؤكد — يرتفع ضغط الحلقة.",
+      "deadWellWarning": "البئر ميت: ضغط المكمن لا يتغلب على عمود السوائل؛ أضف SPM وحقن الغاز."
+    },
+    "advisor": {
+      "title": "المستشار الهندسي",
+      "expand": "توسيع المستشار",
+      "collapse": "طي المستشار",
+      "decisionTab": "مستشار الاختيار",
+      "guideTab": "دليل الخطوات",
+      "decisionIntro": "معايير اختيار معدات الإتمام حسب بيانات البئر. التحقق الفيزيائي الفعلي يُجرى في المحرك عند التنفيذ.",
+      "decisionNote": "جميع التقييمات والأداء تُحسب من ضغط المكمن وقطر الغلاف وعمق الباكر، لا من هذا الجدول.",
+      "decisionHeaders": {
+        "condition": "الشرط الهندسي",
+        "equipment": "المعدة الموصى بها",
+        "reason": "السبب الفني"
+      },
+      "decisionRows": {
+        "naturalFlowCond": "ضغط المكمن أعلى من الضغط الهيدروستاتيكي + ضغط الفاصل",
+        "naturalFlowEquip": "Natural Flow: X-mas Tree + Tubing + Packer + SCSSV",
+        "naturalFlowReason": "الطاقة الذاتية للمكمن تكفي للرفع دون حقن غاز؛ اضبط الخانق للتحكم في Qo وWHP.",
+        "gasLiftCond": "ضغط المكمن منخفض والبئر ميت بدون مساعدة",
+        "gasLiftEquip": "SPM Gas Lift + حقن الغاز",
+        "gasLiftReason": "تقليل الكثافة الفعالة لعمود الإنتاج يخفض الضغط الهيدروستاتيكي ويعيد التدفق (IPR).",
+        "sandCond": "تكوين غير متماسك أو مؤشر خطر الرمال مفعّل",
+        "sandEquip": "Slotted Liner / Wire-Wrapped Screen",
+        "sandReason": "تمنع هجرة الرمال انسداد الأنابيب وفشل الإتمام أثناء الإنتاج.",
+        "packerCond": "عزل الحلقة فوق منطقة الإنتاج",
+        "packerEquip": "Permanent / Retrievable Packer",
+        "packerReason": "يُثبّت فوق الطبقة المنتجة لعزل الحلقة؛ دائم للإنتاج الطويل وقابل للسحب للصيانة.",
+        "scssvCond": "حماية البئر من التدفق الجامح عند اشتداد الخطر السطحي",
+        "scssvEquip": "SCSSV / SSCSV + Choke",
+        "scssvReason": "حاجز أمان سفلي يغلق تلقائياً عند فقدان التحكم السطحي، مع خانق لضبط التدفق."
+      },
+      "guidedTitle": "خطوات السيناريو الموجّه (تتحدّث مع المرحلة)",
+      "freeTitle": "دليل مرجعي ثابت — المنصة الحرة",
+      "freeToggle": "إظهار قائمة المراجعة المرجعية",
+      "freeNote": "هذه القائمة مرجعية ثابتة للمراجعة الذاتية فقط؛ لا تتكيف مع المرحلة ولا تُغني عن التحقق الفيزيائي.",
+      "checklist": {
+        "wellCard": "قراءة العمق TVD وضغط المكمن Pr وقطر الغلاف وخطر الرمال",
+        "treeAndChoke": "تركيب X-mas Tree وصمام الخانق عند السطح",
+        "tubing": "اختيار مقاس أنابيب الإنتاج EUE المناسب للغلاف",
+        "packer": "تثبيت الباكر فوق منطقة الإنتاج بقطر أصغر من الغلاف",
+        "safetyValve": "إضافة SCSSV فوق الباكر",
+        "rih": "التحقق من السلسلة ثم إنزالها (RIH)",
+        "pressureTest": "تثبيت الباكر واختبار عزل الحلقة بالضغط",
+        "produce": "التثقيب إن لزم، فتح البئر وضبط الخانق / حقن الغاز"
+      },
+      "steps": {
+        "assemble": "تجميع السلسلة والتحقق الميكانيكي",
+        "rih": "إنزال السلسلة (RIH)",
+        "packer": "تثبيت الباكر (Set Packer)",
+        "pressureTest": "اختبار الضغط وعزل الحلقة",
+        "perforate": "تثقيب منطقة الإنتاج",
+        "produce": "فتح البئر وبدء الإنتاج",
+        "monitor": "مراقبة Qo وWHP وضغط الحلقة"
+      },
+      "stepStatus": {
+        "done": "مكتمل",
+        "active": "الخطوة الحالية",
+        "pending": "قيد الانتظار",
+        "warning": "يحتاج تصحيحاً"
+      },
+      "sequenceTitle": "تسلسل تركيب المعدات (من القاع إلى السطح)",
+      "sequenceIntro": "إذا لم تدرس إتمام الآبار بعد: ركّب السلسلة بهذا الترتيب — ابدأ من القاع وأنهِ عند السطح.",
+      "sequenceInstalled": "مثبّت",
+      "sequencePending": "غير مثبّت",
+      "sequenceItems": {
+        "lower": {
+          "title": "الإكمال السفلي: Slotted Liner / Screen / Mule Shoe",
+          "purpose": "نقطة البداية في القاع: التحكم بالرمال وحذاء توجيه لإعادة الدخول إلى طبقة الإنتاج."
+        },
+        "xnNipple": {
+          "title": "XN Nipple (أسفل الباكر)",
+          "purpose": "حلقة تثبيت No-Go أسفل الباكر لإنزال السدادات ومقاييس الضغط بالسلك."
+        },
+        "packer": {
+          "title": "Production Packer (العزل)",
+          "purpose": "يعزل الحلقة فوق المكمن ليُجبر السائل على الدخول إلى أنابيب الإنتاج فقط."
+        },
+        "xNipple": {
+          "title": "X Nipple (فوق الباكر)",
+          "purpose": "حلقة تثبيت Selective فوق الباكر لاختبارات الضغط والسدادات."
+        },
+        "ssd": {
+          "title": "SSD (التدوير)",
+          "purpose": "كمّ منزلق يفتح أو يعزل منافذ الأنابيب للتدوير وقتل البئر."
+        },
+        "spm": {
+          "title": "SPM (الرفع بالغاز عند الحاجة)",
+          "purpose": "يحمل صمام الرفع بالغاز لتخفيف عمود السائل في الآبار منخفضة الضغط."
+        },
+        "scssv": {
+          "title": "SCSSV (صمام الأمان)",
+          "purpose": "يغلق أنابيب الإنتاج تلقائياً عند فقدان التحكم السطحي."
+        },
+        "wellhead": {
+          "title": "Wellhead & X-mas Tree (السطح والخانق)",
+          "purpose": "نقطة النهاية عند السطح: تعليق الأنابيب والتحكم بالتدفق وضبط خانق الإنتاج."
+        }
+      }
+    },
+    "errors": {
+      "emptyString": "سلسلة الإتمام فارغة: أضف المعدات المطلوبة إلى الخانات قبل الإنزال.",
+      "mechanicalInterference": "تداخل ميكانيكي: القطر الخارجي {od} mm أكبر من أو يساوي قطر الغلاف الداخلي {casing} mm.",
+      "unknownModel": "مفتاح معدّة غير معروف في سلسلة الإتمام.",
+      "depthOutOfRange": "عمق المعدة خارج نطاق البئر المسموح.",
+      "invalidOd": "قطر خارجي غير صالح لمعدّة في السلسلة.",
+      "missingWellhead": "معدة سطحية مطلوبة: شجرة الإنتاج أو رأس الأنابيب (Wellhead / X-mas Tree).",
+      "missingTubing": "مطلوب تركيب أنابيب الإنتاج (Production Tubing).",
+      "missingPacker": "مطلوب تركيب باكر الإنتاج (Production Packer).",
+      "missingSafetyValve": "مطلوب تركيب صمام أمان سفلي (SCSSV / SSCSV).",
+      "wellheadAtSurface": "يجب أن تكون معدات رأس البئر عند السطح (عمق ≤ 15 m).",
+      "safetyAbovePacker": "ترتيب غير صحيح: صمام الأمان يجب أن يكون أعلى من الباكر.",
+      "packerAboveZone": "عمق الباكر يجب أن يكون فوق منطقة الإنتاج.",
+      "lowerBelowPacker": "ترتيب غير صحيح: إكمال الطبقة السفلية يجب أن يكون أسفل الباكر.",
+      "failedPhase": "لا يمكن متابعة التشغيل بعد الفشل؛ أعد ضبط الإتمام أولاً.",
+      "noPerforationOpenHole": "الإكمال المكشوف (Open Hole) لا يتطلب التثقيب.",
+      "pressureTestFailed": "فشل اختبار ضغط عزل الباكر.",
+      "sandPlugged": "إنتاج الرمال سدّ البئر لغياب شاشة التحكم بالرمال.",
+      "phaseOrder": "العملية غير مسموحة في المرحلة الحالية؛ التزم بالترتيب التسلسلي.",
+      "stringLocked": "تعديل السلسلة مقفل بعد بدء الإنزال (RIH)؛ أعد الضبط للتصميم من جديد.",
+      "generic": "{message}"
+    },
+    "workspace": {
+      "paletteToggle": "إظهار/إخفاء كتالوج المعدات",
+      "advisorToggle": "إظهار/إخفاء المستشار",
+      "focusMode": "وضع التركيز (Esc)",
+      "exitFocusMode": "الخروج من وضع التركيز (Esc)",
+      "resizePalette": "تغيير عرض كتالوج المعدات",
+      "resizeAdvisor": "تغيير عرض المستشار"
+    }
   }
 }

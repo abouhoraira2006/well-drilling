@@ -1,10 +1,14 @@
 import { physicsBridge } from "./physicsBridge";
 import type { CampaignState, KillSheetResult } from "../types/physics";
+import type { CompletionState } from "../types/completion";
 import {
   CURRENT_WDR_SCHEMA_VERSION,
   DEFAULT_TARGET_DEPTH_M,
   DEFAULT_WELL_PROFILE_ID,
   VALID_CAMPAIGN_OP_STATES,
+  VALID_COMPLETION_PHASES,
+  VALID_COMPLETION_SCENARIOS,
+  VALID_COMPLETION_SLOTS,
   VALID_LOG_KINDS,
   VALID_WC_SCENARIOS,
   WDR_FORMAT,
@@ -14,6 +18,7 @@ import {
   type RecentProjectEntry,
   type WdrParseResult,
   type WdrProjectFile,
+  type WellCompletionPayload,
   type WellControlPayload,
   type WellDrillingPayload,
   type WorkspaceModules,
@@ -240,6 +245,103 @@ function isValidWellControlPayload(value: unknown): value is WellControlPayload 
   );
 }
 
+function isValidCompletionState(value: unknown): value is CompletionState {
+  if (!isPlainObject(value)) return false;
+  if (
+    typeof value.scenario !== "string" ||
+    !(VALID_COMPLETION_SCENARIOS as readonly string[]).includes(value.scenario)
+  ) {
+    return false;
+  }
+  if (
+    typeof value.phase !== "string" ||
+    !(VALID_COMPLETION_PHASES as readonly string[]).includes(value.phase)
+  ) {
+    return false;
+  }
+  if (!isPlainObject(value.well_profile)) return false;
+  const wp = value.well_profile;
+  if (
+    !inRange(wp.target_depth_m, 1, 20_000) ||
+    !inRange(wp.reservoir_pressure_bar, 0, 3_000) ||
+    !inRange(wp.productivity_index_m3_d_bar, 0, 500) ||
+    !inRange(wp.casing_id_mm, 10, 1_000) ||
+    typeof wp.formation_sand_risk !== "boolean" ||
+    typeof wp.requires_gas_lift !== "boolean" ||
+    typeof wp.open_hole !== "boolean"
+  ) {
+    return false;
+  }
+  if (!Array.isArray(value.string_items) || value.string_items.length > 100) {
+    return false;
+  }
+  for (const item of value.string_items) {
+    if (!isPlainObject(item)) return false;
+    if (
+      !isOptionalBoundedString(item.id, 128) ||
+      typeof item.slot !== "string" ||
+      !(VALID_COMPLETION_SLOTS as readonly string[]).includes(item.slot) ||
+      typeof item.model_key !== "string" ||
+      item.model_key.length === 0 ||
+      item.model_key.length > 64 ||
+      !isOptionalBoundedString(item.variant, 32) ||
+      !inRange(item.depth_m, 0, 20_000) ||
+      !inRange(item.od_mm, 0, 2_000)
+    ) {
+      return false;
+    }
+  }
+  if (
+    !isOptionalBoundedString(value.selected_tubing_size, 32) ||
+    !inRange(value.choke_opening_pct, 0, 100) ||
+    !inRange(value.gas_lift_rate_setpoint_m3_d, 0, 100_000) ||
+    !inRange(value.elapsed_time_sec, 0, 100_000_000) ||
+    !inRange(value.cumulative_oil_m3, 0, 100_000_000) ||
+    !isOptionalBoundedString(value.failure_reason, 512)
+  ) {
+    return false;
+  }
+  const boolFields = [
+    "scssv_open",
+    "tree_wing_open",
+    "packer_set",
+    "pressure_test_passed",
+    "perforated",
+    "isolation_verified",
+    "packer_integrity_ok",
+  ];
+  for (const key of boolFields) {
+    if (typeof value[key] !== "boolean") return false;
+  }
+  return true;
+}
+
+function isValidCompletionPayload(value: unknown): value is WellCompletionPayload {
+  if (!isPlainObject(value)) return false;
+  if (!isValidCompletionState(value.completionState)) return false;
+  if (typeof value.importedFromDrilling !== "boolean") return false;
+  if (value.lastOutput !== null && value.lastOutput !== undefined) {
+    if (!isPlainObject(value.lastOutput)) return false;
+    const o = value.lastOutput;
+    if (
+      !isValidCompletionState(o.state) ||
+      !inRange(o.oil_rate_m3_d, 0, 100_000) ||
+      !inRange(o.whp_bar, 0, 3_000) ||
+      !inRange(o.bhp_bar, 0, 3_000) ||
+      !inRange(o.drawdown_bar, 0, 3_000) ||
+      !inRange(o.annulus_pressure_bar, 0, 3_000) ||
+      !inRange(o.gas_lift_rate_m3_d, 0, 100_000) ||
+      typeof o.sand_production_active !== "boolean" ||
+      typeof o.isolation_verified !== "boolean" ||
+      !Array.isArray(o.validation_errors) ||
+      o.validation_errors.length > 100
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * Validates a decoded JSON value as a strict v1 `.wdr` project envelope.
  * Rejects malformed payloads and refuses future/unknown schema versions.
@@ -294,7 +396,7 @@ export function validateWdrObject(data: unknown): WdrParseResult {
   const activeModule = data.workspace.activeModule;
   const unitSystem = data.workspace.unitSystem;
   if (
-    (activeModule !== "well-drilling" && activeModule !== "well-control") ||
+    (activeModule !== "well-drilling" && activeModule !== "well-control" && activeModule !== "well-completion") ||
     (unitSystem !== "metric" && unitSystem !== "us_oilfield")
   ) {
     return { ok: false, code: "missing_workspace" };
@@ -329,7 +431,16 @@ export function validateWdrObject(data: unknown): WdrParseResult {
     return { ok: false, code: "invalid_module_payload", detail: "well-control" };
   }
 
-  const placeholderKeys = ["well-completion", "well-testing", "reservoir-sim"] as const;
+  const rawCompletion = data.modules["well-completion"];
+  if (
+    rawCompletion !== undefined &&
+    rawCompletion !== null &&
+    !isValidCompletionPayload(rawCompletion)
+  ) {
+    return { ok: false, code: "invalid_module_payload", detail: "well-completion" };
+  }
+
+  const placeholderKeys = ["well-testing", "reservoir-sim"] as const;
   for (const key of placeholderKeys) {
     const val = data.modules[key];
     if (val !== undefined && val !== null && !isPlainObject(val)) {
@@ -355,9 +466,7 @@ export function validateWdrObject(data: unknown): WdrParseResult {
     modules: {
       "well-drilling": rawDrilling ? cloneValue(rawDrilling) : null,
       "well-control": rawWc ? cloneValue(rawWc) : null,
-      "well-completion": isPlainObject(data.modules["well-completion"])
-        ? cloneValue(data.modules["well-completion"])
-        : null,
+      "well-completion": rawCompletion ? cloneValue(rawCompletion) : null,
       "well-testing": isPlainObject(data.modules["well-testing"])
         ? cloneValue(data.modules["well-testing"])
         : null,
@@ -543,11 +652,18 @@ export function createSeededExampleProject(): WdrProjectFile {
 export function extractCurrentDepthFromProject(project: WdrProjectFile): number {
   const active = project.workspace.activeModule;
   const activePayload = project.modules[active];
-  if (activePayload) return Math.round(activePayload.campaignState.tvd_m);
+  if (activePayload && "campaignState" in activePayload) {
+    return Math.round(activePayload.campaignState.tvd_m);
+  }
+  if (activePayload && "completionState" in activePayload) {
+    return Math.round(activePayload.completionState.well_profile.target_depth_m);
+  }
   const drilling = project.modules["well-drilling"];
   if (drilling) return Math.round(drilling.campaignState.tvd_m);
   const wc = project.modules["well-control"];
   if (wc) return Math.round(wc.campaignState.tvd_m);
+  const completion = project.modules["well-completion"];
+  if (completion) return Math.round(completion.completionState.well_profile.target_depth_m);
   return 0;
 }
 
@@ -582,7 +698,7 @@ function readRecentIndexRaw(): RecentProjectEntry[] | null {
         isPlainObject(item) &&
         typeof item.projectId === "string" &&
         typeof item.name === "string" &&
-        (item.activeModule === "well-drilling" || item.activeModule === "well-control") &&
+        (item.activeModule === "well-drilling" || item.activeModule === "well-control" || item.activeModule === "well-completion") &&
         isFiniteNumber(item.targetDepthM) &&
         isFiniteNumber(item.currentDepthM) &&
         typeof item.updatedAt === "string"

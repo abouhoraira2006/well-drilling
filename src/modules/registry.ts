@@ -52,7 +52,7 @@ export const SUITE_MODULES: SuiteModuleMeta[] = [
     titleKey: "modules.well-completion.title",
     descriptionKey: "modules.well-completion.desc",
     icon: "layers",
-    status: "coming-soon",
+    status: "beta",
     route: "/well-completion",
     accentColor: "#10b981",
   },

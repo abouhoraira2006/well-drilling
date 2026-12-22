@@ -10,20 +10,49 @@ TEMPLATE FOR FUTURE RELEASES:
 ## [X.Y.Z] - YYYY-MM-DD
 ### Added
 - ...
-### Security
-- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
-  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
-  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
-  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
-  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
-
 ### Changed
 - ...
 ### Fixed
 - ...
 -->
 
-## [Unreleased]
+## [0.4.3] - 2026-12-22
+
+### Added
+- **Well Completion Rust Physics Engine (`src-tauri/src/physics/completion.rs`):**
+  - Added deterministic sequential completion workflow (`Designing → RIH → PackerSet → PressureTested → Perforated → Producing / ShutIn`) with mechanical OD/slot validation, natural-flow and gas-lift IPR/VLP operating-point calculation, choke response, packer isolation / sand-control failure checks, and unit tests.
+- **Well Completion 2D Readability, Resizable Workspace & Beginner Guide (`CompletionWellbore2D.vue`, `WellCompletionView.vue`, `CompletionEquipmentPalette.vue`, `CompletionAdvisorPanel.vue`, `src/i18n/locales/{ar,en,fr}.json`):**
+  - Added automatic Fit-to-View (`ResizeObserver`) on the 2D wellbore schematic so the full wellbore (`0 m` X-mas Tree to `TD` Reservoir Zone) frames cleanly on initial load and `Center / Reset View`.
+  - Added collision-resolved vertical spacing (`downholeVisualY`) for downhole tool symbols on the tubing string so dense lower-zone tools (`X Nipple`, `Packer`, `XN Nipple`, `Slotted Liner` / `Mule Shoe`) never overlap while still displaying their true depth (`m`).
+  - Marked the 2D canvas with `data-viewport-zoom="true"` and added cursor-anchored `ctrl + wheel` (touchpad pinch) zoom + `Show/Hide Info` (`الشروحات / المعلومات`) toolbar toggle.
+  - Made both the Equipment Palette and Advisor sidebars independently collapsible (with slim side rails + `Esc` Focus Mode) and draggable-resizable via RTL/LTR-aware hairline splitters with `localStorage` persistence and double-click width reset, and removed the duplicate tubing size selector from the top bar.
+  - Defaulted the Advisor panel to the Procedure Guide tab so the 1 → 8 Bottom-Up Equipment Sequence with live installation status is immediately visible.
+- **Well Completion 3D Assembly, `X-mas Tree` Choke/Flowline & `.wdr` Multi-Module Persistence (`src/three/CompletionScene.ts`, `src/three/models/completion/xmasTree.ts`, `src/modules/well-completion/components/CompletionWellbore3D.vue`, `src/modules/well-completion/WellCompletionView.vue`, `src/stores/sim3dStore.ts`, `src/stores/completionStore.ts`, `src/core/workspaceStorage.ts`, `src/types/workspace.ts`):**
+  - Added a synchronized Three.js completion assembly viewport (`CompletionScene.ts`) with half-cutaway Hassi Messaoud geological strata, telescoping cemented casings, continuous auto-spanning production tubing, `X-mas Tree` production wing choke + downward flowline elbow, packer-set/perforation/SCSSV state cues, and producing-only flow cues.
+  - Added `CompletionWellbore3D.vue` camera presets (`Full String`, `Surface Tree`, `Packer & Zone`, `Reset`), formations/casing reference visibility toggles, and dark/light theme sync; mounted with `v-if` in `WellCompletionView.vue` so switching to 2D fully disposes WebGL resources.
+  - Wired Well Completion workspace persistence into the `.wdr` envelope (`schemaVersion: 1`) with Save/Save As/Open actions, dirty indicator, completion payload snapshot/hydration (`completionState`, `lastOutput`, `importedFromDrilling`), and preservation of other module payloads (`well-drilling`, `well-control`) under existing `AuthorizedPaths` + bounded validation + atomic-write constraints.
+  - Added EN/AR/FR i18n keys for completion 3D camera/reference controls and registered `well-completion` as a workspace-active module in top-bar/home recent routing.
+- **Well Completion Workbench — Bottom-Up 2D Interactive UI (`src/modules/well-completion/`, `src/stores/completionStore.ts`, `src/App.vue`, `src/modules/registry.ts`):**
+  - Added reactive `completionStore` driving all completion actions exclusively through `physicsBridge`, with scenario initialization (`NaturalFlow`, `GasLift`, `SandControl`, `FreeWorkbench`), drilled-well profile import from `sim3dStore` for `FreeWorkbench`, localized Rust validation/error mapping, and production ticking strictly while `phase === "Producing"` (paused on `document.hidden` and disposed on unmount).
+  - Built the modular 2D Workbench: searchable completion equipment palette wired to `EQUIPMENT_CATALOG` with HTML5 Snap-Slot drag-and-drop and one-click add, theme-tokenized SVG wellbore schematic with depth/OD/variant editing and `Schematic — Not to Scale` badge, sequential Rust operation dock (`Validate → RIH → Set Packer → Pressure Test → Perforate → Open Well / Shut In`) plus choke and gas-lift controls and engineering alert banners, and a collapsible Engineering Advisor with Decision table and adaptive/static Procedure Guide.
+  - Marked `well-completion` as `beta` in the module registry and wired `WellCompletionView.vue` via `defineAsyncComponent` in `App.vue`; added full `ar`/`en`/`fr` key parity with authentic oilfield terminology.
+
+### Changed
+- **Equipment Library Structural Refactor (`src/three/models/completion/schematics/`, `src/modules/equipment-library/`):** Pure structural, behavior-preserving split of `schematics.ts` by equipment family (`shared.ts`, `surface.ts`, `packersAndLower.ts`, `downholeControl.ts`, `perforating.ts`, `index.ts`) behind the existing public builder API, plus extraction of `EquipmentExplorerSidebar.vue`, `EquipmentViewportToolbar.vue`, `EquipmentInspectorPanel.vue`, and `catalogDisplay.ts` from `EquipmentLibraryView.vue`.
+
+### Fixed
+- **Well Completion 3D Performance, `isTicking` rAF & Incremental State Updates (`src/three/CompletionScene.ts`, `src/modules/well-completion/components/CompletionWellbore3D.vue`):**
+  - Fixed duplicate `requestAnimationFrame` scheduling during `OrbitControls` damping by adding `isTicking` + `scheduleNextFrame()` in `CompletionScene.ts` (matching `RigScene.ts`) with a single `try/finally` exit path and clean `dispose()`.
+  - Split `CompletionWellbore3D.vue` watcher into `geometrySignature` (full `rebuild()` only on scenario, profile depth/open-hole, tubing size, or string item changes) and `operationalSignature` (`updateOperationalState()` updates valve/packer/perforation materials and flow cues in place without disposing/recreating formations, casings, and tools).
+  - Replaced `deep: true` watcher with structural fingerprints, used `shallowRef` + `markRaw` + `toRaw(props.state)`, and used opaque `MeshLambertMaterial` half-cutaways with `powerPreference: "high-performance"` and DPR capped at `1.5`.
+- **Native Desktop Pinch-Zoom & WebView Scale Lock (`src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `src/core/nativeDesktopGuard.ts`, `index.html`, `src/styles/theme.css`):**
+  - Blocked native Linux/Wayland `GDK_TOUCHPAD_PINCH` events (`gtk` / `gdk` / `glib` / `webkit2gtk` `connect_event` returning `glib::Propagation::Stop` + `connect_zoom_level_notify` locking `zoom_level` to `1.0`) and disabled Windows WebView2 pinch/zoom controls (`SetIsPinchZoomEnabled(false)`, `SetIsZoomControlEnabled(false)` via `ICoreWebView2Settings5`).
+  - Set `"zoomHotkeysEnabled": false` in `tauri.conf.json`, locked `viewport` meta (`user-scalable=no`) in `index.html` and `touch-action: pan-x pan-y` on `html, body, #app` in `theme.css`, and updated `nativeDesktopGuard.ts` to unconditionally `preventDefault()` on `ctrl/meta + wheel` (without `stopPropagation()` so local 2D/3D zoom still works), `gesturestart`/`gesturechange`/`gestureend`, zoom hotkeys in both Tauri `dev` and production, and `visualViewport` scale drift.
+- **Well Completion `.wdr` Save/Reopen & X-mas Tree 2D SVG (`src-tauri/src/workspace.rs`, `src/core/workspaceStorage.ts`, `src/stores/completionStore.ts`, `src/stores/sim3dStore.ts`, `src/three/models/completion/schematics/shared.ts`):**
+  - Added `WellCompletion` to `ActiveWorkspaceModule` in `src-tauri/src/workspace.rs`, added length checks for `item.id` and `selected_tubing_size` in both Rust and TypeScript validation, added `resetCompletionWorkspace()` for clean new-project resets, surfaced save errors via `console.error`, and added Rust + Vitest round-trip tests covering multi-SPM + X/XN nipple completion payloads.
+  - Fixed solid green/blue triangle artifacts on 2D schematics (including `xmas_tree` in `surface.ts`) by setting `fillTone: "none"` on open flow-path `<path>` shapes in `flowPath()` (`shared.ts`).
+- **Strict On-Demand Idle Rendering in Equipment Viewer (`EquipmentViewer3D.ts`, `EquipmentLibraryView.vue`):** Replaced the continuous `requestAnimationFrame` loop with a `requestRender()` scheduler wired to `OrbitControls` `start` / `change` / `end`, camera preset transitions, and explicit visual mutations, suspending when `document.hidden` or zero-sized.
+- **Native Desktop Guard Input Edge Cases (`src/core/nativeDesktopGuard.ts`):** Preserved native copy/paste/select and text editing inside `<input>`, `<textarea>`, and `[contenteditable="true"]`, and kept browser-chrome reload/print/find blocking in Tauri production builds.
 
 ## [0.4.1] - 2026-12-21
 
@@ -56,6 +85,10 @@ TEMPLATE FOR FUTURE RELEASES:
   - Added matching 2D SVG schematic builder with charge jet → casing → cement → formation sequence, dark/light theme tokens, and annotation toggle parity.
   - Registered `perforating_gun` in `MODEL_3D_REGISTRY` and `EQUIPMENT_CATALOG` with search aliases (`TCP`, `60°`, `Phasing`, `Shaped Charge`), icon mapping to `"casing-cement"`, and full `ar`/`en`/`fr` localization parity for metadata, parts, roles, schematic callouts/legends, and catalog strings.
   - Polished Equipment Library Sidebar: bound icons to `currentColor` for dark/light theme visibility, redesigned sidebar cards with clean 2-line anatomy (Arabic title + LTR English/acronym subtitle), and compacted filter controls into a sleek horizontal scrollable bar.
+- **Completion Equipment Factory — Batch 5 Production Tubing (`src/three/models/completion/`, `src/modules/equipment-library/`):**
+  - Added a representative 3D EUE threaded `production_tubing` factory with four selectable API nominal OD variants (`2-3/8"`, `2-7/8"`, `3-1/2"`, `4-1/2"`), matching data-driven 2D SVG schematic, representative specs/source notes, search aliases, `ar`/`en`/`fr` parity, and registration in `MODEL_3D_REGISTRY` and `EQUIPMENT_CATALOG`.
+- **Completion Equipment Factory — Batch 6 Well Safety Barriers (`src/three/models/completion/`, `src/modules/equipment-library/`):**
+  - Added grouped `well_safety_barriers` catalog entry with two selectable 3D/2D submodels: `storm_choke_sscsv` (velocity-actuated storm choke / surface-controlled subsurface safety valve, representative) and `bpv_wellhead_plug` (tubing-hanger back-pressure valve wellhead protection plug, representative), with matching SVG schematics, search aliases, source/confidence notes, `ar`/`en`/`fr` localization, and `MODEL_3D_REGISTRY` registration.
 - **Equipment Library Android Studio / JetBrains New UI Redesign & Interactive Showroom (`EquipmentLibraryView.vue`, `EquipmentViewer3D.ts`, `CompletionSchematic.vue`, `src/i18n/locales/{ar,en,fr}.json`):**
   - Replaced auto-selection on entry with a clean centered empty welcome state (`selectedItem = null`), lazy WebGL initialization (disposing cleanly when returning to empty state or switching to 2D), shortcut hints (`↑/↓`, `Esc`, `3`/`2`), and `autoRotate = false` by default.
   - Added a slim `38px` RTL/LTR-aware outer vertical Tool Window Rail (Explorer, Inspector, Structure, Focus Mode), a 3-segment domain filter (`All | Drilling & Well Control | Well Completion`), and a collapsible Project Tree grouped into 5 engineering folders with crisp IDE rows, `3D` / conditional `2D` micro badges, and zero raw slug IDs.
@@ -104,13 +137,6 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Live 3D Equipment Camera & Restart from Scratch (`EquipSideCamScene.ts`, `DrillersControlBar.vue`):** Real-time 3D equipment side camera (`Top Drive`, `Tricone Bit`, `BOP Stack`, `Mud Pumps`) with animated BOP rams and mud flow, plus a `From Zero` campaign restart button and manual `BOP` / `Pump Kill Mud` access in Drilling mode.
 - **Custom Petroleum Technical SVG Library (`PetroleumIcon.vue`):** Dedicated oilfield SVG icons for equipment, drilling, and UI chrome across `ar`/`en`/`fr`.
 
-### Security
-- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
-  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
-  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
-  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
-  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
-
 ### Changed
 - **Instant-Boot Performance Architecture (`vite.config.ts`, `App.vue`, `AppUpdater.vue`):** Lazy-loaded heavy views/modals via `defineAsyncComponent`, isolated `vendor-three`, `vendor-markdown`, `vendor-i18n`, and `vendor-icons` chunks, and deferred startup IPC/markdown loading.
 - **Native Desktop UI Overhaul (`tokens.css`, `theme.css`, `HomeHub.vue`, `SettingsView.vue`, `KpiStrip.vue`):** Neutral Carbon/Graphite & Light Lab palette, edge-to-edge Premiere/Blender/Cursor launcher with `24px` desktop status bar, docked Preferences window with search & font scaling, and flat `1px`-divided live telemetry strip.
@@ -122,13 +148,6 @@ TEMPLATE FOR FUTURE RELEASES:
 ### Added
 - **Single-File Embedded Offline Smart Installer (`installer/`):** Embedded the NSIS setup payload (`include_bytes!`) at build time in CI so `Well-Drilling-Smart-Installer_<version>_x64.exe` works seamlessly both online (fetching latest) and 100% offline on air-gapped lab PCs.
 - **Redesigned Driller Gauge Controls (`DrillersControlBar.vue`):** Upgraded `MW`, `SPM`, `WOB`, `RPM`, and `Tripping` controls with high-contrast value badges and `−` / `+` fine-adjustment buttons.
-
-### Security
-- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
-  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
-  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
-  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
-  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
 
 ### Changed
 - **Fast-Only Drilling Playback (`DrillersControlBar.vue`, `RigSite3DView.vue`):** Removed slow real-time manual playback in Drilling mode in favor of the fast Auto-Build speeds (`5m`, `3m`, `75s`), and wired the 3D Fullscreen Play/Pause button to `toggleAutoBuild()`.
@@ -160,24 +179,10 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Distinct Well Simulation & Installer Icons:** Redesigned the main app icon (`src-tauri/icons/`) to depict 3D subsurface wellbore simulation & reservoir telemetry, and created a separate emerald/cyan package-install icon (`installer/src-tauri/icons/`) for the Smart Installer.
 - **Auto-Open "What's New" After Updates (`ChangelogModal.vue`, `App.vue`):** Automatically displays only the latest release notes once after the app updates to a new version, with improved readability.
 
-### Security
-- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
-  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
-  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
-  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
-  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
-
 ### Changed
 - **Passive In-App Updater (`src-tauri/tauri.conf.json`):** Configured `plugins.updater.windows.installMode` to `"passive"` so users see background installation progress during updates without any manual wizard clicks.
 
 ## [0.2.22] - 2026-12-18
-
-### Security
-- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
-  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
-  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
-  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
-  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
 
 ### Changed
 - **Redesigned Settings & Native IT Audit Workspace (`SettingsView.vue`):** Replaced the raw Markdown README viewer with native diagnostic cards (Application Stack & Runtime, Rust Physics Core modules, live Hassi Messaoud stratigraphic profile, and License/Maintainer details) fully localized in `ar`/`en`/`fr`.
@@ -226,13 +231,6 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Custom Dark Dropdown (`CustomSelect.vue`):** Replaced native OS `<select>` popups with a custom-styled dark dropdown menu for Well Control scenarios and Settings options.
 - **Vector Icon System (`lucide-vue-next`):** Replaced emoji icons across the header, driller's control bar, updater, and changelog modals with crisp, tree-shaken SVG icons.
 
-### Security
-- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
-  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
-  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
-  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
-  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
-
 ### Changed
 - Integrated `marked` (`src/utils/markdown.ts`) for full GitHub-Flavored Markdown rendering in both Version History and IT Documentation views.
 - Streamlined the Updates card for end-users/instructors by keeping technical specs inside the IT tab and restricting release/rollback control to published releases.
@@ -250,13 +248,6 @@ TEMPLATE FOR FUTURE RELEASES:
 - **Dual-Module Architecture:** Clean separation between **Drilling & Well Construction** (`0–3,500 m` campaign with 3-tier Auto-Build & Smart Time-Warp) and **Well Control (IWCF)** (Driller's Method, Swab Kick, LOT & MAASP scenarios, Auto Kill Sheet, Remote Choke, and Performance Scorecard).
 - **Organic Parameter-Driven Failure Engine:** Real-time detection of Gas Kicks, Salt Creep (`Trias Salifère`), Lost Circulation, Cuttings Pack-off, Swab/Surge, and Bit/Pipe wear with guided Arabic diagnostic hints and instant safe reset.
 - **Tauri v2 Auto-Updater & Version Control:** Signed NSIS installer (`-setup.exe`), automated GitHub Actions release pipeline (`latest.json`), in-app update checker (`AppUpdater`), and offline-bundled English Version History (`ChangelogModal`).
-
-### Security
-- **Locked-Down `.wdr` Filesystem Access (`src-tauri/src/workspace.rs`, `src-tauri/src/lib.rs`, `src/core/physicsBridge.ts`, `src/core/workspaceStorage.ts`, `src/stores/sim3dStore.ts`, `src/views/HomeHub.vue`):**
-  - Removed `delete_wdr_at_path` completely; only managed projects inside `app_data_dir/projects/` can be deleted via sanitized `projectId`, while external `.wdr` Recent entries offer **Remove from Recent** only.
-  - Added Tauri-managed `AuthorizedPaths` (`Mutex<HashSet<PathBuf>>`) state and moved native `.wdr` Open (`pick_and_open_wdr`) and Save-As (`pick_and_save_wdr_as`) selection into Rust, strictly enforcing `.wdr` extension, absolute paths, and zero `..` traversal.
-  - Updated `save_wdr_to_path` and `load_wdr_from_path` to reject any external path not in `AuthorizedPaths`; clicking an external Recent entry after app restart gracefully prompts the user (`ar`/`en`/`fr`) and opens the native Open dialog to re-authorize the file.
-  - Added Rust unit tests verifying rejection of unauthorized paths, traversal attempts, relative paths, and non-`.wdr` extensions.
 
 ### Changed
 - Renamed project and desktop bundle identity from `well-compltion` to `Well-Drilling` with a custom 3D drilling derrick application icon.
