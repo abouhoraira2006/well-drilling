@@ -8,6 +8,7 @@ import { useSimulatorStore } from "../stores/simulatorStore";
 import { RigScene, type CameraPreset } from "../three/RigScene";
 import { BitCamScene } from "../three/BitCamScene";
 import type { WellboreLabel2D } from "../three/SubsurfaceWellbore";
+import WellDepthNavigator, { type DepthMarker } from "./WellDepthNavigator.vue";
 
 const { t, locale } = useI18n();
 const {
@@ -27,9 +28,40 @@ const { state: simState, openEquipmentDrawer } = useSimulatorStore();
 const sceneContainer = ref<HTMLElement | null>(null);
 const bitCamContainer = ref<HTMLElement | null>(null);
 const labels2D = ref<WellboreLabel2D[]>([]);
+const navDepthM = ref(0);
 
 let rigScene: RigScene | null = null;
 let bitCam: BitCamScene | null = null;
+
+const drillingMaxDepthM = computed(() =>
+  Math.max(3500, Math.round(st.value?.tvd_m ?? 3500))
+);
+
+const drillingNavMarkers = computed<DepthMarker[]>(() => {
+  const list: DepthMarker[] = [
+    { depthM: 0, label: "Surface / BOP", kind: "surface" },
+  ];
+  const shoeM = st.value?.last_casing_shoe_m ?? 0;
+  if (shoeM > 0) {
+    list.push({ depthM: shoeM, label: "Casing Shoe", kind: "casing" });
+  }
+  const bitM = st.value?.bit_depth_m ?? 0;
+  if (bitM > 0) {
+    list.push({ depthM: bitM, label: "Bit", kind: "bit" });
+  }
+  const resFormation = simState.formations.find((f) => f.bottom_m >= 3300);
+  list.push({
+    depthM: resFormation ? resFormation.top_m : 3300,
+    label: locale.value === "ar" ? "المكمن المستهدف" : "Target Reservoir",
+    kind: "reservoir",
+  });
+  return list;
+});
+
+function onNavJumpToDepth(depthM: number) {
+  navDepthM.value = depthM;
+  rigScene?.focusDepth(depthM, true);
+}
 
 const presets = computed<{ id: CameraPreset; label: string }[]>(() => [
   { id: "overview", label: t("rig3d.overview") },
@@ -227,6 +259,10 @@ onMounted(() => {
         labels2D.value = zoomed ? [] : lbls;
       }
     );
+    rigScene.setOnDepthChange((d) => {
+      navDepthM.value = d;
+    });
+    navDepthM.value = rigScene.getCurrentFocusDepth();
   }
 
   if (bitCamContainer.value) {
@@ -267,6 +303,18 @@ onBeforeUnmount(() => {
   <div class="rig3d-wrap">
     <!-- 3D WebGL Canvas Mount -->
     <div ref="sceneContainer" class="webgl-host"></div>
+
+    <!-- Interactive Depth-Ruler Navigator -->
+    <WellDepthNavigator
+      class="rig-depth-nav"
+      :min-depth-m="0"
+      :max-depth-m="drillingMaxDepthM"
+      :current-depth-m="navDepthM"
+      :markers="drillingNavMarkers"
+      pill-side="end"
+      @update:current-depth-m="navDepthM = $event"
+      @jump-to-depth="onNavJumpToDepth"
+    />
 
     <!-- Floating 2D/HTML Labels synced to 3D Wellbore -->
     <div class="labels-layer">
@@ -450,6 +498,14 @@ onBeforeUnmount(() => {
 .webgl-host {
   width: 100%;
   height: 100%;
+}
+
+.rig-depth-nav {
+  position: absolute;
+  left: 10px;
+  top: 106px;
+  bottom: 172px;
+  z-index: 8;
 }
 
 .labels-layer {
@@ -754,6 +810,11 @@ onBeforeUnmount(() => {
 
   .bit-cam-pip {
     width: 148px;
+  }
+
+  .rig-depth-nav {
+    top: 90px;
+    bottom: 146px;
   }
 
   .pip-host {

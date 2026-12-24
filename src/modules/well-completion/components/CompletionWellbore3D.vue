@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n";
 import { Box, Eye, EyeOff, Focus, Layers3, RotateCcw } from "lucide-vue-next";
 import type { CompletionState } from "../../../types/completion";
 import { CompletionScene, type CompletionCameraPreset } from "../../../three/CompletionScene";
+import { findPaletteEntry } from "../catalogMap";
+import WellDepthNavigator, { type DepthMarker } from "../../../components/WellDepthNavigator.vue";
 
 const props = defineProps<{
   state: CompletionState | null;
@@ -15,8 +17,37 @@ const { t } = useI18n();
 const containerRef = ref<HTMLElement | null>(null);
 const formationsVisible = ref(true);
 const casingsVisible = ref(true);
+const navDepthM = ref(0);
 const scene = shallowRef<CompletionScene | null>(null);
 let rebuildTimer: number | null = null;
+
+const targetDepthM = computed(() =>
+  Math.max(200, props.state?.well_profile.target_depth_m ?? 3500)
+);
+
+const navMarkers = computed<DepthMarker[]>(() => {
+  const s = props.state;
+  if (!s) return [];
+  const td = targetDepthM.value;
+  const prodShoeFrac = s.well_profile.open_hole ? 0.84 : 0.9;
+  const list: DepthMarker[] = [
+    { depthM: 0, label: "GL / 0 m", kind: "surface" },
+    { depthM: Math.round(td * 0.18), label: '13-3/8" Shoe', kind: "casing" },
+    { depthM: Math.round(td * 0.55), label: '9-5/8" Shoe', kind: "casing" },
+    { depthM: Math.round(td * prodShoeFrac), label: '7" Shoe', kind: "casing", color: "var(--accent-gold)" },
+    { depthM: Math.round(td * 0.86), label: t("completion.schematic.productionZone"), kind: "reservoir" },
+  ];
+  for (const item of s.string_items) {
+    if (item.slot === "wellhead_tree") continue;
+    const entry = findPaletteEntry(item.model_key, item.variant);
+    list.push({
+      depthM: item.depth_m,
+      label: entry ? entry.shortCode : item.model_key,
+      kind: "tool",
+    });
+  }
+  return list;
+});
 
 // Geometry/topology fingerprint: trigger full 3D rebuild ONLY when scenario,
 // profile depth/open-hole, tubing size, or string items change.
@@ -70,8 +101,17 @@ function mountScene() {
   instance.setTheme(props.theme);
   instance.setFormationsVisible(formationsVisible.value);
   instance.setCasingsVisible(casingsVisible.value);
+  instance.setOnDepthChange((d) => {
+    navDepthM.value = d;
+  });
   instance.rebuild(props.state ? toRaw(props.state) : null);
+  navDepthM.value = instance.getCurrentFocusDepth();
   scene.value = instance;
+}
+
+function onNavJumpToDepth(depthM: number) {
+  navDepthM.value = depthM;
+  scene.value?.focusDepth(depthM, true);
 }
 
 function disposeScene() {
@@ -159,12 +199,23 @@ watch(operationalSignature, () => {
         </button>
       </div>
     </div>
-    <div
-      ref="containerRef"
-      class="viewport-canvas"
-      data-viewport-zoom="true"
-      aria-label="3D completion assembly viewport"
-    ></div>
+    <div class="viewport-stage">
+      <div
+        ref="containerRef"
+        class="viewport-canvas"
+        data-viewport-zoom="true"
+        aria-label="3D completion assembly viewport"
+      ></div>
+      <WellDepthNavigator
+        class="depth-nav-overlay"
+        :min-depth-m="0"
+        :max-depth-m="targetDepthM"
+        :current-depth-m="navDepthM"
+        :markers="navMarkers"
+        @update:current-depth-m="navDepthM = $event"
+        @jump-to-depth="onNavJumpToDepth"
+      />
+    </div>
   </div>
 </template>
 
@@ -245,11 +296,26 @@ watch(operationalSignature, () => {
   background: rgba(245, 158, 11, 0.1);
 }
 
-.viewport-canvas {
+.viewport-stage {
+  position: relative;
   flex: 1;
   min-height: 420px;
+  display: flex;
+}
+
+.viewport-canvas {
+  flex: 1;
+  min-height: 0;
   position: relative;
   touch-action: none;
+}
+
+.depth-nav-overlay {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 8px;
+  bottom: 8px;
+  z-index: 6;
 }
 
 .viewport-canvas :deep(canvas) {

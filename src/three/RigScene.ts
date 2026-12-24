@@ -7,6 +7,7 @@ import { createRigModels, type RigModelRefs } from "./RigModels";
 import {
   createSubsurfaceWellbore,
   depthToWellboreY,
+  WELLBORE_CUBE_H,
   type SubsurfaceWellboreRefs,
   type WellboreLabel2D,
 } from "./SubsurfaceWellbore";
@@ -65,6 +66,8 @@ export class RigScene {
   private getState: () => RigSceneStateInput;
   private onSelectEquipment: (id: string) => void;
   private onLabelsUpdate: (labels: WellboreLabel2D[]) => void;
+  private onDepthChange: ((depthM: number) => void) | null = null;
+  private lastReportedDepthM = -1;
 
   constructor(
     container: HTMLElement,
@@ -214,6 +217,50 @@ export class RigScene {
     return this.camera.position.distanceTo(this.controls.target) < 21;
   }
 
+  public setOnDepthChange(cb: ((depthM: number) => void) | null): void {
+    this.onDepthChange = cb;
+  }
+
+  public getCurrentFocusDepth(): number {
+    const raw = (-this.controls.target.y / WELLBORE_CUBE_H) * 3500;
+    return Math.round(Math.min(3500, Math.max(0, raw)));
+  }
+
+  private notifyDepthChange(): void {
+    if (!this.onDepthChange) return;
+    const d = this.getCurrentFocusDepth();
+    if (d !== this.lastReportedDepthM) {
+      this.lastReportedDepthM = d;
+      this.onDepthChange(d);
+    }
+  }
+
+  public focusDepth(depthM: number, immediate = false): void {
+    const clamped = Math.min(3500, Math.max(0, depthM));
+    const targetY = depthToWellboreY(clamped);
+    const offset = new THREE.Vector3().subVectors(this.camera.position, this.controls.target);
+    if (offset.length() > 14) {
+      offset.setLength(10.5);
+    }
+    const toTarget = new THREE.Vector3(0, targetY, 0);
+    const toPos = new THREE.Vector3(offset.x, targetY + offset.y, offset.z);
+
+    if (immediate) {
+      this.targetCamPos = null;
+      this.targetLookAt = null;
+      this.controls.target.copy(toTarget);
+      this.camera.position.copy(toPos);
+      this.controls.update();
+      this.notifyDepthChange();
+      this.requestRender();
+      return;
+    }
+
+    this.targetCamPos = toPos;
+    this.targetLookAt = toTarget;
+    this.requestRender();
+  }
+
   public zoom(factor: number) {
     const dir = new THREE.Vector3().subVectors(this.camera.position, this.controls.target);
     dir.multiplyScalar(factor);
@@ -331,6 +378,9 @@ export class RigScene {
     });
 
     const controlsMoved = this.controls.update();
+    if (controlsMoved || this.targetCamPos !== null) {
+      this.notifyDepthChange();
+    }
     this.renderer.render(this.scene, this.camera);
 
     const w = this.container.clientWidth;

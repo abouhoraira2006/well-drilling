@@ -1297,5 +1297,11 @@
       "resizePalette": "Resize equipment palette",
       "resizeAdvisor": "Resize advisor panel"
     }
+  },
+  "depthNav": {
+    "ariaLabel": "Wellbore depth navigator",
+    "tooltip": "Drag, click, or scroll to jump to a wellbore depth",
+    "currentDepth": "Current focused depth",
+    "targetDepth": "Target depth (TD)"
   }
 }

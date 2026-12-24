@@ -1297,5 +1297,11 @@
       "resizePalette": "Redimensionner le catalogue d'équipements",
       "resizeAdvisor": "Redimensionner le conseiller"
     }
+  },
+  "depthNav": {
+    "ariaLabel": "Navigateur de profondeur du puits",
+    "tooltip": "Glissez, cliquez ou faites défiler pour atteindre une profondeur",
+    "currentDepth": "Profondeur ciblée actuelle",
+    "targetDepth": "Profondeur finale (TD)"
   }
 }

@@ -31,6 +31,7 @@ import {
   paletteVariantsForModel,
   type CompletionPaletteEntry,
 } from "../catalogMap";
+import WellDepthNavigator, { type DepthMarker } from "../../../components/WellDepthNavigator.vue";
 
 const props = defineProps<{
   state: CompletionState | null;
@@ -66,6 +67,9 @@ const zoom = ref(1);
 const showInfo = ref(true);
 const fitW = ref(420);
 const fitH = ref(564);
+const navDepthM = ref(0);
+const navVisibleSpanM = ref<number | undefined>(undefined);
+let suppressScrollSync = false;
 
 const VIEWBOX_W = 640;
 const VIEWBOX_H = 860;
@@ -104,6 +108,11 @@ function clamp(v: number, min: number, max: number): number {
 function depthToY(depthM: number): number {
   const frac = clamp(depthM, 0, targetDepth.value) / targetDepth.value;
   return Y_SURFACE + frac * (Y_TD - Y_SURFACE);
+}
+
+function yToDepth(svgY: number): number {
+  const frac = clamp((svgY - Y_SURFACE) / (Y_TD - Y_SURFACE), 0, 1);
+  return Math.round(frac * targetDepth.value);
 }
 
 // Telescoping casing shoe depths
@@ -303,6 +312,24 @@ const keyMarkers = computed(() => {
   return list;
 });
 
+const navMarkers = computed<DepthMarker[]>(() => {
+  const list: DepthMarker[] = [
+    { depthM: 0, label: "GL / 0 m", kind: "surface" },
+    { depthM: surfaceShoeM.value, label: '13-3/8" Shoe', kind: "casing" },
+    { depthM: interShoeM.value, label: '9-5/8" Shoe', kind: "casing" },
+    { depthM: prodShoeM.value, label: '7" Shoe', kind: "casing", color: "var(--accent-gold)" },
+    { depthM: reservoirTopM.value, label: t("completion.schematic.productionZone"), kind: "reservoir" },
+  ];
+  for (const { item } of downholeItems.value) {
+    list.push({
+      depthM: item.depth_m,
+      label: shortLabelForItem(item),
+      kind: "tool",
+    });
+  }
+  return list;
+});
+
 function shortLabelForItem(item: CompletionStringItem): string {
   const entry = findPaletteEntry(item.model_key, item.variant);
   return entry ? entry.shortCode : item.model_key;
@@ -495,18 +522,58 @@ function updateFitSize() {
   const scale = Math.min(availW / VIEWBOX_W, availH / VIEWBOX_H);
   fitW.value = Math.max(180, Math.round(VIEWBOX_W * scale));
   fitH.value = Math.max(240, Math.round(VIEWBOX_H * scale));
+  syncNavFromCanvasScroll();
 }
 
-function adjustZoom(delta: number) {
+function syncNavFromCanvasScroll() {
+  const el = canvasRef.value;
+  if (!el || suppressScrollSync) return;
+  const stageH = Math.max(1, fitH.value * zoom.value);
+  const centerPx = el.scrollTop + el.clientHeight / 2 - 8;
+  const svgY = (centerPx / stageH) * VIEWBOX_H;
+  navDepthM.value = yToDepth(svgY);
+
+  const visibleSvgH = (el.clientHeight / stageH) * VIEWBOX_H;
+  const spanM = Math.round((visibleSvgH / (Y_TD - Y_SURFACE)) * targetDepth.value);
+  navVisibleSpanM.value = Math.min(targetDepth.value, Math.max(50, spanM));
+}
+
+async function onNavJumpToDepth(depthM: number) {
+  navDepthM.value = depthM;
+  const el = canvasRef.value;
+  if (!el) return;
+
+  if (zoom.value < 1.35) {
+    zoom.value = 1.45;
+    await nextTick();
+  }
+
+  const stageH = Math.max(1, fitH.value * zoom.value);
+  const targetPx = (depthToY(depthM) / VIEWBOX_H) * stageH + 8;
+  const nextScrollTop = Math.max(0, targetPx - el.clientHeight / 2);
+
+  suppressScrollSync = true;
+  el.scrollTop = nextScrollTop;
+  syncNavFromCanvasScroll();
+  requestAnimationFrame(() => {
+    suppressScrollSync = false;
+  });
+}
+
+async function adjustZoom(delta: number) {
   zoom.value = Number(clamp(zoom.value + delta, 0.75, 2.5).toFixed(2));
+  await nextTick();
+  syncNavFromCanvasScroll();
 }
 
-function resetView() {
+async function resetView() {
   zoom.value = 1;
   updateFitSize();
+  await nextTick();
   if (canvasRef.value) {
     canvasRef.value.scrollTo({ top: 0, left: 0, behavior: "smooth" });
   }
+  syncNavFromCanvasScroll();
 }
 
 async function onCanvasWheel(event: WheelEvent) {
@@ -533,6 +600,7 @@ async function onCanvasWheel(event: WheelEvent) {
   const newH = fitH.value * zoom.value;
   el.scrollLeft = Math.max(0, fx * newW - cx);
   el.scrollTop = Math.max(0, fy * newH - cy);
+  syncNavFromCanvasScroll();
 }
 
 let resizeObserver: ResizeObserver | null = null;
@@ -636,14 +704,20 @@ function depthLabel(depthM: number): string {
     </div>
 
     <!-- Scrollable / Zoomable Engineering SVG Canvas -->
-    <div ref="canvasRef" class="schematic-canvas" data-viewport-zoom="true">
+    <div class="schematic-body">
       <div
-        class="svg-stage"
-        :style="{
-          width: `${Math.round(fitW * zoom)}px`,
-          height: `${Math.round(fitH * zoom)}px`,
-        }"
+        ref="canvasRef"
+        class="schematic-canvas"
+        data-viewport-zoom="true"
+        @scroll="syncNavFromCanvasScroll"
       >
+        <div
+          class="svg-stage"
+          :style="{
+            width: `${Math.round(fitW * zoom)}px`,
+            height: `${Math.round(fitH * zoom)}px`,
+          }"
+        >
         <svg
           viewBox="0 0 640 860"
           class="wellsvg"
@@ -1720,6 +1794,17 @@ function depthLabel(depthM: number): string {
           </g>
         </svg>
       </div>
+      </div>
+      <WellDepthNavigator
+        class="depth-nav-overlay"
+        :min-depth-m="0"
+        :max-depth-m="targetDepth"
+        :current-depth-m="navDepthM"
+        :visible-span-m="navVisibleSpanM"
+        :markers="navMarkers"
+        @update:current-depth-m="navDepthM = $event"
+        @jump-to-depth="onNavJumpToDepth"
+      />
     </div>
 
     <!-- Selected Tool Inline Editor -->
@@ -1901,6 +1986,13 @@ function depthLabel(depthM: number): string {
   font-variant-numeric: tabular-nums;
 }
 
+.schematic-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
 .schematic-canvas {
   flex: 1;
   min-height: 0;
@@ -1909,7 +2001,16 @@ function depthLabel(depthM: number): string {
   justify-content: center;
   align-items: flex-start;
   padding: 8px;
+  padding-inline-end: 62px;
   background: var(--svg-plot-bg);
+}
+
+.depth-nav-overlay {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 8px;
+  bottom: 8px;
+  z-index: 6;
 }
 
 .svg-stage {

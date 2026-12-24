@@ -167,6 +167,8 @@ export class CompletionScene {
   private currentState: CompletionState | null = null;
   private flowRangeTop = 0.05;
   private flowRangeBottom = -4.5;
+  private onDepthChange: ((depthM: number) => void) | null = null;
+  private lastReportedDepthM = -1;
 
   constructor(private container: HTMLElement) {
     const w = container.clientWidth || 640;
@@ -359,6 +361,9 @@ export class CompletionScene {
         this.renderer.render(this.scene, this.camera);
         this.needsRender = false;
       }
+      if (cameraMoved || transitionActive) {
+        this.notifyDepthChange();
+      }
     } finally {
       this.isTicking = false;
     }
@@ -507,6 +512,61 @@ export class CompletionScene {
     const d = clamp(depthM, 0, Math.max(1, targetDepthM));
     const t = d / Math.max(1, targetDepthM);
     return Y_SURFACE + t * (Y_TD - Y_SURFACE);
+  }
+
+  private yToDepth(y: number, targetDepthM: number): number {
+    const frac = clamp((y - Y_SURFACE) / (Y_TD - Y_SURFACE), 0, 1);
+    return Math.round(frac * Math.max(1, targetDepthM));
+  }
+
+  public setOnDepthChange(cb: ((depthM: number) => void) | null): void {
+    this.onDepthChange = cb;
+  }
+
+  public getCurrentFocusDepth(): number {
+    const td = Math.max(200, this.currentState?.well_profile.target_depth_m ?? 3500);
+    return this.yToDepth(this.controls.target.y, td);
+  }
+
+  private notifyDepthChange(): void {
+    if (!this.onDepthChange) return;
+    const d = this.getCurrentFocusDepth();
+    if (d !== this.lastReportedDepthM) {
+      this.lastReportedDepthM = d;
+      this.onDepthChange(d);
+    }
+  }
+
+  public focusDepth(depthM: number, immediate = false): void {
+    const td = Math.max(200, this.currentState?.well_profile.target_depth_m ?? 3500);
+    const targetY = this.depthToY(depthM, td);
+    const offset = new THREE.Vector3().subVectors(this.camera.position, this.controls.target);
+    // Keep current viewing angle; gently tighten distance if zoomed way out for overview
+    if (offset.length() > 4.2) {
+      offset.setLength(3.2);
+    }
+    const toTarget = new THREE.Vector3(0, targetY, 0);
+    const toPos = new THREE.Vector3(offset.x, targetY + offset.y, offset.z);
+
+    if (immediate) {
+      this.transition = null;
+      this.controls.target.copy(toTarget);
+      this.camera.position.copy(toPos);
+      this.controls.update();
+      this.notifyDepthChange();
+      this.requestRender();
+      return;
+    }
+
+    this.transition = {
+      fromPos: this.camera.position.clone(),
+      toPos,
+      fromTarget: this.controls.target.clone(),
+      toTarget,
+      startedAt: performance.now(),
+      durationMs: 320,
+    };
+    this.requestRender();
   }
 
   private tubingRadiusFromState(state: CompletionState): number {
@@ -1065,6 +1125,7 @@ export class CompletionScene {
       this.camera.position.copy(pos);
       this.controls.target.copy(target);
       this.controls.update();
+      this.notifyDepthChange();
       this.requestRender();
       return;
     }
