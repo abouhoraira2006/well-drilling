@@ -148,6 +148,7 @@ jobs:
 
           $env:GH_TOKEN = $env:SOURCE_GH_TOKEN
           gh release download $tag --dir $mirrorDir --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download assets from source release $tag." }
 
           $latestJsonPath = Join-Path $mirrorDir "latest.json"
           if (Test-Path $latestJsonPath) {
@@ -164,15 +165,15 @@ jobs:
             throw "No compiled release assets found to mirror."
           }
 
-          $exists = $true
-          try {
-            gh release view $tag --repo "abouhoraira2006/petrosim-lab" | Out-Null
-          } catch {
-            $exists = $false
-          }
+          $ErrorActionPreference = "Continue"
+          gh release view $tag --repo "abouhoraira2006/petrosim-lab" *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = "Stop"
 
           if ($exists) {
             gh release upload $tag @assets --repo "abouhoraira2006/petrosim-lab" --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Failed to upload assets to petrosim-lab release $tag." }
           } else {
             gh release create $tag @assets --repo "abouhoraira2006/petrosim-lab" --title "PetroSim Lab $tag" --notes $env:RELEASE_NOTES
+            if ($LASTEXITCODE -ne 0) { throw "Failed to create petrosim-lab release $tag." }
           }

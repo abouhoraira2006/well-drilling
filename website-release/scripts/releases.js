@@ -99,6 +99,8 @@
     const baseLabel = labels[lang].download;
     if (!cachedRelease) {
       primaryBtn.textContent = baseLabel;
+      primaryBtn.setAttribute("href", "./download.html");
+      primaryBtn.removeAttribute("download");
       return;
     }
 
@@ -110,6 +112,13 @@
     const size = mainAsset ? formatMb(mainAsset.size) : "";
     const suffix = [tag, size].filter(Boolean).join(" · ");
     primaryBtn.textContent = suffix ? `${baseLabel} (${suffix})` : baseLabel;
+    if (mainAsset) {
+      primaryBtn.setAttribute("href", mainAsset.browser_download_url);
+      primaryBtn.setAttribute("download", "");
+    } else {
+      primaryBtn.setAttribute("href", "./download.html");
+      primaryBtn.removeAttribute("download");
+    }
   }
 
   function renderDownloadPage(lang) {
