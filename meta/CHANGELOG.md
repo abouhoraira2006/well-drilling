@@ -16,6 +16,14 @@ TEMPLATE FOR FUTURE RELEASES:
 - ...
 -->
 
+## [Unreleased]
+
+### Changed
+- **Architecture Hygiene & Modularization Pass (frontend only; no `src-tauri/` or `.wdr` logic touched):**
+  - Added the mandatory Modular Architecture & File-Size Rule (≤ 1,000 hard cap, 250–600 target, folder-per-feature, reuse-first) to `AGENTS.md`, `.agents/rules/project-guidelines.md`, and `.agents/skills/well-suite-execution/SKILL.md`; updated `Docs/ROADMAP.md` with the realistic `v0.4.4 → v0.8.0+` progression.
+  - Split oversized frontend files while preserving public import paths and behavior: `CompletionScene.ts` (`1,182 → 795`) with extracted `constants.ts` / `materials.ts` / `lowPolyBuilders.ts` under `src/three/completion/`; per-model schematic builders under `src/three/models/completion/schematics/` (`surface.ts` 1,363, `packersAndLower.ts` 1,367, `downholeControl.ts` 1,746 now thin re-exports); `HomeHub.vue` (`1,009 → 415`) + `homehub.css`; `EquipmentLibraryView.vue` (`1,330 → 954`) + `equipmentLibraryView.css`; `WellboreSchematic2D.vue` (`1,791 → 896`) with header/rail child components and scoped CSS under `src/components/wellbore-schematic/`; `CompletionWellbore2D.vue` (`2,257 → 736`) with header/editor/SVG layer components and scoped CSS under `src/modules/well-completion/components/wellbore2d/`; `sim3dStore.ts` (`1,723 → 357`) split into focused modules under `src/stores/sim3d/`.
+  - Verified with `bun run check && bun run build` (vue-tsc clean, 5 test files / 23 frontend tests, 34 Rust tests; Vite build OK).
+
 ## [0.4.3] - 2026-12-22
 
 ### Added

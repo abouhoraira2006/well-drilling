@@ -9,3 +9,8 @@ Quick mandatory rules:
 4. **Architecture:** Route all Tauri IPC through `src/core/physicsBridge.ts`; register modules in `src/modules/registry.ts` and 3D models in `src/three/models/registry.ts`.
 5. **Physics:** Keep workflows strictly sequential and 100% physics-driven; never break `src-tauri/src/physics/`, `Reset to Default`, or `IWCF` Well Control.
 6. **Verify:** Run `bun run check && bun run build && (cd src-tauri && cargo check)` after changes. Log notable changes in `meta/CHANGELOG.md`.
+
+7. **Modular Architecture & File-Size Rule:**
+   - **Hard Cap:** No source file (`.ts`, `.vue`, `.rs`, `.css`) may exceed **1,000 lines** (preferred target: **250–600 lines**).
+   - **Folder-per-Feature:** Every module, 3D scene family, or subsystem must be organized into dedicated folders with focused, single-responsibility files (sub-components, composables, geometry builders, helpers, types)—even for single-use sections when extracting them keeps parent files clean and readable.
+   - **Reuse First:** Repeated UI controls, overlays, and engineering widgets (e.g., `WellDepthNavigator.vue`, toolbars, cards) must live in shared components rather than being duplicated across modules.

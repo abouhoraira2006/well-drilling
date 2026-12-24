@@ -1,0 +1,65 @@
+.callout-group {
+  cursor: pointer;
+}
+
+.callout-pill {
+  fill: var(--bg-panel-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  transition: stroke 0.12s ease, fill 0.12s ease;
+}
+
+.callout-group:hover .callout-pill,
+.callout-group.selected .callout-pill {
+  stroke: var(--accent-gold);
+  fill: var(--bg-panel);
+}
+
+.svg-callout-name {
+  font-size: 8.5px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.svg-callout-depth {
+  font-family: var(--font-mono);
+  font-size: 8.2px;
+  fill: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.callout-quick-actions {
+  cursor: pointer;
+}
+
+.qa-btn {
+  fill: var(--bg-control);
+  stroke: var(--border-subtle);
+  stroke-width: 0.8;
+}
+
+.callout-quick-actions:hover .qa-btn {
+  stroke: var(--accent-gold);
+}
+
+.qa-icon {
+  font-size: 8px;
+  fill: var(--text-secondary);
+}
+
+.qa-btn-del {
+  fill: var(--bg-control);
+  stroke: var(--border-subtle);
+  stroke-width: 0.8;
+}
+
+.callout-quick-actions.danger:hover .qa-btn-del {
+  fill: var(--btn-danger-bg);
+  stroke: var(--status-danger);
+}
+
+.qa-icon-del {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--status-danger);
+}

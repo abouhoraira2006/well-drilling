@@ -1,0 +1,51 @@
+.svg-mono {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.svg-casing-lbl {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  fill: var(--text-muted);
+}
+
+.svg-marker-lbl {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.svg-tag {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.dz-rect {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1;
+  transition: fill 0.12s ease, stroke 0.12s ease;
+}
+
+.dz-active .dz-rect {
+  fill: var(--status-safe);
+  fill-opacity: 0.08;
+  stroke: var(--status-safe);
+  stroke-dasharray: 4 3;
+}
+
+.dz-hover .dz-rect {
+  fill: var(--accent-gold);
+  fill-opacity: 0.16;
+  stroke: var(--accent-gold);
+  stroke-width: 1.6;
+  stroke-dasharray: none;
+}
+
+.dz-hint {
+  font-size: 9.5px;
+  font-weight: 600;
+  fill: var(--status-safe);
+}

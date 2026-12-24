@@ -41,6 +41,11 @@ Follow these rules strictly in every conversation when editing, refactoring, or 
 - **Icons:** Use `lucide-vue-next` for standard UI icons and `src/components/icons/PetroleumIcon.vue` for custom oilfield technical SVGs. Do NOT use raw emojis in UI buttons or headers.
 - **Localization (`vue-i18n`):** Add UI text to `src/i18n/locales/ar.json`, `en.json`, and `fr.json`. Keep universal petroleum abbreviations unchanged in all languages: `BIT`, `BOP`, `SPP`, `SIDPP`, `SICP`, `BHP`, `ECD`, `MW`, `ROP`, `WOB`, `RPM`, `SPM`, `LOT`, `MAASP`, `PDC`, `IWCF`. **NEVER translate `BIT` into `دقاق`** in Arabic UI.
 
+- **Modular Architecture & File-Size Rule:**
+  - **Hard Cap:** No source file (`.ts`, `.vue`, `.rs`, `.css`) may exceed **1,000 lines** (preferred target: **250–600 lines**).
+  - **Folder-per-Feature:** Every module, 3D scene family, or subsystem must be organized into dedicated folders with focused, single-responsibility files (sub-components, composables, geometry builders, helpers, types)—even for single-use sections when extracting them keeps parent files clean and readable.
+  - **Reuse First:** Repeated UI controls, overlays, and engineering widgets (e.g., `WellDepthNavigator.vue`, toolbars, cards) must live in shared components rather than being duplicated across modules.
+
 ## 6. Sequential & Physics-Driven Logic Rules
 - **Sequential Operations:** Drilling, completion, well-testing, and reservoir workflows MUST follow a strict sequential state machine (never skip stages or jump out of order).
 - **100% Physics-Driven 3D Motion:** Every 3D animation MUST be driven by live simulation state and pause immediately when `!isRunning` (`dt === 0`). No fake idle animations.

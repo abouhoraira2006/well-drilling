@@ -31,7 +31,13 @@ Follow these rules strictly on every task in this repository.
 - Use authentic oilfield Arabic paired with recognized English names/acronyms (`BOP`, `SPM`, `SCSSV`, `SSCSV`, `BPV`, `SSD`, `X`, `XN`, `EUE`, `Packer`, `Liner`, `Choke`). Never use awkward literal translations or repeat "(تمثيلي)" in display titles.
 - Maintain strict `ar` (RTL), `en` (LTR), and `fr` (LTR) localization parity.
 
-## 5. Mandatory Verification Gate & Reporting
+## 5. Modular Architecture & File-Size Rule
+- **Hard cap:** no source file (`.ts`, `.vue`, `.rs`, `.css`) may exceed **1,000 lines** (preferred target: **250–600 lines**).
+- **Folder-per-Feature:** organize every module, 3D scene family, and subsystem into dedicated folders with focused, single-responsibility files (sub-components, composables, geometry builders, helpers, types), even for single-use sections when extraction keeps parent files clean and readable.
+- **Reuse First:** repeated UI controls, overlays, and engineering widgets (e.g., `WellDepthNavigator.vue`, toolbars, cards) live in shared components rather than being duplicated across modules.
+- Preserve public import paths with thin re-export files when splitting existing modules.
+
+## 6. Mandatory Verification Gate & Reporting
 - Before finishing, always run:
   - Frontend changes: `bun run check && bun run build`
   - If Rust files were touched: `bun run check && bun run build && (cd src-tauri && cargo test)`

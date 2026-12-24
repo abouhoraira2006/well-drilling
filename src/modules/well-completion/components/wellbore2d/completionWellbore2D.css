@@ -1,0 +1,52 @@
+.schematic-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  background: var(--svg-plot-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.schematic-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.schematic-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 8px;
+  padding-inline-end: 62px;
+  background: var(--svg-plot-bg);
+}
+
+.depth-nav-overlay {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 8px;
+  bottom: 8px;
+  z-index: 6;
+}
+
+.svg-stage {
+  flex-shrink: 0;
+  transition: width 0.08s ease, height 0.08s ease;
+}
+
+.wellsvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  direction: ltr;
+}
+

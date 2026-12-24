@@ -1,0 +1,102 @@
+.slot-editor {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  padding: 7px 10px;
+  flex-shrink: 0;
+}
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.editor-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  text-align: start;
+}
+
+.editor-sub {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-head-actions {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-xs);
+  padding: 3px 5px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.icon-btn.danger:hover {
+  color: var(--status-danger);
+  border-color: var(--status-danger);
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  text-align: start;
+}
+
+.inline-ico {
+  vertical-align: middle;
+  margin-inline-end: 3px;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.field select {
+  background: var(--bg-control);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  color: var(--text-primary);
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.field select {
+  font-family: var(--font-sans);
+}
+
+.field input:disabled,
+.field select:disabled {
+  opacity: 0.55;
+}

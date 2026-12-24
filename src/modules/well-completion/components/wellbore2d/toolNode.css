@@ -1,0 +1,8 @@
+.tool-node {
+  cursor: pointer;
+}
+
+.tool-node.selected rect,
+.tool-node.selected polygon {
+  filter: drop-shadow(0 0 3px var(--accent-gold));
+}

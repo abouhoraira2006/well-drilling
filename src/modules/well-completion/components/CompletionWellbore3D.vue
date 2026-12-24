@@ -3,7 +3,7 @@ import { computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, 
 import { useI18n } from "vue-i18n";
 import { Box, Eye, EyeOff, Focus, Layers3, RotateCcw } from "lucide-vue-next";
 import type { CompletionState } from "../../../types/completion";
-import { CompletionScene, type CompletionCameraPreset } from "../../../three/CompletionScene";
+import { CompletionScene, type CompletionCameraPreset } from "../../../three/completion/CompletionScene";
 import { findPaletteEntry } from "../catalogMap";
 import WellDepthNavigator, { type DepthMarker } from "../../../components/WellDepthNavigator.vue";
 
