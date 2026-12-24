@@ -16,13 +16,25 @@ TEMPLATE FOR FUTURE RELEASES:
 - ...
 -->
 
-## [Unreleased]
+## [0.4.4] - 2026-12-24
+
+### Added
+- **OS-Level `.wdr` File Association & Direct Workbench Launch (`src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, `src-tauri/src/workspace/mod.rs`, `src/App.vue`, `src/core/physicsBridge.ts`, `src/stores/sim3d/projectActions.ts`):**
+  - Configured `bundle.fileAssociations` for `.wdr` (`Well Drilling / Engineering Project`, MIME `application/x-well-drilling-project`).
+  - Inspected startup CLI arguments (`std::env::args()`) on Windows/Linux (including quoted paths), auto-authorized valid canonical `.wdr` paths in `AuthorizedPaths`, stored them in `StartupFileState`, and exposed `take_startup_wdr_path`.
+  - Hydrated startup `.wdr` files on app mount directly into the saved simulation workbench (`well-drilling`, `well-control`, or `well-completion`), bypassing `HomeHub`, with clean fallback to `HomeHub` and a localized error toast if loading fails.
+- **Unified Black-Oil PVT Fluid Core & `.wdr` Persistence (`src-tauri/src/physics/pvt/`, `src/types/pvt.ts`, `src/core/workspacePvt.ts`, `src/core/workspaceStorage.ts`):**
+  - Added modular `src-tauri/src/physics/pvt/` (`mod.rs`, `correlations.rs`, `presets.rs`, `tests.rs`) implementing `PvtFluidModel` (`Standing` and `VasquezBeggs` correlations), bubble-point pressure ($P_b$), solution GOR ($R_s$), oil FVF ($B_o$), Beggs-Robinson oil viscosity ($\mu_o$), gas Z-factor ($Z$) & $B_g$, oil/brine/mixture densities ($\rho_o, \rho_w, \rho_{\text{mix}}$), and live PVT curve generation (`evaluate_pvt_point`, `generate_pvt_table`, `get_pvt_presets`).
+  - Included built-in field presets: `Saharan Blend (Hassi Messaoud ~45° API)`, `Medium Black Oil (32° API)`, `Heavy Oil (18° API)`, and `Custom`.
+  - Wired optional backwards-compatible `pvtFluid` persistence into `.wdr` (`schemaVersion: 1`, `#[serde(default)]`) with Rust and TypeScript validation and round-trip tests.
+- **Custom Petroleum Engineering SVG Icon System (`src/components/icons/`):** Added modular theme-adaptive SVG components (`BrandSimulationMark`, `IconDrillingSim`, `IconWellControl`, `IconEquip3D`, `IconCompletionSim`, `IconWellTesting`, `IconReservoirSim`, `IconSandboxSim`) plus an `index.ts` barrel (`MODULE_ICON_COMPONENTS`, `moduleIconFor`) wired into `HomeHub.vue` workspace templates, launch-rail actions, and upcoming-module tiles.
+- **Reusable `WellDepthNavigator.vue` (`src/components/WellDepthNavigator.vue`):** Added a shared depth-navigation rail/overlay integrated across 2D/3D completion and drilling views (`RigSite3DView.vue`, `WellboreSchematic2D.vue`, `CompletionWellbore2D.vue`, `CompletionWellbore3D.vue`).
 
 ### Changed
-- **Architecture Hygiene & Modularization Pass (frontend only; no `src-tauri/` or `.wdr` logic touched):**
-  - Added the mandatory Modular Architecture & File-Size Rule (≤ 1,000 hard cap, 250–600 target, folder-per-feature, reuse-first) to `AGENTS.md`, `.agents/rules/project-guidelines.md`, and `.agents/skills/well-suite-execution/SKILL.md`; updated `Docs/ROADMAP.md` with the realistic `v0.4.4 → v0.8.0+` progression.
-  - Split oversized frontend files while preserving public import paths and behavior: `CompletionScene.ts` (`1,182 → 795`) with extracted `constants.ts` / `materials.ts` / `lowPolyBuilders.ts` under `src/three/completion/`; per-model schematic builders under `src/three/models/completion/schematics/` (`surface.ts` 1,363, `packersAndLower.ts` 1,367, `downholeControl.ts` 1,746 now thin re-exports); `HomeHub.vue` (`1,009 → 415`) + `homehub.css`; `EquipmentLibraryView.vue` (`1,330 → 954`) + `equipmentLibraryView.css`; `WellboreSchematic2D.vue` (`1,791 → 896`) with header/rail child components and scoped CSS under `src/components/wellbore-schematic/`; `CompletionWellbore2D.vue` (`2,257 → 736`) with header/editor/SVG layer components and scoped CSS under `src/modules/well-completion/components/wellbore2d/`; `sim3dStore.ts` (`1,723 → 357`) split into focused modules under `src/stores/sim3d/`.
-  - Verified with `bun run check && bun run build` (vue-tsc clean, 5 test files / 23 frontend tests, 34 Rust tests; Vite build OK).
+- **Architecture Hygiene & Modularization Pass (`AGENTS.md`, `.agents/rules/project-guidelines.md`, `.agents/skills/well-suite-execution/SKILL.md`, `src/`, `src-tauri/src/workspace/`):**
+  - Enforced the Modular Architecture & File-Size Rule (`< 1,000` hard cap, 250–600 target, folder-per-feature, reuse-first) and cleaned up `Docs/`.
+  - Split oversized frontend modules into focused subfolders while preserving public imports and behavior: `src/three/completion/` (`CompletionScene.ts`, `constants.ts`, `materials.ts`, `lowPolyBuilders.ts`), per-model schematics under `src/three/models/completion/schematics/`, `src/views/HomeHub.vue` + `homehub.css`, `src/modules/equipment-library/EquipmentLibraryView.vue` + `equipmentLibraryView.css`, `src/components/wellbore-schematic/`, `src/modules/well-completion/components/wellbore2d/`, and `src/stores/sim3d/`.
+  - Split `src-tauri/src/workspace.rs` into `src-tauri/src/workspace/` (`mod.rs`, `validation.rs`, `tests.rs`).
 
 ## [0.4.3] - 2026-12-22
 

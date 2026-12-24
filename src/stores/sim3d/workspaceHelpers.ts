@@ -35,6 +35,7 @@ export function currentFingerprint(): string {
       profileId: DEFAULT_WELL_PROFILE_ID,
       targetDepthM: DEFAULT_TARGET_DEPTH_M,
     },
+    pvtFluid: s3d.currentPvtFluid,
     modules: s3d.currentProjectModules,
   });
 }

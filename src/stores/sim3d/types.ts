@@ -2,6 +2,7 @@ import type { CampaignState, CampaignStepOutput, KillSheetResult } from "../../t
 import type { CameraPreset } from "../../three/RigScene";
 import type { SuiteModuleId } from "../../modules/registry";
 import type { UnitSystem } from "../../utils/units";
+import type { PvtFluidModel } from "../../types/pvt";
 import type {
   CampaignLogEntry,
   CampaignLogKind,
@@ -113,6 +114,7 @@ export interface Sim3DState {
   currentProjectUpdatedAt: string | null;
   currentProjectFileName: string | null;
   currentProjectPath: string | null;
+  currentPvtFluid: PvtFluidModel | null;
   currentProjectModules: WorkspaceModules;
   isWorkspaceDirty: boolean;
   recentProjects: RecentProjectEntry[];

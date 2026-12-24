@@ -21,6 +21,7 @@ import type {
   CompletionStepOutput,
   CompletionWellProfile,
 } from "../types/completion";
+import type { PvtFluidModel, PvtPoint, PvtTable } from "../types/pvt";
 
 export interface PickedWdrFile {
   path: string;
@@ -180,5 +181,31 @@ export const physicsBridge = {
   },
   pickAndOpenWdr(): Promise<PickedWdrFile | null> {
     return invoke("pick_and_open_wdr");
+  },
+  takeStartupWdrPath(): Promise<string | null> {
+    return invoke("take_startup_wdr_path");
+  },
+  evaluatePvtPoint(
+    model: PvtFluidModel,
+    pressureBar: number,
+    tempC: number
+  ): Promise<PvtPoint> {
+    return invoke("evaluate_pvt_point", { model, pressureBar, tempC });
+  },
+  generatePvtTable(
+    model: PvtFluidModel,
+    minPressureBar: number,
+    maxPressureBar: number,
+    steps: number
+  ): Promise<PvtTable> {
+    return invoke("generate_pvt_table", {
+      model,
+      minPressureBar,
+      maxPressureBar,
+      steps,
+    });
+  },
+  getPvtPresets(): Promise<PvtFluidModel[]> {
+    return invoke("get_pvt_presets");
   },
 };

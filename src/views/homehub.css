@@ -8,6 +8,10 @@
   overflow: hidden;
 }
 
+.hub-page :deep(svg.lucide) {
+  stroke-width: 1.75;
+}
+
 @media (max-width: 860px) {
   .hub-page {
     grid-template-columns: 1fr;
@@ -52,6 +56,16 @@
   flex-shrink: 0;
 }
 
+.rail-logo svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+[dir="rtl"] .brand-mark {
+  transform: scaleX(-1);
+  transform-origin: center;
+}
+
 .rail-brand-text {
   display: flex;
   flex-direction: column;
@@ -91,8 +105,24 @@
   font-family: var(--font-sans);
   font-size: 0.76rem;
   font-weight: 600;
+  line-height: 1.2;
   text-align: start;
   transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.rail-cta svg,
+.rail-foot-btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.rail-cta .rail-ico {
+  color: var(--text-secondary);
+  transition: color 0.12s ease;
+}
+
+.rail-cta:hover .rail-ico {
+  color: var(--oil-gold);
 }
 
 .rail-cta:hover {
@@ -215,7 +245,7 @@
 }
 
 .tpl-tile:hover {
-  border-color: var(--oil-gold);
+  border-color: var(--tile-accent, var(--oil-gold));
   background: var(--bg-elevated);
 }
 
@@ -229,13 +259,19 @@
 .tpl-title-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
 .tpl-ico {
-  color: var(--oil-gold);
+  color: var(--tile-accent, var(--oil-gold));
   flex-shrink: 0;
+  display: block;
+  transition: filter 0.12s ease;
+}
+
+.tpl-tile:hover .tpl-ico {
+  filter: brightness(1.08);
 }
 
 .tpl-tile h3 {
@@ -561,18 +597,27 @@
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 0.73rem;
+  line-height: 1.2;
   text-align: start;
   cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
 }
 
 .up-tile:hover {
-  border-color: var(--border-strong);
+  border-color: var(--tile-accent, var(--border-strong));
   color: var(--text-primary);
 }
 
 .up-ico {
   flex-shrink: 0;
-  color: var(--text-muted);
+  display: block;
+  color: var(--tile-accent, var(--text-muted));
+  opacity: 0.82;
+  transition: opacity 0.12s ease;
+}
+
+.up-tile:hover .up-ico {
+  opacity: 1;
 }
 
 .up-title {

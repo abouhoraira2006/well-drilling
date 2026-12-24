@@ -81,6 +81,7 @@ export const s3d = reactive<Sim3DState>({
   currentProjectUpdatedAt: null,
   currentProjectFileName: null,
   currentProjectPath: null,
+  currentPvtFluid: null,
   currentProjectModules: createEmptyWorkspaceModules(),
   isWorkspaceDirty: false,
   recentProjects: listRecentProjects(),

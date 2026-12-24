@@ -349,6 +349,7 @@ export function useSim3dStore() {
     openSeededExample: projectActions.openSeededExample,
     openProjectFromRecent: projectActions.openProjectFromRecent,
     openProjectWithDialog: projectActions.openProjectWithDialog,
+    openProjectFromStartupPath: projectActions.openProjectFromStartupPath,
     openProjectFromFile: projectActions.openProjectFromFile,
     removeRecentProjectEntry: projectActions.removeRecentProjectEntry,
     deleteProjectFileEntry: projectActions.deleteProjectFileEntry,

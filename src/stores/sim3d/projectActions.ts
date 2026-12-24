@@ -23,6 +23,7 @@ import {
   generateProjectId,
   isTauriRuntime,
   listRecentProjects,
+  loadWdrFromPath,
   loadWdrProjectById,
   parseAndValidateWdr,
   projectToRecentEntry,
@@ -111,6 +112,7 @@ export function createProjectActions(
           profileId: DEFAULT_WELL_PROFILE_ID,
           targetDepthM: DEFAULT_TARGET_DEPTH_M,
         },
+        ...(s3d.currentPvtFluid ? { pvtFluid: cloneValue(s3d.currentPvtFluid) } : {}),
         modules: cloneValue(s3d.currentProjectModules),
       };
     }
@@ -127,6 +129,7 @@ export function createProjectActions(
       s3d.currentProjectUpdatedAt = null;
       s3d.currentProjectFileName = null;
       s3d.currentProjectPath = null;
+      s3d.currentPvtFluid = null;
       s3d.currentProjectModules = createEmptyWorkspaceModules();
       if (mod === "well-completion") {
         resetCompletionWorkspace();
@@ -297,6 +300,7 @@ export function createProjectActions(
         s3d.currentProjectPath = options?.sourceFilePath ?? null;
       }
       s3d.currentProjectName = project.name;
+      s3d.currentPvtFluid = project.pvtFluid ? cloneValue(project.pvtFluid) : null;
       s3d.currentProjectModules = cloneValue(project.modules);
 
       resetCampaignTracking();
@@ -429,6 +433,30 @@ export function createProjectActions(
       return true;
     }
 
+    async function openProjectFromStartupPath(path: string): Promise<boolean> {
+      const res = await loadWdrFromPath(path);
+      if (!res.ok) {
+        const notice = mapWdrErrorNotice(res);
+        showWorkspaceNotice(notice.kind, notice.messageKey, notice.params);
+        return false;
+      }
+      const fileName = path.split(/[\\/]/).pop() ?? sanitizeFileName(res.project.name);
+      const ok = await hydrateFromWdrProject(res.project, {
+        sourceFileName: fileName,
+        sourceFilePath: path,
+      });
+      if (!ok) return false;
+      try {
+        s3d.recentProjects = upsertRecentProject(
+          projectToRecentEntry(res.project, fileName, path)
+        );
+      } catch {
+        // Isolate recent-index errors
+      }
+      showWorkspaceNotice("info", "workspace.notices.opened", { name: res.project.name });
+      return true;
+    }
+
     async function openProjectFromFile(file: File): Promise<boolean> {
       const res = await readWdrFromFile(file);
       if (!res.ok) {
@@ -478,6 +506,7 @@ export function createProjectActions(
     openSeededExample,
     openProjectFromRecent,
     openProjectWithDialog,
+    openProjectFromStartupPath,
     openProjectFromFile,
     removeRecentProjectEntry,
     deleteProjectFileEntry,

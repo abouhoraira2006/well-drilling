@@ -13,6 +13,10 @@ fn greet(name: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            let authorized = app.state::<workspace::AuthorizedPaths>();
+            let startup_state = app.state::<workspace::StartupFileState>();
+            workspace::register_startup_wdr_path(std::env::args(), &authorized, &startup_state);
+
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_zoom(1.0);
                 let _ = window.with_webview(|platform_webview| {
@@ -61,6 +65,7 @@ pub fn run() {
             Ok(())
         })
         .manage(workspace::AuthorizedPaths::default())
+        .manage(workspace::StartupFileState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -91,6 +96,9 @@ pub fn run() {
             physics::completion::validate_completion_string,
             physics::completion::trigger_completion_event,
             physics::completion::step_completion_tick,
+            physics::pvt::evaluate_pvt_point,
+            physics::pvt::generate_pvt_table,
+            physics::pvt::get_pvt_presets,
             workspace::save_wdr_project,
             workspace::load_wdr_project,
             workspace::delete_wdr_project,
@@ -99,6 +107,7 @@ pub fn run() {
             workspace::save_wdr_to_path,
             workspace::load_wdr_from_path,
             workspace::check_wdr_exists,
+            workspace::take_startup_wdr_path,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

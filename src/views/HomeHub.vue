@@ -2,22 +2,21 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  Activity,
   AlertCircle,
   BookOpen,
-  Box,
-  Cpu,
   FolderOpen,
-  Layers,
-  LayoutGrid,
   Play,
   Plus,
   Settings,
-  ShieldAlert,
   Trash2,
   X,
 } from "lucide-vue-next";
-import PetroleumIcon from "../components/icons/PetroleumIcon.vue";
+import {
+  BrandSimulationMark,
+  IconEquip3D,
+  IconWellControl,
+  moduleIconFor,
+} from "../components/icons";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { checkWdrEntryExists, isTauriRuntime } from "../core/workspaceStorage";
 import type { RecentProjectEntry } from "../types/workspace";
@@ -138,23 +137,6 @@ const upcomingModules = computed(() =>
   SUITE_MODULES.filter((m) => m.status === "coming-soon")
 );
 
-function iconFor(name: string) {
-  switch (name) {
-    case "shield-alert":
-      return ShieldAlert;
-    case "box":
-      return Box;
-    case "layers":
-      return Layers;
-    case "activity":
-      return Activity;
-    case "cpu":
-      return Cpu;
-    default:
-      return LayoutGrid;
-  }
-}
-
 function statusBadgeLabel(mod: SuiteModuleMeta): string {
   if (mod.status === "active") return t("app.readyBadge");
   if (mod.status === "beta") return t("app.betaBadge");
@@ -168,7 +150,7 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
     <aside class="launch-rail">
       <div class="rail-brand">
         <div class="rail-logo">
-          <PetroleumIcon name="rig-derrick" :size="18" />
+          <BrandSimulationMark :size="20" class="brand-mark" />
         </div>
         <div class="rail-brand-text">
           <strong>{{ t("app.title") }}</strong>
@@ -190,7 +172,7 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
           class="rail-cta"
           @click="emit('select-module', 'well-control')"
         >
-          <ShieldAlert :size="14" />
+          <IconWellControl :size="15" class="rail-ico" />
           <span class="rail-cta-lbl">{{ t("hub.newControlBtn") }}</span>
         </button>
 
@@ -198,7 +180,7 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
           class="rail-cta"
           @click="emit('select-module', 'equipment-library')"
         >
-          <Box :size="14" />
+          <IconEquip3D :size="15" class="rail-ico" />
           <span class="rail-cta-lbl">{{ t("modules.equipment-library.title") }}</span>
         </button>
 
@@ -255,12 +237,12 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
             :key="mod.id"
             type="button"
             class="tpl-tile"
+            :style="{ '--tile-accent': mod.accentColor }"
             @click="emit('select-module', mod.id)"
           >
             <div class="tpl-top">
               <div class="tpl-title-row">
-                <PetroleumIcon v-if="mod.icon === 'drill'" name="tricone-bit" :size="16" class="tpl-ico" />
-                <component :is="iconFor(mod.icon)" v-else :size="16" class="tpl-ico" />
+                <component :is="moduleIconFor(mod.icon)" :size="16" class="tpl-ico" />
                 <h3>{{ t(mod.titleKey) }}</h3>
               </div>
               <span class="status-dot-lbl">
@@ -400,9 +382,10 @@ function statusBadgeLabel(mod: SuiteModuleMeta): string {
             :key="mod.id"
             type="button"
             class="up-tile"
+            :style="{ '--tile-accent': mod.accentColor }"
             @click="emit('select-module', mod.id)"
           >
-            <component :is="iconFor(mod.icon)" :size="14" class="up-ico" />
+            <component :is="moduleIconFor(mod.icon)" :size="15" class="up-ico" />
             <span class="up-title">{{ t(mod.titleKey) }}</span>
             <span class="up-soon">{{ t("app.soonBadge") }}</span>
           </button>

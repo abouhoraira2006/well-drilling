@@ -6,6 +6,8 @@ import { useSim3dStore, type MainSubTab, type ViewportMode } from "./stores/sim3
 import { useSimulatorStore } from "./stores/simulatorStore";
 
 import { SUITE_MODULES, type SuiteModuleId } from "./modules/registry";
+import { physicsBridge } from "./core/physicsBridge";
+import { isTauriRuntime } from "./core/workspaceStorage";
 import HomeHub from "./views/HomeHub.vue";
 import TopStepTracker from "./components/TopStepTracker.vue";
 import AppUpdater from "./components/AppUpdater.vue";
@@ -78,6 +80,7 @@ const {
   openSeededExample,
   openProjectFromRecent,
   openProjectWithDialog,
+  openProjectFromStartupPath,
   openProjectFromFile,
   saveCurrentProject,
   clearWorkspaceNotice,
@@ -220,6 +223,31 @@ function handleGlobalShortcuts(e: KeyboardEvent) {
 
 onMounted(() => {
   window.addEventListener("keydown", handleGlobalShortcuts);
+
+  if (isTauriRuntime()) {
+    void (async () => {
+      try {
+        const startupPath = await physicsBridge.takeStartupWdrPath();
+        if (startupPath) {
+          await ensureBootWarmup();
+          await openProjectFromStartupPath(startupPath);
+          return;
+        }
+      } catch {
+        // Ignore startup check failure and continue normal HomeHub warmup
+      }
+      const schedule =
+        typeof window !== "undefined" && "requestIdleCallback" in window
+          ? (cb: () => void) =>
+              (window as unknown as { requestIdleCallback: (fn: () => void) => void }).requestIdleCallback(cb)
+          : (cb: () => void) => setTimeout(cb, 900);
+      schedule(() => {
+        void ensureBootWarmup();
+      });
+    })();
+    return;
+  }
+
   // Defer IPC catalog/state warmup until after initial HomeHub paint
   const schedule =
     typeof window !== "undefined" && "requestIdleCallback" in window

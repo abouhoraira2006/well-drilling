@@ -11,6 +11,7 @@ import type {
   CompletionStepOutput,
 } from "./completion";
 import type { UnitSystem } from "../utils/units";
+import type { PvtFluidModel } from "./pvt";
 
 export const WDR_FORMAT = "wdr" as const;
 export const CURRENT_WDR_SCHEMA_VERSION = 1 as const;
@@ -154,6 +155,7 @@ export interface WdrProjectFile {
     profileId: string;
     targetDepthM: number;
   };
+  pvtFluid?: PvtFluidModel | null;
   modules: WorkspaceModules;
 }
 

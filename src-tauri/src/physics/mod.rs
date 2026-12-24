@@ -4,6 +4,7 @@ pub mod drilling;
 pub mod equipment;
 pub mod geology;
 pub mod hydraulics;
+pub mod pvt;
 pub mod rheology;
 
 use serde::{Deserialize, Serialize};

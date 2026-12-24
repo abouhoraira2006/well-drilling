@@ -1,4 +1,6 @@
 import { physicsBridge } from "./physicsBridge";
+import { canonicalizeValue, isValidPvtFluidModel } from "./workspacePvt";
+import type { PvtFluidModel } from "../types/pvt";
 import type { CampaignState, KillSheetResult } from "../types/physics";
 import type { CompletionState } from "../types/completion";
 import {
@@ -448,6 +450,10 @@ export function validateWdrObject(data: unknown): WdrParseResult {
     }
   }
 
+  if (data.pvtFluid !== undefined && data.pvtFluid !== null && !isValidPvtFluidModel(data.pvtFluid)) {
+    return { ok: false, code: "invalid_module_payload", detail: "pvtFluid" };
+  }
+
   const project: WdrProjectFile = {
     format: WDR_FORMAT,
     schemaVersion: CURRENT_WDR_SCHEMA_VERSION,
@@ -463,6 +469,7 @@ export function validateWdrObject(data: unknown): WdrParseResult {
       profileId: data.well.profileId.trim(),
       targetDepthM: data.well.targetDepthM,
     },
+    ...(data.pvtFluid ? { pvtFluid: cloneValue(data.pvtFluid) } : {}),
     modules: {
       "well-drilling": rawDrilling ? cloneValue(rawDrilling) : null,
       "well-control": rawWc ? cloneValue(rawWc) : null,
@@ -953,23 +960,6 @@ export function exportWdrToDownload(project: WdrProjectFile, fileName?: string):
   return targetName;
 }
 
-function canonicalizeValue(val: unknown): unknown {
-  if (Array.isArray(val)) {
-    return val.map(canonicalizeValue);
-  }
-  if (isPlainObject(val)) {
-    const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(val).sort()) {
-      const child = val[key];
-      if (child !== undefined) {
-        sorted[key] = canonicalizeValue(child);
-      }
-    }
-    return sorted;
-  }
-  return val;
-}
-
 /**
  * Generates a canonical dirty-state fingerprint from the full persisted
  * workspace payload (excluding timestamps and transient UI state).
@@ -978,6 +968,7 @@ export function computeWorkspaceFingerprint(payload: {
   name: string;
   workspace: WdrProjectFile["workspace"];
   well: WdrProjectFile["well"];
+  pvtFluid?: PvtFluidModel | null;
   modules: WorkspaceModules;
 }): string {
   return JSON.stringify(
@@ -985,6 +976,7 @@ export function computeWorkspaceFingerprint(payload: {
       name: payload.name.trim(),
       workspace: payload.workspace,
       well: payload.well,
+      pvtFluid: payload.pvtFluid ?? null,
       modules: payload.modules,
     })
   );
