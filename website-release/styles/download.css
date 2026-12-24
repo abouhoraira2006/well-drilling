@@ -1,0 +1,214 @@
+/* ═══════════════════════════════════════════
+ * PetroSim Lab — Dedicated Download Page Styles
+ * ═══════════════════════════════════════════ */
+
+.dl-hero {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 48px 0 56px;
+}
+
+.dl-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.dl-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  box-shadow: var(--shadow-md);
+}
+
+.dl-version-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.dl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-blue-light);
+  color: var(--accent-blue);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.dl-meta {
+  font-size: 0.82rem;
+  color: var(--text-tertiary);
+}
+
+.dl-title {
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  margin-bottom: 10px;
+}
+
+.dl-subtitle {
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.dl-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.dl-btn-main {
+  width: 100%;
+  padding: 14px 22px;
+  font-size: 0.96rem;
+  justify-content: space-between;
+}
+
+.dl-btn-sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dl-btn-sub-row .btn {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 16px;
+  font-size: 0.84rem;
+}
+
+.dl-fallback {
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+}
+
+.dl-fallback a {
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+.dl-fallback a:hover {
+  text-decoration: underline;
+}
+
+/* ── Requirements & Install Hint ── */
+.dl-side {
+  display: grid;
+  gap: 18px;
+}
+
+.dl-info-box {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 22px 24px;
+}
+
+.dl-info-box h3 {
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.dl-req-list {
+  list-style: none;
+  display: grid;
+  gap: 9px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.dl-req-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.dl-req-list li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.dl-hint-note {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ── What's New Section ── */
+.dl-notes-band {
+  padding: 48px 0 64px;
+  background: var(--bg-primary);
+}
+
+.dl-notes-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 28px 32px;
+}
+
+.dl-notes-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.dl-notes-head h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.dl-notes-link {
+  font-size: 0.82rem;
+  color: var(--accent-blue);
+  font-weight: 500;
+}
+
+.dl-notes-list {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.dl-notes-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.dl-notes-list li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .dl-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "Suite de Simulation Pétrolière",
-    "subtitle": "Hassi Messaoud 3D — Forage & Contrôle de Puits",
+    "title": "PetroSim Lab",
+    "subtitle": "Simulateur d'Ingénierie Pétrolière — Hassi Messaoud 3D",
     "backToHub": "Retour à l'accueil",
     "settings": "Paramètres",
     "readyBadge": "Prêt",
@@ -255,7 +255,7 @@
     "navSim": "Simulation & Unités",
     "navAppearance": "Apparence & Langue",
     "navItDocs": "Moteur & Méthodologie",
-    "aboutTitle": "Simulateur de Forage 3D",
+    "aboutTitle": "PetroSim Lab — Ingénierie Pétrolière 3D",
     "aboutDesc": "Plateforme d'ingénierie interactive pour le forage profond, le contrôle de puits (IWCF) et l'inspection 3D.",
     "aboutFeaturesTitle": "Capacités Principales",
     "aboutFeat1": "Simulation de forage 3D en temps réel (profondeur, hydraulique, couple).",

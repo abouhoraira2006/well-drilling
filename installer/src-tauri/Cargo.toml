@@ -1,7 +1,7 @@
 [package]
 name = "well-drilling-installer"
 version = "0.1.0"
-description = "Smart Dark-Mode Web Installer for Well Drilling Simulator"
+description = "Smart Dark-Mode Web Installer for PetroSim Lab"
 authors = ["Hammi Abou Houraira <abouhoraira2006>"]
 edition = "2024"
 

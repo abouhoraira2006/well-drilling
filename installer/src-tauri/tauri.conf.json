@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Well-Drilling-Installer",
+  "productName": "PetroSim-Lab-Installer",
   "version": "0.1.0",
   "identifier": "com.well.drilling.installer",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Well Drilling — Smart Installer",
+        "title": "PetroSim Lab — Smart Installer",
         "width": 840,
         "height": 520,
         "resizable": false,

@@ -80,8 +80,8 @@ const stepIndex = computed(() => {
 const copy = computed(() => {
   const dict = {
     ar: {
-      brandTitle: "محاكي حفر الآبار 3D",
-      brandSub: "منصة الهندسة البترولية — حاسي مسعود",
+      brandTitle: "PetroSim Lab",
+      brandSub: "منصة الهندسة البترولية — حاسي مسعود 3D",
       steps: ["فحص أحدث نسخة", "إعدادات التثبيت", "التنزيل والتجهيز", "جاهز للتشغيل"],
       itBtn: "IT / المصدر",
       itTitle: "معلومات تقنية للمطورين ومسؤولي IT",
@@ -105,7 +105,7 @@ const copy = computed(() => {
       downloading: "جاري تنزيل حزمة التطبيق...",
       installing: "جاري التثبيت في الخلفية...",
       doneTitle: "اكتمل التثبيت بنجاح",
-      doneDesc: "تم تثبيت محاكي حفر الآبار بأحدث إصدار وهو جاهز الآن.",
+      doneDesc: "تم تثبيت PetroSim Lab بأحدث إصدار وهو جاهز الآن.",
       launchBtn: "تشغيل المحاكي الآن",
       closeBtn: "إغلاق",
       modeInstall: "تثبيت / تحديث",
@@ -146,8 +146,8 @@ const copy = computed(() => {
       ],
     },
     en: {
-      brandTitle: "Well Drilling 3D Suite",
-      brandSub: "Petroleum Engineering — Hassi Messaoud",
+      brandTitle: "PetroSim Lab",
+      brandSub: "Petroleum Engineering 3D — Hassi Messaoud",
       steps: ["Version Check", "Preferences", "Download & Setup", "Ready"],
       itBtn: "IT / Source",
       itTitle: "IT & Developer Diagnostics",
@@ -171,7 +171,7 @@ const copy = computed(() => {
       downloading: "Downloading application package...",
       installing: "Installing in background...",
       doneTitle: "Installation Complete",
-      doneDesc: "Well Drilling Simulator is installed with the latest release.",
+      doneDesc: "PetroSim Lab is installed with the latest release.",
       launchBtn: "Launch Simulator",
       closeBtn: "Close",
       modeInstall: "Install / Update",
@@ -183,7 +183,7 @@ const copy = computed(() => {
       uninstallBtn: "Uninstall Now",
       uninstalling: "Uninstalling...",
       uninstallDoneTitle: "Uninstalled Successfully",
-      uninstallDoneDesc: "Well Drilling has been removed per your selection.",
+      uninstallDoneDesc: "PetroSim Lab has been removed per your selection.",
       slides: [
         {
           tag: "3D Wellbore",
@@ -212,8 +212,8 @@ const copy = computed(() => {
       ],
     },
     fr: {
-      brandTitle: "Well Drilling 3D Suite",
-      brandSub: "Ingénierie Pétrolière — Hassi Messaoud",
+      brandTitle: "PetroSim Lab",
+      brandSub: "Ingénierie Pétrolière 3D — Hassi Messaoud",
       steps: ["Vérification", "Préférences", "Téléchargement", "Prêt"],
       itBtn: "IT / Source",
       itTitle: "Diagnostics IT & Développeurs",
@@ -237,7 +237,7 @@ const copy = computed(() => {
       downloading: "Téléchargement du package...",
       installing: "Installation en arrière-plan...",
       doneTitle: "Installation Terminée",
-      doneDesc: "Well Drilling Simulator est installé et à jour.",
+      doneDesc: "PetroSim Lab est installé et à jour.",
       launchBtn: "Lancer le Simulateur",
       closeBtn: "Fermer",
       modeInstall: "Installer / MàJ",
@@ -249,7 +249,7 @@ const copy = computed(() => {
       uninstallBtn: "Désinstaller maintenant",
       uninstalling: "Désinstallation en cours...",
       uninstallDoneTitle: "Désinstallation Terminée",
-      uninstallDoneDesc: "Well Drilling a été supprimé selon votre choix.",
+      uninstallDoneDesc: "PetroSim Lab a été supprimé selon votre choix.",
       slides: [
         {
           tag: "3D Wellbore",
@@ -458,7 +458,7 @@ onBeforeUnmount(() => {
     <!-- Left / Start Brand & Progress Sidebar -->
     <aside class="inst-sidebar" data-tauri-drag-region>
       <div class="sb-brand" data-tauri-drag-region>
-        <img :src="appLogoUrl" alt="Well Drilling" class="sb-logo" />
+        <img :src="appLogoUrl" alt="PetroSim Lab" class="sb-logo" />
         <div class="sb-titles">
           <h1>{{ copy.brandTitle }}</h1>
           <p>{{ copy.brandSub }}</p>
@@ -728,12 +728,12 @@ onBeforeUnmount(() => {
           <div class="it-row">
             <span>{{ copy.itRepo }}</span>
             <a
-              href="https://github.com/abouhoraira2006/well-drilling"
+              href="https://github.com/abouhoraira2006/petrosim-lab"
               target="_blank"
               rel="noopener noreferrer"
               class="it-link mono"
             >
-              github.com/abouhoraira2006/well-drilling
+              github.com/abouhoraira2006/petrosim-lab
               <ExternalLink :size="12" />
             </a>
           </div>
@@ -747,761 +747,3 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html,
-body,
-#app {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #0b1120;
-  color: #f8fafc;
-  font-family: "Cairo", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  user-select: none;
-}
-
-.mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-}
-
-.ltr-inline {
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-</style>
-
-<style scoped>
-.inst-shell {
-  width: 100%;
-  height: 100vh;
-  display: grid;
-  grid-template-columns: 255px 1fr;
-  background: #0f172a;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-}
-
-/* Left Brand Sidebar */
-.inst-sidebar {
-  background: linear-gradient(180deg, #070c17 0%, #0b1120 100%);
-  border-inline-end: 1px solid rgba(148, 163, 184, 0.14);
-  padding: 20px 18px 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
-}
-
-.sb-brand {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.sb-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-.sb-titles h1 {
-  font-size: 1rem;
-  font-weight: 800;
-  color: #f8fafc;
-  line-height: 1.3;
-}
-
-.sb-titles p {
-  font-size: 0.72rem;
-  color: #94a3b8;
-  margin-top: 3px;
-}
-
-.sb-steps {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-}
-
-.sb-step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.78rem;
-  color: #64748b;
-  transition: color 0.2s ease;
-}
-
-.sb-step.active {
-  color: #f8fafc;
-  font-weight: 700;
-}
-
-.sb-step.done {
-  color: #34d399;
-}
-
-.step-num {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid #334155;
-  background: #0f172a;
-  display: grid;
-  place-items: center;
-  font-size: 0.7rem;
-  flex-shrink: 0;
-}
-
-.sb-step.active .step-num {
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.16);
-  color: #f59e0b;
-}
-
-.sb-step.done .step-num {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
-}
-
-.sb-footer {
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
-  padding-top: 10px;
-}
-
-.it-subtle-btn {
-  background: transparent;
-  border: none;
-  color: #475569;
-  font-size: 0.68rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 6px;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-
-.it-subtle-btn:hover {
-  color: #94a3b8;
-  background: rgba(148, 163, 184, 0.08);
-}
-
-/* Right Content Pane */
-.inst-content {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.08), transparent 50%),
-    #0f172a;
-}
-
-.top-bar {
-  height: 46px;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-}
-
-.top-pills,
-.win-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ver-pill {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  border-radius: 999px;
-  padding: 3px 10px;
-}
-
-.ver-pill.offline {
-  color: #fbbf24;
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(245, 158, 11, 0.38);
-}
-
-.mode-switch {
-  display: inline-flex;
-  background: #0b1120;
-  border: 1px solid #1e293b;
-  border-radius: 999px;
-  padding: 2px;
-  gap: 2px;
-}
-
-.ms-btn {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.ms-btn.active {
-  background: rgba(245, 158, 11, 0.18);
-  color: #f59e0b;
-}
-
-.ms-btn.danger.active {
-  background: rgba(239, 68, 68, 0.18);
-  color: #f87171;
-}
-
-.lang-pills {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  background: #0b1120;
-  border: 1px solid #1e293b;
-  border-radius: 7px;
-  padding: 2px 5px;
-}
-
-.lang-ico {
-  color: #64748b;
-  margin-inline-end: 2px;
-}
-
-.lp-btn {
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  font-size: 0.66rem;
-  font-weight: 700;
-  padding: 3px 6px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.lp-btn.active {
-  background: rgba(245, 158, 11, 0.2);
-  color: #f59e0b;
-}
-
-.win-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: none;
-  background: transparent;
-  color: #94a3b8;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.win-btn:hover {
-  background: #1e293b;
-  color: #f8fafc;
-}
-
-.win-btn.close:hover {
-  background: #ef4444;
-  color: #ffffff;
-}
-
-.main-body {
-  flex: 1;
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.showcase-card {
-  background: #1b2336;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 14px;
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.slide-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 92px;
-}
-
-.slide-ico {
-  width: 52px;
-  height: 52px;
-  border-radius: 13px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #f59e0b;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.slide-tag {
-  display: inline-block;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: #38bdf8;
-  margin-bottom: 3px;
-}
-
-.slide-text h2 {
-  font-size: 1rem;
-  color: #f8fafc;
-  margin-bottom: 4px;
-}
-
-.slide-text p {
-  font-size: 0.78rem;
-  color: #94a3b8;
-  line-height: 1.55;
-}
-
-.slide-dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-}
-
-.dot-btn {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  border: none;
-  background: #334155;
-  cursor: pointer;
-  transition: width 0.2s ease, background 0.2s ease;
-}
-
-.dot-btn.active {
-  width: 24px;
-  background: #f59e0b;
-}
-
-.action-panel {
-  background: #1b2336;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 14px;
-  padding: 16px 18px;
-}
-
-.state-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: 0.86rem;
-  color: #cbd5e1;
-  padding: 18px 0;
-}
-
-.ready-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.scope-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.scope-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  background: #0f172a;
-  border: 1px solid #334155;
-  border-radius: 10px;
-  padding: 10px 12px;
-  min-height: 56px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.scope-card input {
-  display: none;
-}
-
-.sc-ico {
-  color: #64748b;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.scope-card.active {
-  border-color: #22c55e;
-  background: rgba(34, 197, 94, 0.08);
-}
-
-.scope-card.active .sc-ico {
-  color: #22c55e;
-}
-
-.scope-card.danger-card.active {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.08);
-}
-
-.scope-card.danger-card.active .sc-ico {
-  color: #ef4444;
-}
-
-.sc-txt strong {
-  display: block;
-  font-size: 0.78rem;
-  color: #f8fafc;
-}
-
-.sc-txt span {
-  display: block;
-  font-size: 0.68rem;
-  color: #94a3b8;
-  margin-top: 2px;
-}
-
-.cta-btn {
-  width: 100%;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border-radius: 10px;
-  border: none;
-  background: #22c55e;
-  color: #052e16;
-  font-weight: 800;
-  font-size: 0.88rem;
-  cursor: pointer;
-  transition: filter 0.15s ease;
-}
-
-.cta-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.terms-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 0.7rem;
-  color: #94a3b8;
-  line-height: 1.45;
-  cursor: pointer;
-}
-
-.terms-chk {
-  margin-top: 2px;
-  accent-color: #22c55e;
-  flex-shrink: 0;
-}
-
-/* Light Lab Mode for Installer */
-.inst-shell.light {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-
-.inst-shell.light .inst-sidebar {
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border-inline-end-color: rgba(15, 23, 42, 0.12);
-}
-
-.inst-shell.light .sb-titles h1,
-.inst-shell.light .sb-step.active,
-.inst-shell.light .slide-text h2,
-.inst-shell.light .sc-txt strong,
-.inst-shell.light .prog-lbl {
-  color: #0f172a;
-}
-
-.inst-shell.light .inst-content {
-  background: #f1f5f9;
-}
-
-.inst-shell.light .showcase-card,
-.inst-shell.light .action-panel,
-.inst-shell.light .scope-card,
-.inst-shell.light .lang-pills,
-.inst-shell.light .mode-switch {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.14);
-}
-
-.inst-shell.light .step-num {
-  background: #ffffff;
-  border-color: #cbd5e1;
-}
-
-.inst-shell.light .sec-btn {
-  background: #e2e8f0;
-  color: #0f172a;
-  border-color: #cbd5e1;
-}
-
-.inst-shell.light .terms-row,
-.inst-shell.light .slide-text p,
-.inst-shell.light .sc-txt span {
-  color: #475569;
-}
-
-.cta-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.cta-btn.danger-btn {
-  background: #ef4444;
-  color: #ffffff;
-}
-
-.sec-btn {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 10px;
-  border: 1px solid #334155;
-  background: #0f172a;
-  color: #e2e8f0;
-  font-weight: 700;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.prog-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 6px 0;
-}
-
-.prog-hdr {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.8rem;
-}
-
-.prog-lbl {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #f8fafc;
-  font-weight: 700;
-}
-
-.prog-num {
-  color: #38bdf8;
-  font-size: 0.76rem;
-}
-
-.prog-track {
-  height: 10px;
-  background: #0b1120;
-  border: 1px solid #334155;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.prog-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #f59e0b, #22c55e);
-  transition: width 0.2s ease;
-}
-
-.done-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.done-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.done-info h3 {
-  font-size: 0.96rem;
-  color: #34d399;
-}
-
-.done-info p {
-  font-size: 0.76rem;
-  color: #94a3b8;
-}
-
-.done-actions {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 10px;
-}
-
-.err-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.err-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
-  color: #fca5a5;
-  font-weight: 700;
-}
-
-.err-ico {
-  color: #ef4444;
-  flex-shrink: 0;
-}
-
-.err-detail {
-  font-size: 0.72rem;
-  color: #94a3b8;
-}
-
-/* Subtle IT Modal */
-.it-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(2, 6, 23, 0.75);
-  display: grid;
-  place-items: center;
-  z-index: 50;
-}
-
-.it-modal {
-  width: min(440px, 90vw);
-  background: #0b1120;
-  border: 1px solid #334155;
-  border-radius: 12px;
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.it-hdr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.it-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #f59e0b;
-  font-size: 0.85rem;
-}
-
-.it-desc {
-  font-size: 0.74rem;
-  color: #94a3b8;
-}
-
-.it-box {
-  background: #0f172a;
-  border: 1px solid #1e293b;
-  border-radius: 8px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.74rem;
-}
-
-.it-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: #cbd5e1;
-}
-
-.it-link {
-  color: #38bdf8;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.it-link:hover {
-  text-decoration: underline;
-}
-
-.gold {
-  color: #f59e0b;
-}
-
-.emerald {
-  color: #22c55e;
-}
-
-.spin {
-  animation: inst-spin 1s linear infinite;
-}
-
-@keyframes inst-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.fade-slide-enter-active,
-.fade-slide-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.fade-slide-enter-from {
-  opacity: 0;
-  transform: translateY(4px);
-}
-
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fade-slide-enter-active,
-  .fade-slide-leave-active,
-  .prog-fill,
-  .dot-btn {
-    transition: none;
-  }
-}
-</style>

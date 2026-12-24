@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="app.title">PetroSim Lab — 3D Petroleum Engineering Simulator</title>
+  <meta name="description" content="Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D well completion, and 3D rig equipment inspection.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PetroSim Lab — Precision 3D Petroleum Engineering">
+  <meta property="og:description" content="Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D completion, and CAD-grade 3D rig equipment.">
+  <meta property="og:url" content="https://abouhoraira2006.github.io/petrosim-lab/">
+  <meta property="og:image" content="https://abouhoraira2006.github.io/petrosim-lab/assets/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/theme.css">
+  <link rel="stylesheet" href="./styles/layout.css">
+</head>
+<body data-theme="light">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12.5 12 7.5l9 5-9 5-9-5z" />
+          <path d="M3 12.5v2.8l9 5 9-5v-2.8M12 17.5v5" opacity="0.65" />
+          <path d="M7.2 12.9 12 15.6l4.8-2.7" opacity="0.45" />
+          <path d="M5 4.5c5.5 0 4.5 6 7.5 9s5.5 3.5 6 5.5" />
+          <circle cx="5" cy="4.5" r="1.25" fill="currentColor" stroke="none" />
+          <circle cx="12.5" cy="13.5" r="1.35" fill="currentColor" stroke="none" />
+          <circle cx="18.5" cy="19" r="1.1" fill="currentColor" stroke="none" />
+          <path d="M14.8 9.7h1.1l.9-1.7 1.3 3.1.9-1.4h1.3" opacity="0.6" />
+        </svg>
+        <span>PetroSim Lab</span>
+        <span class="brand-tag">3D</span>
+      </a>
+
+      <nav class="nav">
+        <a href="#architecture" class="nav-link" data-i18n="nav.capabilities">Architecture</a>
+        <a href="#roadmap" class="nav-link" data-i18n="nav.roadmap">Roadmap</a>
+        <a href="./download.html" class="nav-link" data-i18n="nav.download">Download</a>
+
+        <div class="nav-controls">
+          <div class="lang-group" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="ar">AR</button>
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="fr">FR</button>
+          </div>
+          <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle theme">
+            <svg class="theme-toggle-icon-dark" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="theme-toggle-icon-light" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-head">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span data-i18n="hero.eyebrow">Hassi Messaoud 0–3,500 m TVD · Deterministic Rust Core</span>
+        </div>
+        <h1 class="hero-title" data-i18n="hero.title">Precision 3D Petroleum Engineering</h1>
+        <p class="hero-subtitle" data-i18n="hero.subtitle">
+          Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D completion, and CAD-grade 3D rig equipment.
+        </p>
+
+        <div class="hero-actions">
+          <a id="download-primary" href="./download.html" class="btn btn-primary">
+            Download for Windows
+          </a>
+          <a href="https://github.com/abouhoraira2006/petrosim-lab/releases" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" data-i18n="hero.allReleases">
+            All Releases
+          </a>
+        </div>
+        <div class="hero-meta" data-i18n="hero.meta">Windows 10/11 (x64) · Linux · Offline .wdr</div>
+      </div>
+
+      <div class="showcase-tabs" role="tablist" aria-label="Simulator Modules">
+        <button type="button" class="showcase-tab active" data-panel="drilling" data-i18n="tab.drilling">Drilling 3D</button>
+        <button type="button" class="showcase-tab" data-panel="iwcf" data-i18n="tab.iwcf">IWCF Well Control</button>
+        <button type="button" class="showcase-tab" data-panel="completion" data-i18n="tab.completion">Well Completion 2D/3D</button>
+        <button type="button" class="showcase-tab" data-panel="equipment" data-i18n="tab.equipment">3D Equipment Library</button>
+      </div>
+
+      <div class="app-window">
+        <div class="app-chrome">
+          <div class="chrome-dots"><span></span><span></span><span></span></div>
+          <span data-i18n="chrome.title">PetroSim Lab — Desktop Viewport</span>
+          <span class="mono" data-i18n="chrome.spec">Tauri v2 · Rust · Three.js</span>
+        </div>
+        <div class="app-stage">
+          <div class="stage-panel active" data-panel="drilling">
+            <video autoplay loop muted playsinline poster="./assets/media/drilling-3d.webp">
+              <source src="./assets/media/drilling-3d-loop.webm" type="video/webm" />
+            </video>
+          </div>
+          <div class="stage-panel" data-panel="iwcf">
+            <img src="./assets/media/iwcf-control.webp" alt="PetroSim Lab IWCF Well Control" loading="lazy" />
+          </div>
+          <div class="stage-panel" data-panel="completion">
+            <img src="./assets/media/completion-2d-3d.webp" alt="PetroSim Lab Well Completion 2D/3D" loading="lazy" />
+          </div>
+          <div class="stage-panel" data-panel="equipment">
+            <img src="./assets/media/equipment-library.webp" alt="PetroSim Lab 3D Equipment Library" loading="lazy" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="architecture">
+    <section class="split-band">
+      <div class="container split-grid">
+        <div>
+          <div class="split-kicker" data-i18n="row1.kicker">Drilling &amp; IWCF</div>
+          <h2 class="split-title" data-i18n="row1.title">Full-Well Drilling &amp; IWCF Kill Sheet</h2>
+          <p class="split-desc" data-i18n="row1.desc">Execute a complete 0–3,500 m Hassi Messaoud drilling campaign with real-time hydraulics, leak-off tests, and IWCF kick mitigation.</p>
+          <ul class="spec-list">
+            <li data-i18n="row1.b1">7 authentic geological strata with organic geohazards</li>
+            <li data-i18n="row1.b2">BOP shut-in, remote choke control, and Driller's Method</li>
+            <li data-i18n="row1.b3">Live 3D rig, subsurface wellbore, and Bit Cam</li>
+          </ul>
+        </div>
+        <div class="split-media">
+          <img src="./assets/media/iwcf-control.webp" alt="Drilling and IWCF Well Control" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="split-band dark-band">
+      <div class="container split-grid reverse">
+        <div>
+          <div class="split-kicker" data-i18n="row2.kicker">Well Completion</div>
+          <h2 class="split-title" data-i18n="row2.title">Synchronized 2D / 3D Completion Workbench</h2>
+          <p class="split-desc" data-i18n="row2.desc">Assemble production strings from surface tree to perforated liner with mechanical validation and sequential commissioning.</p>
+          <ul class="spec-list">
+            <li data-i18n="row2.b1">Tubing, packers, SCSSV, SSD, and sand-control screens</li>
+            <li data-i18n="row2.b2">Pressure test, annulus isolation, and nodal flow checks</li>
+            <li data-i18n="row2.b3">Instant toggle between 2D engineering schematic and 3D scene</li>
+          </ul>
+        </div>
+        <div class="split-media">
+          <img src="./assets/media/completion-2d-3d.webp" alt="Well Completion 2D and 3D" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="split-band">
+      <div class="container split-grid">
+        <div>
+          <div class="split-kicker" data-i18n="row3.kicker">Equipment Inspector</div>
+          <h2 class="split-title" data-i18n="row3.title">Interactive 3D Equipment Library</h2>
+          <p class="split-desc" data-i18n="row3.desc">Inspect 20+ drilling and completion components in an interactive 3D cutaway showroom with matching 2D technical schematics.</p>
+          <ul class="spec-list">
+            <li data-i18n="row3.b1">Christmas trees, BOP stacks, PDC bits, mud pumps, and packers</li>
+            <li data-i18n="row3.b2">3/4 Hero, Front Cutaway, Close-Up, and Auto-Rotate presets</li>
+            <li data-i18n="row3.b3">Localized component specs across AR, EN, and FR</li>
+          </ul>
+        </div>
+        <div class="split-media">
+          <img src="./assets/media/equipment-library.webp" alt="3D Equipment Library" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="split-band alt-band">
+      <div class="container split-grid reverse">
+        <div>
+          <div class="split-kicker" data-i18n="row4.kicker">Workspace &amp; PVT</div>
+          <h2 class="split-title" data-i18n="row4.title">Portable .wdr Projects &amp; Black-Oil PVT Core</h2>
+          <p class="split-desc" data-i18n="row4.desc">Launch campaigns from a native desktop hub and store complete drilling, completion, and PVT fluid states in portable .wdr files.</p>
+          <ul class="spec-list">
+            <li data-i18n="row4.b1">Self-contained .wdr workspace persistence &amp; templates</li>
+            <li data-i18n="row4.b2">Built-in Black-Oil PVT calculation core (Standing &amp; Vasquez-Beggs)</li>
+            <li data-i18n="row4.b3">Zero-cloud offline execution with signed auto-updates</li>
+          </ul>
+        </div>
+        <div class="split-media">
+          <img src="./assets/media/homehub.webp" alt="PetroSim Lab HomeHub and .wdr Workspace" loading="lazy" />
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section id="roadmap" class="roadmap">
+    <div class="container">
+      <div class="roadmap-head">
+        <div>
+          <div class="split-kicker" data-i18n="road.kicker">Platform Roadmap</div>
+          <h2 class="roadmap-title" data-i18n="road.title">Release Progression</h2>
+        </div>
+      </div>
+
+      <div class="roadmap-grid">
+        <div class="road-item">
+          <span class="road-status done" data-i18n="road.1.status">Available</span>
+          <h4 data-i18n="road.1.title">Drilling &amp; IWCF Core</h4>
+          <p data-i18n="road.1.desc">Rust hydraulics, geohazards, and Kill Sheet.</p>
+        </div>
+        <div class="road-item">
+          <span class="road-status done" data-i18n="road.2.status">Available</span>
+          <h4 data-i18n="road.2.title">Well Completion 2D/3D</h4>
+          <p data-i18n="road.2.desc">Tubing, packers, gas lift, and sand control.</p>
+        </div>
+        <div class="road-item">
+          <span class="road-status" data-i18n="road.3.status">In Progress</span>
+          <h4 data-i18n="road.3.title">PVT UI &amp; Well Testing</h4>
+          <p data-i18n="road.3.desc">Black-Oil PVT core included; interactive PVT UI &amp; transient testing in progress.</p>
+        </div>
+        <div class="road-item">
+          <span class="road-status" data-i18n="road.4.status">Planned</span>
+          <h4 data-i18n="road.4.title">Reservoir &amp; Sandbox</h4>
+          <p data-i18n="road.4.desc">3D porous-media grid and custom scenarios.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span data-i18n="footer.copy">PetroSim Lab · Desktop Petroleum Engineering Simulator</span>
+      <div class="footer-links">
+        <a href="./download.html" data-i18n="nav.download">Download</a>
+        <a href="https://github.com/abouhoraira2006/petrosim-lab/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.releases">Releases</a>
+        <a href="https://github.com/abouhoraira2006/petrosim-lab" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./scripts/i18n.js"></script>
+  <script src="./scripts/releases.js"></script>
+  <script src="./scripts/showcase.js"></script>
+</body>
+</html>

@@ -112,7 +112,7 @@ async function installUpdate() {
 }
 
 async function openManualDownload() {
-  const url = "https://github.com/abouhoraira2006/well-drilling/releases/latest";
+  const url = "https://github.com/abouhoraira2006/petrosim-lab/releases/latest";
   try {
     if (isTauri) {
       await openUrl(url);

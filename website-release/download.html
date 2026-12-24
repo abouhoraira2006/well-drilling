@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="dl.pageTitle">Download PetroSim Lab — Desktop Installer</title>
+  <meta name="description" content="Download PetroSim Lab for Windows and Linux. Offline 3D petroleum engineering simulator for drilling, IWCF well control, and well completion.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Download PetroSim Lab — Desktop Petroleum Engineering Simulator">
+  <meta property="og:description" content="Direct installer download for Windows 10/11 (x64) and Linux with offline .wdr project support.">
+  <meta property="og:url" content="https://abouhoraira2006.github.io/petrosim-lab/download.html">
+  <meta property="og:image" content="https://abouhoraira2006.github.io/petrosim-lab/assets/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/theme.css">
+  <link rel="stylesheet" href="./styles/layout.css">
+  <link rel="stylesheet" href="./styles/download.css">
+</head>
+<body data-theme="light">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12.5 12 7.5l9 5-9 5-9-5z" />
+          <path d="M3 12.5v2.8l9 5 9-5v-2.8M12 17.5v5" opacity="0.65" />
+          <path d="M7.2 12.9 12 15.6l4.8-2.7" opacity="0.45" />
+          <path d="M5 4.5c5.5 0 4.5 6 7.5 9s5.5 3.5 6 5.5" />
+          <circle cx="5" cy="4.5" r="1.25" fill="currentColor" stroke="none" />
+          <circle cx="12.5" cy="13.5" r="1.35" fill="currentColor" stroke="none" />
+          <circle cx="18.5" cy="19" r="1.1" fill="currentColor" stroke="none" />
+          <path d="M14.8 9.7h1.1l.9-1.7 1.3 3.1.9-1.4h1.3" opacity="0.6" />
+        </svg>
+        <span>PetroSim Lab</span>
+        <span class="brand-tag">3D</span>
+      </a>
+
+      <nav class="nav">
+        <a href="./index.html#architecture" class="nav-link" data-i18n="nav.capabilities">Architecture</a>
+        <a href="./index.html#roadmap" class="nav-link" data-i18n="nav.roadmap">Roadmap</a>
+        <a href="./download.html" class="nav-link" data-i18n="nav.download">Download</a>
+
+        <div class="nav-controls">
+          <div class="lang-group" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="ar">AR</button>
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="fr">FR</button>
+          </div>
+          <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle theme">
+            <svg class="theme-toggle-icon-dark" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="theme-toggle-icon-light" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="dl-hero">
+    <div class="container dl-grid">
+      <div class="dl-card">
+        <div class="dl-version-row">
+          <span class="dl-badge">
+            <span class="eyebrow-dot"></span>
+            <span id="dl-version-badge">Latest</span>
+          </span>
+          <span id="dl-release-meta" class="dl-meta">Checking latest release...</span>
+        </div>
+
+        <h1 class="dl-title" data-i18n="dl.title">Download PetroSim Lab</h1>
+        <p class="dl-subtitle" data-i18n="dl.subtitle">
+          Standalone desktop installer with built-in Rust physics core, 3D WebGL scenes, and offline .wdr project support.
+        </p>
+
+        <div class="dl-actions">
+          <a id="dl-win-primary" href="https://github.com/abouhoraira2006/petrosim-lab/releases/latest" class="btn btn-primary dl-btn-main">
+            <span id="dl-win-label">Download for Windows (x64)</span>
+            <span id="dl-win-size" class="mono"></span>
+          </a>
+
+          <div id="dl-secondary-row" class="dl-btn-sub-row"></div>
+        </div>
+
+        <div id="dl-fallback-wrap" class="dl-fallback" hidden>
+          <a href="https://github.com/abouhoraira2006/petrosim-lab/releases" target="_blank" rel="noopener noreferrer" data-i18n="dl.archiveFallback">
+            Open Release Archive on GitHub ↗
+          </a>
+        </div>
+      </div>
+
+      <div class="dl-side">
+        <div class="dl-info-box">
+          <h3 data-i18n="dl.reqTitle">System Requirements</h3>
+          <ul class="dl-req-list">
+            <li data-i18n="dl.req1">Windows 10 / 11 (64-bit) or Linux x64</li>
+            <li data-i18n="dl.req2">WebGL / OpenGL-capable graphics adapter</li>
+            <li data-i18n="dl.req3">Offline execution — no cloud account required</li>
+            <li data-i18n="dl.req4">Full .wdr workspace file compatibility</li>
+          </ul>
+        </div>
+
+        <div class="dl-info-box">
+          <h3 data-i18n="dl.hintTitle">Installation &amp; Upgrade</h3>
+          <p class="dl-hint-note" data-i18n="dl.hintBody">
+            Run the downloaded installer directly. Existing installations update in-place while preserving your saved .wdr campaigns and preferences.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dl-notes-band">
+    <div class="container">
+      <div class="dl-notes-card">
+        <div class="dl-notes-head">
+          <h2 id="dl-notes-heading" data-i18n="dl.whatsNew">What's New</h2>
+          <a id="dl-full-notes-link" href="https://github.com/abouhoraira2006/petrosim-lab/releases" target="_blank" rel="noopener noreferrer" class="dl-notes-link" data-i18n="dl.allReleasesLink">
+            Release Archive ↗
+          </a>
+        </div>
+        <ul id="dl-notes-list" class="dl-notes-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span data-i18n="footer.copy">PetroSim Lab · Desktop Petroleum Engineering Simulator</span>
+      <div class="footer-links">
+        <a href="./index.html" data-i18n="dl.backHome">Home</a>
+        <a href="https://github.com/abouhoraira2006/petrosim-lab/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.releases">Releases</a>
+        <a href="https://github.com/abouhoraira2006/petrosim-lab" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./scripts/i18n.js"></script>
+  <script src="./scripts/release-notes.js"></script>
+  <script src="./scripts/releases.js"></script>
+</body>
+</html>

@@ -16,6 +16,15 @@ TEMPLATE FOR FUTURE RELEASES:
 - ...
 -->
 
+## [0.4.5] - 2026-12-24
+
+### Changed
+- **PetroSim Lab Rebrand & Dual-Repo Transitional Updater (`src-tauri/tauri.conf.json`, `index.html`, `src/i18n/locales/{ar,en,fr}.json`, `src/components/AppUpdater.vue`, `installer/`):**
+  - Rebranded visible desktop application, window titles, and smart installer UI to **PetroSim Lab** while keeping `bundle.identifier` (`com.well.drilling.sim`) and `.wdr` file associations unchanged for seamless in-place Windows upgrades.
+  - Pointed the in-app updater and smart installer release endpoints to `abouhoraira2006/petrosim-lab`.
+- **Dual-Repo Release Pipeline (`.github/workflows/release.yml`):**
+  - Preserved release publishing to the current repository during transition and added automated mirroring of compiled release binaries and rewritten `latest.json` to `abouhoraira2006/petrosim-lab` when `PUBLIC_RELEASES_TOKEN` is configured.
+
 ## [0.4.4] - 2026-12-24
 
 ### Added

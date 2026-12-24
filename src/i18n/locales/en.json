@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "Petroleum Engineering Simulator Suite",
-    "subtitle": "Hassi Messaoud 3D — Drilling & Well Control",
+    "title": "PetroSim Lab",
+    "subtitle": "Petroleum Engineering Simulator — Hassi Messaoud 3D",
     "backToHub": "Back to Hub",
     "settings": "Settings",
     "readyBadge": "Ready",
@@ -255,7 +255,7 @@
     "navSim": "Simulation & Units",
     "navAppearance": "Appearance & Language",
     "navItDocs": "Engine & Methodology",
-    "aboutTitle": "Well Drilling 3D Simulator",
+    "aboutTitle": "PetroSim Lab — 3D Petroleum Engineering",
     "aboutDesc": "Interactive engineering platform for deep well drilling, IWCF well control, and 3D rig equipment inspection.",
     "aboutFeaturesTitle": "Core Capabilities",
     "aboutFeat1": "Real-time 3D drilling simulation with live depth, hydraulics, and torque.",

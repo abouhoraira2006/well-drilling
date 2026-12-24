@@ -86,7 +86,7 @@ jobs:
           if ($content -match $pattern) {
             $notes = $Matches[1].Trim()
           } else {
-            $notes = "Release v$ver of the Hassi Messaoud Petroleum Engineering Simulator."
+            $notes = "Release v$ver of PetroSim Lab."
           }
           $eof = "CHANGELOG_EOF_" + [guid]::NewGuid().ToString("N")
           Add-Content -Path $env:GITHUB_OUTPUT -Value "body<<$eof"
@@ -102,7 +102,7 @@ jobs:
         with:
           tauriScript: bun run tauri
           tagName: v__VERSION__
-          releaseName: "Simulator v__VERSION__"
+          releaseName: "PetroSim Lab v__VERSION__"
           releaseBody: ${{ steps.changelog.outputs.body }}
           releaseDraft: false
           prerelease: false
@@ -115,8 +115,8 @@ jobs:
           $ErrorActionPreference = "Stop"
           $pkg = Get-Content -Raw package.json | ConvertFrom-Json
           $ver = $pkg.version
-          $nsisPayload = "src-tauri/target/release/bundle/nsis/Well-Drilling_${ver}_x64-setup.exe"
-          if (Test-Path $nsisPayload) {
+          $nsisPayload = Get-ChildItem "src-tauri/target/release/bundle/nsis/*_${ver}_x64-setup.exe" | Select-Object -First 1 -ExpandProperty FullName
+          if ($nsisPayload -and (Test-Path $nsisPayload)) {
             Copy-Item $nsisPayload "installer/src-tauri/offline_payload.exe" -Force
           }
           Push-Location installer
@@ -124,6 +124,55 @@ jobs:
           bun run tauri build --no-bundle
           Pop-Location
           $srcExe = "installer/src-tauri/target/release/well-drilling-installer.exe"
-          $outExe = "Well-Drilling-Smart-Installer_${ver}_x64.exe"
+          $outExe = "PetroSim-Lab-Smart-Installer_${ver}_x64.exe"
           Copy-Item $srcExe $outExe -Force
           gh release upload "v$ver" $outExe --clobber
+
+      - name: Mirror Compiled Release Assets to Public Repo (petrosim-lab)
+        shell: pwsh
+        env:
+          SOURCE_GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLIC_RELEASES_TOKEN: ${{ secrets.PUBLIC_RELEASES_TOKEN }}
+          RELEASE_NOTES: ${{ steps.changelog.outputs.body }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:PUBLIC_RELEASES_TOKEN)) {
+            Write-Host "PUBLIC_RELEASES_TOKEN is not configured; skipping public release mirror."
+            exit 0
+          }
+          $pkg = Get-Content -Raw package.json | ConvertFrom-Json
+          $ver = $pkg.version
+          $tag = "v$ver"
+          $mirrorDir = "mirror-assets"
+          New-Item -ItemType Directory -Path $mirrorDir -Force | Out-Null
+
+          $env:GH_TOKEN = $env:SOURCE_GH_TOKEN
+          gh release download $tag --dir $mirrorDir --clobber
+
+          $latestJsonPath = Join-Path $mirrorDir "latest.json"
+          if (Test-Path $latestJsonPath) {
+            $rawLatest = Get-Content -Raw $latestJsonPath
+            $srcBase = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/"
+            $dstBase = "https://github.com/abouhoraira2006/petrosim-lab/releases/download/"
+            $updatedLatest = $rawLatest.Replace($srcBase, $dstBase)
+            Set-Content -Path $latestJsonPath -Value $updatedLatest -NoNewline -Encoding UTF8
+          }
+
+          $env:GH_TOKEN = $env:PUBLIC_RELEASES_TOKEN
+          $assets = Get-ChildItem -Path $mirrorDir -File | ForEach-Object { $_.FullName }
+          if (-not $assets) {
+            throw "No compiled release assets found to mirror."
+          }
+
+          $exists = $true
+          try {
+            gh release view $tag --repo "abouhoraira2006/petrosim-lab" | Out-Null
+          } catch {
+            $exists = $false
+          }
+
+          if ($exists) {
+            gh release upload $tag @assets --repo "abouhoraira2006/petrosim-lab" --clobber
+          } else {
+            gh release create $tag @assets --repo "abouhoraira2006/petrosim-lab" --title "PetroSim Lab $tag" --notes $env:RELEASE_NOTES
+          }
