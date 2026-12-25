@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import { computed } from "vue";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useSimulatorStore } from "../stores/simulatorStore";
+import WellControl3DViewport from "./WellControl3DViewport.vue";
 
 const { t } = useI18n();
 const { s3d, st, sendEvent, refreshKillSheet } = useSim3dStore();
 const { openEquipmentDrawer } = useSimulatorStore();
+
+const bopPressureRatio = computed(() => {
+  if (!st.value) return 0;
+  // Compare shut-in/casing pressure against 10,000 psi (~690 bar) stack rating
+  const bar = Math.max(st.value.sicp_bar ?? 0, st.value.sidpp_bar ?? 0);
+  return Math.min(1.15, Math.max(0, bar / 690));
+});
 </script>
 
 <template>
@@ -122,6 +131,15 @@ const { openEquipmentDrawer } = useSimulatorStore();
         {{ t("bopChoke.emptyHint") }}
       </div>
     </section>
+
+    <!-- Live Well Control 3D Viewport (BOP Stack & Choke Manifold) -->
+    <WellControl3DViewport
+      :bop-closed="Boolean(st.bop_closed)"
+      :choke-open="Boolean(st.choke_open)"
+      :choke-opening-pct="s3d.chokeOpeningPct"
+      :kick-active="Boolean(st.kick_active)"
+      :pressure-ratio="bopPressureRatio"
+    />
   </div>
 </template>
 

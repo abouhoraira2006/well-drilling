@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import type { Formation } from "../types/physics";
 import { createPdcBitMesh } from "./models/drillBit";
+import { createHydraulicJetPlumes } from "./bitJetPlumes";
+import { loadGlbByManifestId } from "../services/equipmentModelLoader";
+import type { EquipmentModelController } from "../types/equipmentManifest";
+import type { Render3DMode } from "../stores/renderModeStore";
 
 export interface WellboreLabel2D {
   id: string;
@@ -14,6 +18,9 @@ export interface WellboreLabel2D {
 
 export interface SubsurfaceWellboreRefs {
   root: THREE.Group;
+  setRenderMode(mode: Render3DMode, onReady?: () => void): void;
+  setBitType(type: "pdc" | "tricone", onReady?: () => void): void;
+  dispose(): void;
   update(params: {
     dt: number;
     bitDepthM: number;
@@ -201,18 +208,18 @@ export function createSubsurfaceWellbore(
   );
   root.add(cementInside, cementAnnulus);
 
-  // 4. Drill String + Threaded Tool Joints + Shared High-Detail PDC Bit
+  // 4. Drill String + Threaded Tool Joints + Procedural Bit + GLB Bit Swap
   const stringGroup = new THREE.Group();
   const drillString = new THREE.Mesh(
     new THREE.CylinderGeometry(0.13, 0.13, 1, 12),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.82, roughness: 0.22 })
+    new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.72, roughness: 0.36 })
   );
   drillString.userData.equipmentId = "drill_pipe";
   stringGroup.add(drillString);
 
   const toolJoints: THREE.Mesh[] = [];
   const tjGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.24, 12);
-  const tjMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.72, roughness: 0.28 });
+  const tjMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.62, roughness: 0.38 });
   for (let i = 0; i < 14; i++) {
     const tj = new THREE.Mesh(tjGeo, tjMat);
     tj.userData.equipmentId = "drill_pipe";
@@ -228,11 +235,99 @@ export function createSubsurfaceWellbore(
   });
   root.add(pdcBit.group);
 
-  // 5. Physics-Driven Annular Cuttings & Expanding Gas Bubbles
+  // Seamless tapered Bit Sub collar connecting drill string flush onto GLB bit shoulder
+  const bitSub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.132, 0.118, 0.22, 16),
+    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.78, roughness: 0.32 })
+  );
+  bitSub.userData.equipmentId = "drill_pipe";
+  stringGroup.add(bitSub);
+
+  // GLB bit container snapped flush to drill-string bottom via Snap_Top
+  const glbBitHolder = new THREE.Group();
+  glbBitHolder.name = "subsurface_glb_bit_holder";
+  glbBitHolder.visible = false;
+  const glbJets = createHydraulicJetPlumes(6, 0.085, 0.44, 0.068);
+  glbBitHolder.add(glbJets.group);
+  root.add(glbBitHolder);
+
+  let renderMode: Render3DMode = "glb";
+  let bitType: "pdc" | "tricone" = "pdc";
+  let glbBitGroup: THREE.Group | null = null;
+  let glbBitController: EquipmentModelController | null = null;
+  let glbBitTopOffsetY = 0.55;
+  let glbLoadToken = 0;
+  let bitDisposed = false;
+
+  const clearGlbBit = () => {
+    glbBitController?.dispose();
+    glbBitController = null;
+    if (glbBitGroup) {
+      glbBitHolder.remove(glbBitGroup);
+      glbBitGroup = null;
+    }
+  };
+
+  const refreshGlbBit = (onReady?: () => void) => {
+    const token = ++glbLoadToken;
+    clearGlbBit();
+    if (renderMode !== "glb" || bitDisposed) {
+      glbBitHolder.visible = false;
+      pdcBit.group.visible = true;
+      onReady?.();
+      return;
+    }
+
+    const manifestId = bitType === "tricone" ? "drill_bit_tricone" : "drill_bit_pdc";
+    void loadGlbByManifestId(manifestId).then((loaded) => {
+      if (bitDisposed || token !== glbLoadToken) {
+        loaded?.controller.dispose();
+        return;
+      }
+      if (!loaded) {
+        glbBitHolder.visible = false;
+        pdcBit.group.visible = true;
+        onReady?.();
+        return;
+      }
+      const g = loaded.group;
+      g.updateMatrixWorld(true);
+      const rawSize = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+      // Scale GLB bit cleanly to borehole OD (~0.62 units wide)
+      const targetHeight = 0.72;
+      const scale = targetHeight / Math.max(rawSize.y, 0.05);
+      g.scale.setScalar(scale);
+      g.updateMatrixWorld(true);
+
+      // Compute Snap_Top offset so the bit shoulder seats tightly inside the bit sub
+      const anchors = loaded.controller.getConnectionAnchors();
+      g.position.sub(anchors.bottom);
+      g.updateMatrixWorld(true);
+      const finalBox = new THREE.Box3().setFromObject(g);
+      // Slight pin overlap (0.14) seats the threaded API pin cleanly inside the bit sub
+      glbBitTopOffsetY = Math.max(0.22, finalBox.max.y - 0.14);
+      glbJets.group.position.set(0, finalBox.min.y + 0.02, 0);
+
+      g.traverse((c) => {
+        c.userData.equipmentId = "drill_bits";
+      });
+      glbBitHolder.add(g);
+      glbBitGroup = g;
+      glbBitController = loaded.controller;
+      pdcBit.group.visible = false;
+      onReady?.();
+    });
+  };
+
+  // 5. Physics-Driven Angular Annular Cuttings & Expanding Gas Bubbles
   const cuttingsGroup = new THREE.Group();
   const cuttings: THREE.Mesh[] = [];
-  const cutGeo = new THREE.SphereGeometry(0.065, 6, 6);
-  const cutMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+  const cutGeo = new THREE.DodecahedronGeometry(0.026, 0);
+  const cutMat = new THREE.MeshStandardMaterial({
+    color: 0xd97706,
+    roughness: 0.92,
+    metalness: 0.04,
+  });
   for (let i = 0; i < 20; i++) {
     const m = new THREE.Mesh(cutGeo, cutMat);
     cuttingsGroup.add(m);
@@ -259,6 +354,21 @@ export function createSubsurfaceWellbore(
 
   return {
     root,
+    setRenderMode(mode, onReady) {
+      renderMode = mode;
+      refreshGlbBit(onReady);
+    },
+    setBitType(type, onReady) {
+      if (bitType === type) return;
+      bitType = type;
+      if (renderMode === "glb") refreshGlbBit(onReady);
+    },
+    dispose() {
+      bitDisposed = true;
+      glbLoadToken++;
+      clearGlbBit();
+      glbJets.dispose();
+    },
     update({
       dt,
       bitDepthM,
@@ -308,32 +418,49 @@ export function createSubsurfaceWellbore(
       }
 
       // Drill String & Bit are pulled out of hole during Casing & Cementing
-      stringGroup.visible = !isCasingOrCementing && bitDepthM > 2;
-      pdcBit.group.visible = !isCasingOrCementing && bitDepthM > 2;
+      const inHole = !isCasingOrCementing && bitDepthM > 2;
+      const usingGlbBit = renderMode === "glb" && glbBitGroup !== null;
+      stringGroup.visible = inHole;
+      pdcBit.group.visible = inHole && !usingGlbBit;
+      glbBitHolder.visible = inHole && usingGlbBit;
 
-      // Drill String from Rig Floor (y = 4.2) down to exact proportional Bit Y
+      // Drill String from Rig Floor (y = 4.2) down to exact Bit Snap_Top Y
       const topY = 4.2;
-      const len = Math.max(0.5, topY - currentBitY);
+      const stringBottomY = usingGlbBit
+        ? currentBitY + glbBitTopOffsetY
+        : currentBitY;
+      const len = Math.max(0.5, topY - stringBottomY);
       drillString.scale.set(1, len, 1);
-      drillString.position.set(0, currentBitY + len / 2, 0);
+      drillString.position.set(0, stringBottomY + len / 2, 0);
+      bitSub.visible = inHole && usingGlbBit;
+      bitSub.position.set(0, stringBottomY + 0.02, 0);
 
       toolJoints.forEach((tj, idx) => {
         const yPos = topY - (idx + 1) * 1.65;
-        tj.visible = !isCasingOrCementing && yPos > currentBitY + 0.55;
+        tj.visible = inHole && yPos > stringBottomY + 0.55;
         tj.position.set(0, yPos, 0);
       });
 
       pdcBit.group.position.set(0, currentBitY + 0.22, 0);
+      glbBitHolder.position.set(0, currentBitY, 0);
+      if (dt > 0) {
+        jetPhase += dt;
+      }
       if (dt > 0 && rpm > 0 && !isCasingOrCementing) {
         const dAng = (rpm / 60) * Math.PI * 2 * dt;
         stringGroup.rotation.y += dAng;
         pdcBit.group.rotation.y += dAng;
+        if (glbBitController && usingGlbBit) {
+          glbBitController.setMechanicalState({
+            bitSpinRad: jetPhase * (rpm / 60) * Math.PI * 2,
+            triconeSpinRad: jetPhase * (rpm / 30) * Math.PI * 2,
+          });
+        }
       }
 
-      if (dt > 0) {
-        jetPhase += dt;
-      }
-      pdcBit.updateJets(dt > 0 && !isCasingOrCementing ? spm : 0, jetPhase);
+      const activeSpm = dt > 0 && !isCasingOrCementing ? spm : 0;
+      pdcBit.updateJets(usingGlbBit ? 0 : activeSpm, jetPhase);
+      glbJets.update(usingGlbBit ? activeSpm : 0, jetPhase);
 
       // Physics-Driven Cuttings: Rise with (Va - Vs) when flow > 650 L/min, Settle Downward when low/zero SPM!
       cuttingsGroup.visible = !isCasingOrCementing && holeDepthM > 5;
@@ -350,7 +477,9 @@ export function createSubsurfaceWellbore(
         const span = Math.abs(holeY);
         const y = flowRateLpm < 650 ? holeY + frac * Math.min(2.2, span) : holeY + frac * span;
         const angle = idx * 1.4 + cuttingsPhase * 6.0;
-        c.position.set(Math.cos(angle) * 0.28, y, Math.sin(angle) * 0.28);
+        const annR = 0.21 + (idx % 3) * 0.03;
+        c.position.set(Math.cos(angle) * annR, y, Math.sin(angle) * annR);
+        c.rotation.set(cuttingsPhase * 4 + idx, cuttingsPhase * 3 + idx * 0.5, 0);
       });
 
       // Gas Bubbles ONLY when kickActive && influxVolumeM3 > 0 (Boyle's Law expansion)

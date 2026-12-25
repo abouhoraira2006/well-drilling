@@ -207,6 +207,67 @@
   flex-shrink: 0;
 }
 
+/* ── On-Site All Releases List ── */
+.dl-releases-band {
+  padding: 0 0 64px;
+  background: var(--bg-primary);
+}
+
+.dl-releases-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.dl-releases-list {
+  display: grid;
+  gap: 12px;
+}
+
+.dl-release-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+}
+
+.dl-release-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dl-release-tag {
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-blue-light);
+  color: var(--accent-blue);
+}
+
+.dl-release-date {
+  font-size: 0.82rem;
+  color: var(--text-tertiary);
+}
+
+.dl-release-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dl-release-btns .btn {
+  padding: 7px 14px;
+  font-size: 0.8rem;
+}
+
 @media (max-width: 900px) {
   .dl-grid {
     grid-template-columns: 1fr;

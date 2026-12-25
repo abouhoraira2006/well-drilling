@@ -1,0 +1,1542 @@
+{
+  "version": "1.0.0",
+  "equipment": [
+    {
+      "id": "bop_stack",
+      "name": "BOP Stack (10K API 16A style, representative)",
+      "category": "well_control",
+      "modelPath": "/models/bop_stack.glb",
+      "scaleMeters": {
+        "width": 2.91,
+        "height": 2.9639,
+        "depth": 1.16
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "BOP_Drilling_Spool",
+        "BOP_Ram_Lower_Body",
+        "BOP_Ram_Lower_Actuator_L",
+        "BOP_Ram_Lower_Actuator_R",
+        "BOP_Ram_Upper_Body",
+        "BOP_Ram_Upper_Actuator_L",
+        "BOP_Ram_Upper_Actuator_R",
+        "BOP_Choke_Outlet",
+        "BOP_Kill_Outlet",
+        "BOP_Annular_Body"
+      ],
+      "physics": {
+        "massKg": 14500,
+        "maxWorkingPressurePsi": 10000,
+        "testPressurePsi": 15000,
+        "maxTemperatureC": 121,
+        "boreDiameterIn": 13.625,
+        "materialGrade": "AISI 4130 forged alloy steel",
+        "yieldStrengthPsi": 75000,
+        "maxTensileLoadKips": 1200,
+        "operatingLimits": {
+          "ramClosingTimeSec": 30,
+          "annularClosingPressurePsi": 1500
+        },
+        "confidence": "representative; dimensions and ratings require OEM drawing and API qualification",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "bop-stack",
+      "variantId": "annular"
+    },
+    {
+      "id": "xmas_tree",
+      "name": "Surface Production Wellhead Tree (representative vertical SSV tree)",
+      "category": "surface_production",
+      "modelPath": "/models/xmas_tree.glb",
+      "scaleMeters": {
+        "width": 1.4715,
+        "height": 1.728,
+        "depth": 0.4693
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Tree_Adapter_Flange",
+        "Tree_Master_Lower",
+        "Tree_Master_Lower_Wheel",
+        "Tree_Master_Upper",
+        "Tree_Master_Upper_Actuator",
+        "Tree_Flow_Cross",
+        "Tree_Cross_Pressure_Port",
+        "Tree_Wing_Kill",
+        "Tree_Wing_Kill_Wheel",
+        "Tree_Wing_Prod",
+        "Tree_Wing_Prod_Wheel",
+        "Tree_Choke_Angled",
+        "Tree_Choke_Wheel",
+        "Tree_Flow_Elbow",
+        "Tree_Swab_Valve",
+        "Tree_Swab_Wheel",
+        "Tree_Cap",
+        "Tree_Pressure_Gauge"
+      ],
+      "physics": {
+        "massKg": 3200,
+        "maxWorkingPressurePsi": 5000,
+        "testPressurePsi": 7500,
+        "maxTemperatureC": 121,
+        "boreDiameterIn": 3.125,
+        "yieldStrengthPsi": 75000,
+        "materialGrade": "AISI 4130 forged alloy steel",
+        "operatingLimits": {
+          "chokeSize64thsMin": 8,
+          "chokeSize64thsMax": 64
+        },
+        "confidence": "representative; pressure class, material class, and dimensions require project/OEM specification",
+        "maxTensileLoadKips": 250,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "xmas-tree",
+      "variantId": "conventional-vertical-manual-hydraulic"
+    },
+    {
+      "id": "drill_bit_pdc",
+      "name": "8.5 in Six-Blade PDC Drill Bit (representative)",
+      "category": "drilling",
+      "modelPath": "/models/drill_bit_pdc.glb",
+      "scaleMeters": {
+        "width": 0.2098,
+        "height": 0.4322,
+        "depth": 0.2159
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Bit_API_Pin",
+        "Bit_Shank",
+        "Bit_Body",
+        "Bit_Blades",
+        "Bit_Cutters",
+        "Bit_Nozzles",
+        "Bit_Gauge_Pads"
+      ],
+      "physics": {
+        "massKg": 48,
+        "bitDiameterIn": 8.5,
+        "nozzleCount": 6,
+        "cutterCount": 48,
+        "maxWobKips": 35,
+        "maxRpm": 240,
+        "maxTorqueFtLbs": 12000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Tungsten carbide matrix / PDC",
+        "confidence": "representative; cutter layout and operating envelope vary by formation and OEM design",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "drill-bit",
+      "variantId": "pdc"
+    },
+    {
+      "id": "packer",
+      "name": "Production Packer (7 in casing application, representative)",
+      "category": "completion_downhole",
+      "modelPath": "/models/packer.glb",
+      "scaleMeters": {
+        "width": 0.146,
+        "height": 1.35,
+        "depth": 0.146
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Packer_Outer_Cage",
+        "Packer_Mandrel",
+        "Packer_Slips_Upper",
+        "Packer_Slips_Lower",
+        "Packer_Cones",
+        "Packer_Elements"
+      ],
+      "physics": {
+        "massKg": 85,
+        "odIn": 5.75,
+        "idIn": 2.875,
+        "maxDifferentialPressurePsi": 10000,
+        "maxTemperatureC": 175,
+        "yieldStrengthPsi": 80000,
+        "maxTensileLoadKips": 220,
+        "settingForceLbs": 25000,
+        "confidence": "representative; ratings depend on elastomer, connection, casing and qualification",
+        "materialGrade": "AISI 4140 mandrel / nitrile elastomer",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      }
+    },
+    {
+      "id": "spm",
+      "name": "Side Pocket Gas-Lift Mandrel (3-1/2 in tubing, representative)",
+      "category": "completion_downhole",
+      "modelPath": "/models/spm.glb",
+      "scaleMeters": {
+        "width": 0.1416,
+        "height": 1.75,
+        "depth": 0.114
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "SPM_Body",
+        "SPM_Side_Pocket",
+        "SPM_GasLift_Valve",
+        "SPM_Orienting_Sleeve"
+      ],
+      "physics": {
+        "massKg": 62,
+        "odIn": 5.5,
+        "idIn": 2.992,
+        "maxWorkingPressurePsi": 7500,
+        "maxTemperatureC": 160,
+        "yieldStrengthPsi": 80000,
+        "maxTensileLoadKips": 190,
+        "valvePocketSizeIn": 1.5,
+        "confidence": "representative; mandrel profile and pressure envelope depend on tubing and valve specification",
+        "materialGrade": "AISI 4140 alloy steel / brass trim",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "spm-gas-lift",
+      "variantId": "eccentric-side-pocket-mandrel"
+    },
+    {
+      "id": "ssd",
+      "name": "Sliding Side Door Circulation Sleeve (representative)",
+      "category": "completion_downhole",
+      "modelPath": "/models/ssd.glb",
+      "scaleMeters": {
+        "width": 0.116,
+        "height": 1.15,
+        "depth": 0.116
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "SSD_Outer_Housing",
+        "SSD_Flow_Ports",
+        "SSD_Sliding_Sleeve",
+        "SSD_Seal_Rings"
+      ],
+      "physics": {
+        "massKg": 45,
+        "odIn": 4.5,
+        "idIn": 2.813,
+        "maxDifferentialPressurePsi": 7500,
+        "maxTemperatureC": 160,
+        "yieldStrengthPsi": 80000,
+        "shiftingForceLbs": 15000,
+        "flowAreaSqIn": 4.2,
+        "confidence": "representative; sleeve travel, seal material and differential-pressure rating require OEM specification",
+        "materialGrade": "AISI 4140 alloy steel / bronze sleeve",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "ssd-sleeve",
+      "variantId": "sliding-side-door-open"
+    },
+    {
+      "id": "packer_permanent_sealbore",
+      "equipmentId": "production-packer",
+      "variantId": "permanent-packer",
+      "name": "permanent-packer",
+      "category": "completion_downhole",
+      "modelPath": "/models/packer_permanent_sealbore.glb",
+      "scaleMeters": {
+        "width": 0.1519,
+        "height": 1.18,
+        "depth": 0.1519
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Packer_Outer_Housing",
+        "Packer_Mandrel",
+        "Packer_Slips_Upper",
+        "Packer_Slips_Lower",
+        "Packer_Elements",
+        "Packer_Millout_Extension",
+        "Packer_Mule_Shoe_Guide"
+      ],
+      "physics": {
+        "odIn": 5.826771653543307,
+        "idIn": 2.440944881889764,
+        "massKg": 85,
+        "maxDifferentialPressurePsi": 10000,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 175,
+        "materialGrade": "Representative alloy steel and nitrile elastomer; OEM grade not asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 14204,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 7.7679,
+        "referenceRatio": 7.97,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "packer_retrievable",
+      "equipmentId": "production-packer",
+      "variantId": "retrievable-packer",
+      "name": "retrievable-packer",
+      "category": "completion_downhole",
+      "modelPath": "/models/packer_retrievable.glb",
+      "scaleMeters": {
+        "width": 0.1519,
+        "height": 1.24,
+        "depth": 0.1519
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Packer_Outer_Housing",
+        "Packer_Mandrel",
+        "Packer_Slips_Upper",
+        "Packer_Slips_Lower",
+        "Packer_Elements",
+        "Packer_Hydraulic_Setting_Cylinder",
+        "Packer_Shear_Release_Ring",
+        "Packer_J_Slot_Retrieving_Head"
+      ],
+      "physics": {
+        "odIn": 5.748031496062992,
+        "idIn": 2.440944881889764,
+        "massKg": 72,
+        "maxDifferentialPressurePsi": 7500,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 160,
+        "materialGrade": "Representative alloy steel and nitrile elastomer; OEM grade not asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 15320,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 8.1629,
+        "referenceRatio": 8.49,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "packer_swellable",
+      "equipmentId": "production-packer",
+      "variantId": "swellable-packer",
+      "name": "swellable-packer",
+      "category": "completion_downhole",
+      "modelPath": "/models/packer_swellable.glb",
+      "scaleMeters": {
+        "width": 0.128,
+        "height": 0.9,
+        "depth": 0.128
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Packer_Outer_Housing",
+        "Packer_Base_Pipe",
+        "Packer_Elastomer_Sleeve",
+        "Packer_End_Retainer_Lower",
+        "Packer_End_Retainer_Upper"
+      ],
+      "physics": {
+        "odIn": 4.881889763779528,
+        "idIn": 3.1496062992125986,
+        "massKg": 50,
+        "maxDifferentialPressurePsi": 5000,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel and swellable elastomer; OEM grade not asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 11136,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 7.0312,
+        "referenceRatio": 7.26,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "production_tubing_2_3_8",
+      "equipmentId": "production-tubing",
+      "variantId": "2-3/8\"",
+      "name": "API EUE Production Tubing 2-3/8\"",
+      "category": "completion_downhole",
+      "modelPath": "/models/production_tubing_2_3_8.glb",
+      "scaleMeters": {
+        "width": 0.0808,
+        "height": 0.88,
+        "depth": 0.0808
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Tubing_Outer_Housing",
+        "Tubing_Coupling",
+        "Tubing_EUE_Upper_Pin",
+        "Tubing_Inner_Bore_Liner"
+      ],
+      "physics": {
+        "nominalSize": "2-3/8\"",
+        "odIn": 2.3740157480314963,
+        "idIn": 2.0078740157480315,
+        "couplingOdIn": 3.062992125984252,
+        "wallThicknessIn": 0.18307086614173235,
+        "massKg": 90.0,
+        "maxWorkingPressurePsi": 10000,
+        "burstPressurePsi": 12500,
+        "collapsePressurePsi": 6500,
+        "yieldStrengthPsi": 80000,
+        "maxTensileLoadKips": 145,
+        "maxTemperatureC": 150,
+        "materialGrade": "API 5CT L80 nominal tubing steel",
+        "sourceBuilderHWRatio": 11.3111,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 5376,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 11.3111,
+        "referenceRatio": 11.311053984575837,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "production_tubing_2_7_8",
+      "equipmentId": "production-tubing",
+      "variantId": "2-7/8\"",
+      "name": "API EUE Production Tubing 2-7/8\"",
+      "category": "completion_downhole",
+      "modelPath": "/models/production_tubing_2_7_8.glb",
+      "scaleMeters": {
+        "width": 0.0962,
+        "height": 0.89,
+        "depth": 0.0962
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Tubing_Outer_Housing",
+        "Tubing_Coupling",
+        "Tubing_EUE_Upper_Pin",
+        "Tubing_Inner_Bore_Liner"
+      ],
+      "physics": {
+        "nominalSize": "2-7/8\"",
+        "odIn": 2.874015748031496,
+        "idIn": 2.440944881889764,
+        "couplingOdIn": 3.6692913385826773,
+        "wallThicknessIn": 0.21653543307086606,
+        "massKg": 90.0,
+        "maxWorkingPressurePsi": 10000,
+        "burstPressurePsi": 12500,
+        "collapsePressurePsi": 6500,
+        "yieldStrengthPsi": 80000,
+        "maxTensileLoadKips": 145,
+        "maxTemperatureC": 150,
+        "materialGrade": "API 5CT L80 nominal tubing steel",
+        "sourceBuilderHWRatio": 9.5494,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 5376,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 9.5494,
+        "referenceRatio": 9.549356223175966,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "production_tubing_3_1_2",
+      "equipmentId": "production-tubing",
+      "variantId": "3-1/2\"",
+      "name": "API EUE Production Tubing 3-1/2\"",
+      "category": "completion_downhole",
+      "modelPath": "/models/production_tubing_3_1_2.glb",
+      "scaleMeters": {
+        "width": 0.1173,
+        "height": 0.9,
+        "depth": 0.1173
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Tubing_Outer_Housing",
+        "Tubing_Coupling",
+        "Tubing_EUE_Upper_Pin",
+        "Tubing_Inner_Bore_Liner"
+      ],
+      "physics": {
+        "nominalSize": "3-1/2\"",
+        "odIn": 3.5000000000000004,
+        "idIn": 2.9921259842519685,
+        "couplingOdIn": 4.5,
+        "wallThicknessIn": 0.2539370078740159,
+        "massKg": 114.3,
+        "maxWorkingPressurePsi": 7500,
+        "burstPressurePsi": 10000,
+        "collapsePressurePsi": 5000,
+        "yieldStrengthPsi": 80000,
+        "maxTensileLoadKips": 230,
+        "maxTemperatureC": 150,
+        "materialGrade": "API 5CT L80 nominal tubing steel",
+        "sourceBuilderHWRatio": 7.874,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 5376,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 7.874,
+        "referenceRatio": 7.874015748031496,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "production_tubing_4_1_2",
+      "equipmentId": "production-tubing",
+      "variantId": "4-1/2\"",
+      "name": "API EUE Production Tubing 4-1/2\"",
+      "category": "completion_downhole",
+      "modelPath": "/models/production_tubing_4_1_2.glb",
+      "scaleMeters": {
+        "width": 0.1443,
+        "height": 0.92,
+        "depth": 0.1443
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Tubing_Outer_Housing",
+        "Tubing_Coupling",
+        "Tubing_EUE_Upper_Pin",
+        "Tubing_Inner_Bore_Liner"
+      ],
+      "physics": {
+        "nominalSize": "4-1/2\"",
+        "odIn": 4.5,
+        "idIn": 3.9488188976377954,
+        "couplingOdIn": 5.562992125984253,
+        "wallThicknessIn": 0.2755905511811024,
+        "massKg": 169.2,
+        "maxWorkingPressurePsi": 7500,
+        "burstPressurePsi": 10000,
+        "collapsePressurePsi": 5000,
+        "yieldStrengthPsi": 80000,
+        "maxTensileLoadKips": 230,
+        "maxTemperatureC": 150,
+        "materialGrade": "API 5CT L80 nominal tubing steel",
+        "sourceBuilderHWRatio": 6.511,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 5376,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 6.511,
+        "referenceRatio": 6.510969568294409,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "scssv_dhsv",
+      "equipmentId": "scssv-valve",
+      "variantId": "tubing-retrievable-flapper",
+      "name": "Tubing Retrievable SCSSV / DHSV",
+      "category": "completion_downhole",
+      "modelPath": "/models/scssv_dhsv.glb",
+      "scaleMeters": {
+        "width": 0.2055,
+        "height": 0.88,
+        "depth": 0.157
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "SCSSV_Outer_Housing",
+        "SCSSV_Flow_Tube",
+        "SCSSV_Flapper",
+        "SCSSV_Flapper_Seat",
+        "SCSSV_Hinge_Pin",
+        "SCSSV_Closing_Spring",
+        "SCSSV_Control_Line",
+        "SCSSV_Control_Line_Boss",
+        "SCSSV_Lower_EUE_Sub",
+        "SCSSV_Upper_EUE_Sub"
+      ],
+      "physics": {
+        "odIn": 5.748031496062992,
+        "idIn": 2.440944881889764,
+        "controlLineOdIn": 0.25,
+        "massKg": 175,
+        "maxWorkingPressurePsi": 10000,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel, stainless control line and carbide seat; OEM grade not asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 8244,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 5.7143,
+        "referenceRatio": 6.03,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "landing_nipple",
+      "equipmentId": "landing-nipple-mule",
+      "variantId": "landing-nipple",
+      "name": "Landing Nipple X/XN",
+      "category": "completion_downhole",
+      "modelPath": "/models/landing_nipple.glb",
+      "scaleMeters": {
+        "width": 0.157,
+        "height": 0.56,
+        "depth": 0.157
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Nipple_Outer_Housing",
+        "Nipple_Honed_Seal_Bore",
+        "Nipple_NoGo_Shoulder_XN",
+        "Nipple_Lock_Profile",
+        "Nipple_Lower_EUE_Sub",
+        "Nipple_Upper_EUE_Sub"
+      ],
+      "physics": {
+        "odIn": 5.748031496062992,
+        "idIn": 2.9921259842519685,
+        "lockProfile": "Single representative profile; X+R profiles not combined",
+        "massKg": 45,
+        "maxWorkingPressurePsi": 10000,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel; no OEM grade or qualification asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 6208,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 3.6364,
+        "referenceRatio": 3.84,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "mule_shoe",
+      "equipmentId": "landing-nipple-mule",
+      "variantId": "mule-shoe",
+      "name": "Mule Shoe Re-Entry Guide",
+      "category": "completion_downhole",
+      "modelPath": "/models/mule_shoe.glb",
+      "scaleMeters": {
+        "width": 0.157,
+        "height": 0.34,
+        "depth": 0.157
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Mule_Shoe_Outer_Housing",
+        "Mule_Shoe_Guide",
+        "Mule_Shoe_Upper_EUE_Sub"
+      ],
+      "physics": {
+        "odIn": 5.748031496062992,
+        "idIn": 2.9921259842519685,
+        "massKg": 16,
+        "maxWorkingPressurePsi": 0,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel; no OEM grade asserted",
+        "pressureRatingApplies": false,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 3072,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 2.2078,
+        "referenceRatio": 2.33,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "storm_choke_sscsv",
+      "equipmentId": "well-safety-barriers",
+      "variantId": "storm-choke-sscsv",
+      "name": "Storm Choke SSCSV",
+      "category": "completion_downhole",
+      "modelPath": "/models/storm_choke_sscsv.glb",
+      "scaleMeters": {
+        "width": 0.157,
+        "height": 0.88,
+        "depth": 0.157
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "StormChoke_Outer_Housing",
+        "StormChoke_Fishing_Neck",
+        "StormChoke_Locking_Dog_1",
+        "StormChoke_Bean_Seat",
+        "StormChoke_Spring_Poppet",
+        "StormChoke_Differential_Spring",
+        "StormChoke_V_Packing_1",
+        "StormChoke_V_Packing_2",
+        "StormChoke_V_Packing_3",
+        "StormChoke_Lower_Connection",
+        "StormChoke_Upper_Connection"
+      ],
+      "physics": {
+        "odIn": 5.748031496062992,
+        "idIn": 2.440944881889764,
+        "massKg": 28,
+        "maxDifferentialPressurePsi": 7500,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel, carbide bean, elastomer packing; OEM grade not asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 9508,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 5.7143,
+        "referenceRatio": 6.03,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "bpv_wellhead_plug",
+      "equipmentId": "well-safety-barriers",
+      "variantId": "bpv-wellhead-plug",
+      "name": "BPV Wellhead Protection Plug",
+      "category": "completion_downhole",
+      "modelPath": "/models/bpv_wellhead_plug.glb",
+      "scaleMeters": {
+        "width": 0.157,
+        "height": 0.28,
+        "depth": 0.157
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "BPV_Outer_Housing",
+        "BPV_Lower_Threaded_Connection",
+        "BPV_Upper_Retrieval_Thread",
+        "BPV_Elastomer_Seal_1",
+        "BPV_Elastomer_Seal_2",
+        "BPV_Check_Dart_Poppet",
+        "BPV_Check_Spring"
+      ],
+      "physics": {
+        "odIn": 5.748031496062992,
+        "idIn": 2.440944881889764,
+        "massKg": 12,
+        "maxDifferentialPressurePsi": 10000,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel and nitrile seals; OEM grade not asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 7296,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 1.8182,
+        "referenceRatio": 1.92,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "drill_bit_tricone",
+      "equipmentId": "drill-bit",
+      "variantId": "tricone",
+      "name": "Three-Cone Roller Drill Bit",
+      "category": "drilling",
+      "modelPath": "/models/drill_bit_tricone.glb",
+      "scaleMeters": {
+        "width": 0.199,
+        "height": 0.3894,
+        "depth": 0.2161
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Bit_API_Pin",
+        "Bit_Crown",
+        "Bit_Cone_1",
+        "Bit_Cone_2",
+        "Bit_Cone_3",
+        "Bit_Nozzle_1",
+        "Bit_Nozzle_2",
+        "Bit_Nozzle_3",
+        "Bit_Gauge_Pad_1",
+        "Bit_Gauge_Pad_2",
+        "Bit_Gauge_Pad_3"
+      ],
+      "physics": {
+        "bitDiameterIn": 8.5,
+        "nozzleCount": 3,
+        "tciInsertCount": 69,
+        "massKg": 52,
+        "maxWobKips": 45,
+        "maxRpm": 180,
+        "maxTorqueFtLbs": 15000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative forged alloy steel and tungsten carbide; no OEM grade asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 9864,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 1.8015,
+        "referenceRatio": 1.8,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "drill_collar_bha",
+      "equipmentId": "drill-collar-bha",
+      "variantId": null,
+      "name": "HWDP & Drill Collars",
+      "category": "drilling_bha",
+      "modelPath": "/models/drill_collar_bha.glb",
+      "scaleMeters": {
+        "width": 0.2316,
+        "height": 3.0,
+        "depth": 0.2316
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "DrillCollar_Outer_Housing",
+        "DrillCollar_Pin_Connection",
+        "DrillCollar_Box_Connection",
+        "DrillCollar_Spiral_Grooves",
+        "DrillCollar_Slick_Body",
+        "HWDP_Center_WearPad",
+        "HWDP_Hardband_Wear_Ring_1",
+        "DrillCollar_Elevator_Recess_1"
+      ],
+      "physics": {
+        "odIn": 8.0,
+        "idIn": 2.5,
+        "toolJointOdIn": 9.0,
+        "connection": "NC50 / 6-5/8 in Reg representative geometry",
+        "massKg": 1650,
+        "maxWorkingPressurePsi": 7500,
+        "burstPressurePsi": 12000,
+        "collapsePressurePsi": 6500,
+        "yieldStrengthPsi": 110000,
+        "maxTensileLoadKips": 500,
+        "maxTorqueFtLbs": 25000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative 4145H-modified alloy steel per catalog descriptor; not a material certification",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 9968,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 12.2485,
+        "referenceRatio": 12.0,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "tubing_head_spool",
+      "equipmentId": "wellhead-spool",
+      "variantId": "single-hanger-two-outlets",
+      "name": "Tubing-Head Spool & Hanger",
+      "category": "surface_wellhead",
+      "modelPath": "/models/tubing_head_spool.glb",
+      "scaleMeters": {
+        "width": 1.058,
+        "height": 1.318,
+        "depth": 0.4614
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Spool_Outer_Housing",
+        "Spool_Bottom_API_Flange",
+        "Spool_Top_API_Flange",
+        "Spool_Lockdown_Screw_01",
+        "Spool_Outlet_Valve_L",
+        "Spool_Outlet_Valve_R",
+        "Spool_Outlet_Valve_L_Wheel",
+        "Spool_Outlet_Valve_R_Wheel",
+        "Spool_Tubing_Hanger",
+        "Spool_Hanger_Mandrel",
+        "Spool_Hanger_Packoff_Element_1",
+        "Spool_Hanger_BPV_Thread",
+        "Spool_Pressure_Gauge_Port"
+      ],
+      "physics": {
+        "odIn": 14.173228346456694,
+        "idIn": 2.440944881889764,
+        "connectionOdIn": 18.11023622047244,
+        "referenceCasingIdIn": 8.661417322834646,
+        "massKg": 850,
+        "maxWorkingPressurePsi": 5000,
+        "yieldStrengthPsi": 75000,
+        "maxTensileLoadKips": 300,
+        "maxTemperatureC": 121,
+        "materialGrade": "Representative forged steel; no OEM grade asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 15632,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 3.5556,
+        "referenceRatio": 3.56,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "slotted_liner",
+      "equipmentId": "slotted-liner",
+      "variantId": "base-slotted-liner",
+      "name": "Slotted Liner \u2014 Base Pipe",
+      "category": "completion_downhole",
+      "modelPath": "/models/slotted_liner.glb",
+      "scaleMeters": {
+        "width": 0.172,
+        "height": 1.5,
+        "depth": 0.1639
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Liner_Outer_Housing",
+        "Liner_Lower_EUE_Sub",
+        "Liner_Upper_EUE_Sub",
+        "Liner_Flow_Slots",
+        "Liner_Centralizer_Bow_1"
+      ],
+      "physics": {
+        "odIn": 5.511811023622047,
+        "idIn": 4.645669291338583,
+        "connectionOdIn": 6.062992125984253,
+        "massKg": 80,
+        "maxWorkingPressurePsi": 0,
+        "burstPressurePsi": 6000,
+        "collapsePressurePsi": 3000,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel; no OEM grade asserted",
+        "pressureRatingApplies": false,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 17728,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 9.7403,
+        "referenceRatio": 10.71,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "wire_wrapped_sand_screen",
+      "equipmentId": "slotted-liner",
+      "variantId": "wire-wrapped-screen",
+      "name": "Wire-Wrapped Sand Screen",
+      "category": "completion_downhole",
+      "modelPath": "/models/wire_wrapped_sand_screen.glb",
+      "scaleMeters": {
+        "width": 0.157,
+        "height": 1.5,
+        "depth": 0.157
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Screen_Outer_Housing",
+        "Screen_Base_Pipe",
+        "Screen_Helical_Wire_Wrap",
+        "Screen_Support_Rib_01",
+        "Screen_End_Shroud_Lower",
+        "Screen_Lower_EUE_Sub",
+        "Screen_Upper_EUE_Sub"
+      ],
+      "physics": {
+        "variant": "wire_wrapped_screen",
+        "odIn": 5.590551181102363,
+        "idIn": 3.4645669291338583,
+        "connectionOdIn": 6.062992125984253,
+        "supportRibCount": 8,
+        "wireWrapTurns": 42,
+        "massKg": 120,
+        "maxWorkingPressurePsi": 0,
+        "burstPressurePsi": 5000,
+        "collapsePressurePsi": 2500,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel and stainless wire; no OEM grade asserted",
+        "pressureRatingApplies": false,
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 13472,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 9.7403,
+        "referenceRatio": 10.56,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "perforating_gun",
+      "equipmentId": "perforating-gun",
+      "variantId": "hollow-carrier-60deg-phasing",
+      "name": "Hollow-Carrier Perforating Gun",
+      "category": "completion_downhole",
+      "modelPath": "/models/perforating_gun.glb",
+      "scaleMeters": {
+        "width": 0.113,
+        "height": 1.4,
+        "depth": 0.113
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "PerfGun_Outer_Housing",
+        "PerfGun_Lower_Tandem_Sub",
+        "PerfGun_Upper_Firing_Head",
+        "PerfGun_Bull_Plug_Nose",
+        "PerfGun_Scallop_1_1",
+        "PerfGun_Shaped_Charges",
+        "PerfGun_Copper_Liner_1_1",
+        "PerfGun_Detonating_Cord"
+      ],
+      "physics": {
+        "odIn": 4.015748031496063,
+        "idIn": 2.9921259842519685,
+        "connectionOdIn": 4.330708661417323,
+        "phaseAngleDeg": 60,
+        "chargeStations": 4,
+        "portsPerStation": 6,
+        "massKg": 190,
+        "maxWorkingPressurePsi": 10000,
+        "burstPressurePsi": 15000,
+        "collapsePressurePsi": 7500,
+        "yieldStrengthPsi": 80000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Representative alloy steel carrier and inert metallic charge envelopes; no grade asserted",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 17012,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 12.7273,
+        "referenceRatio": 13.73,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "choke_manifold",
+      "equipmentId": "choke-manifold",
+      "variantId": "remote-choke",
+      "name": "Choke Manifold Skid",
+      "category": "well_control",
+      "modelPath": "/models/choke_manifold.glb",
+      "scaleMeters": {
+        "width": 2.8,
+        "height": 1.89,
+        "depth": 1.8
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Manifold_Outer_Housing",
+        "Manifold_Buffer_Chamber",
+        "Manifold_Choke_Hydraulic",
+        "Manifold_Choke_Manual",
+        "Manifold_Choke_Hydraulic_Actuator",
+        "Manifold_Choke_Manual_Wheel",
+        "Manifold_Pressure_Gauge",
+        "Manifold_Gate_Manual_0.05_Wheel",
+        "Manifold_Gate_Hydraulic_0.05_Wheel",
+        "Manifold_Bypass_Line",
+        "Manifold_Bleed_Flare_Header"
+      ],
+      "physics": {
+        "maxWorkingPressurePsi": 10000,
+        "testPressurePsi": 15000,
+        "nominalLineIdIn": 4.0,
+        "massKg": 6800,
+        "yieldStrengthPsi": 75000,
+        "maxTensileLoadKips": 300,
+        "maxTemperatureC": 121,
+        "materialGrade": "Nominal forged/welded alloy steel; no product certification implied",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 20164,
+        "triangleBudget": 22000,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 0.675,
+        "referenceRatio": 0.7,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "triplex_mud_pump",
+      "equipmentId": "triplex-mud-pump",
+      "variantId": "triplex",
+      "name": "Triplex Mud Pump (1,600 HP)",
+      "category": "mud_system",
+      "modelPath": "/models/triplex_mud_pump.glb",
+      "scaleMeters": {
+        "width": 3.705,
+        "height": 2.477,
+        "depth": 2.2
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "MudPump_Power_End",
+        "MudPump_Fluid_End",
+        "MudPump_Valve_Pot_Cover_1",
+        "MudPump_Suction_Manifold",
+        "MudPump_Discharge_Manifold",
+        "MudPump_Pulsation_Dampener",
+        "MudPump_Drive_Pulley",
+        "MudPump_Drive_Motor"
+      ],
+      "physics": {
+        "ratedInputHp": 1600,
+        "ratedSpeedSpm": 120,
+        "maxWorkingPressurePsi": 5000,
+        "testPressurePsi": 10000,
+        "massKg": 24810,
+        "maxFlowGpm": 772,
+        "strokeIn": 12,
+        "maxTemperatureC": 121,
+        "yieldStrengthPsi": 75000,
+        "materialGrade": "Nominal forged alloy-steel fluid end; no equipment certification implied",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 12524,
+        "triangleBudget": 18000,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 0.7429,
+        "referenceRatio": 0.75,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "shale_shaker",
+      "equipmentId": "shale-shaker",
+      "variantId": "linear",
+      "name": "Linear Motion Shale Shaker",
+      "category": "mud_system",
+      "modelPath": "/models/shale_shaker.glb",
+      "scaleMeters": {
+        "width": 3.0355,
+        "height": 2.46,
+        "depth": 1.95
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Shaker_Underflow_Tank",
+        "Shaker_Basket",
+        "Shaker_Isolation_Spring_1",
+        "Shaker_Screens",
+        "Shaker_Screen_Panel_1",
+        "Shaker_Possum_Belly",
+        "Shaker_Vibrator_Motors",
+        "Shaker_Vibrator_Motor_1",
+        "Shaker_Cuttings_Discharge_Lip"
+      ],
+      "physics": {
+        "motion": "linear",
+        "screenApiMeshMin": 140,
+        "screenApiMeshMax": 200,
+        "linearGForceMin": 6.5,
+        "linearGForceMax": 7.5,
+        "maxCapacityLpm": 3200,
+        "motorCount": 2,
+        "massKg": 5800,
+        "maxWorkingPressurePsi": 0,
+        "pressureRatingApplies": false,
+        "maxTemperatureC": 80,
+        "materialGrade": "Nominal welded structural steel and stainless screen cloth",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 13452,
+        "triangleBudget": 18000,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 0.8104,
+        "referenceRatio": 0.8,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "active_mud_pits",
+      "equipmentId": "active-mud-pits",
+      "variantId": "active-tank",
+      "name": "Active Mud Pits & Agitators",
+      "category": "mud_system",
+      "modelPath": "/models/active_mud_pits.glb",
+      "scaleMeters": {
+        "width": 4.899,
+        "height": 2.74,
+        "depth": 3.005
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "MudPits_Outer_Housing",
+        "MudPits_Fluid_Level",
+        "MudPits_Agitators",
+        "MudPits_Agitator_1",
+        "MudPits_Agitator_Shaft_1",
+        "MudPits_Agitator_Impeller_1_1_1",
+        "MudPits_Transfer_Manifold",
+        "MudPits_PVT_Ultrasonic_Sensor"
+      ],
+      "physics": {
+        "nominalActiveVolumeM3": 120,
+        "agitatorCount": 4,
+        "agitatorPowerKwEach": 15,
+        "pvtGainAlarmM3": 0.5,
+        "massKg": 4200,
+        "maxWorkingPressurePsi": 0,
+        "pressureRatingApplies": false,
+        "maxTemperatureC": 80,
+        "materialGrade": "Nominal welded carbon-steel tank and stainless internals",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 21628,
+        "triangleBudget": 22000,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 0.4975,
+        "referenceRatio": 0.5,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "bop_stack_pipe_rams",
+      "name": "BOP Stack (Pipe Rams configuration)",
+      "category": "well_control",
+      "modelPath": "/models/bop_stack.glb",
+      "scaleMeters": {
+        "width": 2.91,
+        "height": 2.9639,
+        "depth": 1.16
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "BOP_Drilling_Spool",
+        "BOP_Ram_Lower_Body",
+        "BOP_Ram_Lower_Actuator_L",
+        "BOP_Ram_Lower_Actuator_R",
+        "BOP_Ram_Upper_Body",
+        "BOP_Ram_Upper_Actuator_L",
+        "BOP_Ram_Upper_Actuator_R",
+        "BOP_Choke_Outlet",
+        "BOP_Kill_Outlet",
+        "BOP_Annular_Body"
+      ],
+      "physics": {
+        "massKg": 14500,
+        "maxWorkingPressurePsi": 10000,
+        "testPressurePsi": 15000,
+        "maxTemperatureC": 121,
+        "boreDiameterIn": 13.625,
+        "materialGrade": "Representative forged alloy steel; grade to project specification",
+        "yieldStrengthPsi": 75000,
+        "maxTensileLoadKips": 1200,
+        "operatingLimits": {
+          "ramClosingTimeSec": 30,
+          "annularClosingPressurePsi": 1500
+        },
+        "confidence": "representative; dimensions and ratings require OEM drawing and API qualification",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "bop-stack",
+      "variantId": "pipe-rams"
+    },
+    {
+      "id": "bop_stack_shear_rams",
+      "name": "BOP Stack (Shear Rams configuration)",
+      "category": "well_control",
+      "modelPath": "/models/bop_stack.glb",
+      "scaleMeters": {
+        "width": 2.91,
+        "height": 2.9639,
+        "depth": 1.16
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "BOP_Drilling_Spool",
+        "BOP_Ram_Lower_Body",
+        "BOP_Ram_Lower_Actuator_L",
+        "BOP_Ram_Lower_Actuator_R",
+        "BOP_Ram_Upper_Body",
+        "BOP_Ram_Upper_Actuator_L",
+        "BOP_Ram_Upper_Actuator_R",
+        "BOP_Choke_Outlet",
+        "BOP_Kill_Outlet",
+        "BOP_Annular_Body"
+      ],
+      "physics": {
+        "massKg": 14500,
+        "maxWorkingPressurePsi": 10000,
+        "testPressurePsi": 15000,
+        "maxTemperatureC": 121,
+        "boreDiameterIn": 13.625,
+        "materialGrade": "Representative forged alloy steel; grade to project specification",
+        "yieldStrengthPsi": 75000,
+        "maxTensileLoadKips": 1200,
+        "operatingLimits": {
+          "ramClosingTimeSec": 30,
+          "annularClosingPressurePsi": 1500
+        },
+        "confidence": "representative; dimensions and ratings require OEM drawing and API qualification",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "bop-stack",
+      "variantId": "shear-rams"
+    },
+    {
+      "id": "drill_bit_pdc_catalog",
+      "name": "8.5 in PDC Drill Bit",
+      "category": "drilling",
+      "modelPath": "/models/drill_bit_pdc.glb",
+      "scaleMeters": {
+        "width": 0.2098,
+        "height": 0.4322,
+        "depth": 0.2159
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Bit_API_Pin",
+        "Bit_Shank",
+        "Bit_Body",
+        "Bit_Blades",
+        "Bit_Cutters",
+        "Bit_Nozzles",
+        "Bit_Gauge_Pads"
+      ],
+      "physics": {
+        "massKg": 48,
+        "bitDiameterIn": 8.5,
+        "nozzleCount": 6,
+        "cutterCount": 42,
+        "maxWobKips": 35,
+        "maxRpm": 240,
+        "maxTorqueFtLbs": 12000,
+        "maxTemperatureC": 150,
+        "materialGrade": "Tungsten Carbide Matrix / PDC",
+        "confidence": "representative; cutter layout and operating envelope vary by formation and OEM design",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "equipmentId": "drill-bit",
+      "variantId": "pdc"
+    },
+    {
+      "id": "top_drive_tds11sa",
+      "equipmentId": "top-drive",
+      "variantId": "tds-115",
+      "name": "Top Drive TDS-11SA",
+      "category": "drilling_rig",
+      "modelPath": "/models/top_drive_tds11sa.glb",
+      "scaleMeters": {
+        "width": 3.1,
+        "height": 5.925,
+        "depth": 1.75
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "TopDrive_Outer_Housing",
+        "TopDrive_Main_Housing",
+        "TopDrive_Bail_Ring",
+        "TopDrive_Gooseneck",
+        "TopDrive_Quill",
+        "TopDrive_IBOP_Body",
+        "TopDrive_Torque_Clamp_Body",
+        "TopDrive_Elevator_Link_L",
+        "TopDrive_Elevator_Link_R",
+        "TopDrive_Elevator",
+        "TopDrive_AC_Motor_Housing_-1",
+        "TopDrive_AC_Motor_Housing_1"
+      ],
+      "physics": {
+        "horsepower": 800,
+        "maxRpm": 228,
+        "maxContinuousTorqueFtLbs": 37500,
+        "hoistingCapacityTon": 500,
+        "maxWorkingPressurePsi": 5000,
+        "massKg": 12247,
+        "maxTemperatureC": 50,
+        "materialGrade": "Nominal forged alloy steel and AC drive components; no equipment certification implied",
+        "specSource": "nominal_api_reference",
+        "specNote": "NOV TDS-11SA brochure/manual nominal base values; not a specific serial-number configuration"
+      },
+      "qa": {
+        "triangles": 12500,
+        "triangleBudget": 18000,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 1.9113,
+        "referenceRatio": 1.9,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    },
+    {
+      "id": "production_choke",
+      "equipmentId": "prod-choke-adjustable",
+      "variantId": "adjustable-needle-angle",
+      "name": "Adjustable Production Choke",
+      "category": "surface_production",
+      "modelPath": "/models/production_choke.glb",
+      "scaleMeters": {
+        "width": 0.4175,
+        "height": 0.683,
+        "depth": 0.228
+      },
+      "anchors": {
+        "top": "Snap_Top",
+        "bottom": "Snap_Bottom"
+      },
+      "interactiveParts": [
+        "Choke_Outer_Housing",
+        "Choke_Bottom_Inlet_Flange",
+        "Choke_Horizontal_Outlet_Flange",
+        "Choke_Handwheel",
+        "Choke_Needle_Stem",
+        "Choke_Bean_Seat",
+        "Choke_Needle_Tip",
+        "Choke_Outlet_Bore_Face",
+        "Choke_Upstream_Tap_Plug",
+        "Choke_Downstream_Tap_Plug",
+        "Choke_Stem_Gland"
+      ],
+      "physics": {
+        "odIn": 7.480314960629921,
+        "idIn": 2.047244094488189,
+        "connectionOdIn": 6.496062992125984,
+        "massKg": 320,
+        "maxWorkingPressurePsi": 10000,
+        "testPressurePsi": 15000,
+        "yieldStrengthPsi": 75000,
+        "maxTensileLoadKips": 80,
+        "maxTemperatureC": 121,
+        "chokeSize64thsMin": 4,
+        "chokeSize64thsMax": 64,
+        "materialGrade": "Nominal forged alloy steel with tungsten-carbide trim",
+        "specSource": "nominal_api_reference",
+        "specNote": "Standard API/oilfield nominal reference values for simulation; not a vendor-specific certified rating."
+      },
+      "qa": {
+        "triangles": 8232,
+        "triangleBudget": 18000,
+        "gapCheck": "PASS",
+        "heightWidthRatio": 3.2105,
+        "referenceRatio": 3.47,
+        "confidence": "representative; no OEM qualification implied"
+      }
+    }
+  ]
+}

@@ -9,8 +9,10 @@ import { RigScene, type CameraPreset } from "../three/RigScene";
 import { BitCamScene } from "../three/BitCamScene";
 import type { WellboreLabel2D } from "../three/SubsurfaceWellbore";
 import WellDepthNavigator, { type DepthMarker } from "./WellDepthNavigator.vue";
+import { useRender3DMode } from "../stores/renderModeStore";
 
 const { t, locale } = useI18n();
+const { render3DMode, setRender3DMode } = useRender3DMode();
 const {
   s3d,
   st,
@@ -29,6 +31,14 @@ const sceneContainer = ref<HTMLElement | null>(null);
 const bitCamContainer = ref<HTMLElement | null>(null);
 const labels2D = ref<WellboreLabel2D[]>([]);
 const navDepthM = ref(0);
+const activeBitType = ref<"pdc" | "tricone">("pdc");
+
+function toggleBitType() {
+  const next = activeBitType.value === "pdc" ? "tricone" : "pdc";
+  activeBitType.value = next;
+  rigScene?.setBitType(next);
+  bitCam?.setBitType(next);
+}
 
 let rigScene: RigScene | null = null;
 let bitCam: BitCamScene | null = null;
@@ -262,6 +272,7 @@ onMounted(() => {
     rigScene.setOnDepthChange((d) => {
       navDepthM.value = d;
     });
+    rigScene.setRenderMode(render3DMode.value);
     navDepthM.value = rigScene.getCurrentFocusDepth();
   }
 
@@ -274,7 +285,13 @@ onMounted(() => {
       wobTons: st.value?.wob_tons ?? 0,
       formationColor: out.value?.formation.color_hex ?? "#b45309",
     }));
+    bitCam.setRenderMode(render3DMode.value);
   }
+});
+
+watch(render3DMode, (mode) => {
+  rigScene?.setRenderMode(mode);
+  bitCam?.setRenderMode(mode);
 });
 
 watch(
@@ -438,12 +455,37 @@ onBeforeUnmount(() => {
       >
         {{ t("rig3d.autoFollow") }}
       </button>
+      <div class="cam-divider"></div>
+      <div class="cam-zoom-row" role="group" :title="t('equipmentLib.compareSourceTitle')">
+        <button
+          class="cam-btn cam-mode-btn"
+          :class="{ active: render3DMode === 'glb' }"
+          @click="setRender3DMode('glb')"
+        >
+          GLB
+        </button>
+        <button
+          class="cam-btn cam-mode-btn"
+          :class="{ active: render3DMode === 'procedural' }"
+          @click="setRender3DMode('procedural')"
+        >
+          3D
+        </button>
+      </div>
     </div>
 
     <!-- Bottom-Left Picture-in-Picture BIT CAM (visible in normal & fullscreen) -->
     <div class="bit-cam-pip" :class="{ 'fs-pip': s3d.simFullscreen }">
       <div class="pip-hdr">
         <span class="mono">BIT CAM</span>
+        <button
+          type="button"
+          class="bit-swap-btn mono"
+          :title="locale === 'ar' ? 'تبديل الـ BIT' : 'Switch Bit Type'"
+          @click="toggleBitType"
+        >
+          {{ activeBitType === "pdc" ? "PDC" : "TRI" }}
+        </button>
         <span class="pip-dot" :class="{ off: !s3d.isRunning }">
           {{
             s3d.isRunning
@@ -836,5 +878,20 @@ onBeforeUnmount(() => {
   .bit-cam-pip {
     display: none;
   }
+}
+.bit-swap-btn {
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(14, 116, 144, 0.25);
+  color: #7dd3fc;
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.bit-swap-btn:hover {
+  background: rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
 }
 </style>

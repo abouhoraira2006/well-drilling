@@ -2,7 +2,21 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { disposeObject3D } from "../../three/models/shared";
-import { createModelByKey, type Model3DKey } from "../../three/models/registry";
+import type { Model3DKey } from "../../three/models/registry";
+import { loadEquipmentModel } from "../../services/equipmentModelLoader";
+import type {
+  EquipmentManifestEntry,
+  EquipmentModelController,
+  MechanicalStateInput,
+} from "../../types/equipmentManifest";
+import {
+  applyCutawayToObject,
+  createGlbReferenceCasing,
+  disposeReferenceCasing,
+  isDownholeManifestCategory,
+  restoreCutawayMaterials,
+  type CutawayMaterialEntry,
+} from "./viewerCutawayHelper";
 
 export type CameraPreset = "hero" | "front" | "closeup" | "top";
 
@@ -50,6 +64,17 @@ export class EquipmentViewer3D {
   private pmrem: THREE.PMREMGenerator;
   private envRT: THREE.WebGLRenderTarget;
   private currentModel: THREE.Group | null = null;
+  private currentModelSource: "glb" | "procedural" | null = null;
+  private currentManifestEntry: EquipmentManifestEntry | null = null;
+  private currentController: EquipmentModelController | null = null;
+  private glbCasingGroup: THREE.Group | null = null;
+  private cutawayEnabled = false;
+  private cutawayMap = new Map<THREE.Mesh, CutawayMaterialEntry>();
+  private cutawayPlane = new THREE.Plane(
+    new THREE.Vector3(-0.6, 0, -0.8).normalize(),
+    0
+  );
+  private loadToken = 0;
   private referenceCasingObjects: THREE.Object3D[] = [];
   private referenceCasingVisible = true;
   private partList: ViewerPartInfo[] = [];
@@ -76,6 +101,8 @@ export class EquipmentViewer3D {
   public onPartSelect: ((part: ViewerPartInfo | null) => void) | null = null;
   public onPartsChange: ((parts: ViewerPartInfo[]) => void) | null = null;
   public onHasCasingChange: ((hasCasing: boolean) => void) | null = null;
+  public onManifestChange: ((entry: EquipmentManifestEntry | null) => void) | null = null;
+  public onModelSourceChange: ((source: "glb" | "procedural" | null) => void) | null = null;
 
   constructor(private container: HTMLElement) {
     const w = container.clientWidth || 640;
@@ -218,41 +245,140 @@ export class EquipmentViewer3D {
     this.controls.update();
   }
 
-  public setModel(key: Model3DKey | null, variant?: string): void {
+  private releaseCurrentModel(): void {
     this.clearPartState();
+    restoreCutawayMaterials(this.cutawayMap);
+    if (this.glbCasingGroup) {
+      this.scene.remove(this.glbCasingGroup);
+      disposeReferenceCasing(this.glbCasingGroup);
+      this.glbCasingGroup = null;
+    }
+    this.currentController?.dispose();
+    this.currentController = null;
+    if (this.currentModel) {
+      this.scene.remove(this.currentModel);
+      // Only dispose geometry/materials for procedural meshes; cached GLB clones
+      // share template GPU buffers owned by `equipmentModelLoader`.
+      if (this.currentModelSource === "procedural") {
+        disposeObject3D(this.currentModel);
+      }
+      this.currentModel = null;
+    }
+    this.currentModelSource = null;
+    this.currentManifestEntry = null;
+  }
+
+  public setCutaway(enabled: boolean): void {
+    this.cutawayEnabled = enabled;
+    this.applyCutawayState();
+    this.requestRender();
+  }
+
+  public getCutaway(): boolean {
+    return this.cutawayEnabled;
+  }
+
+  private applyCutawayState(): void {
+    this.clearPartState();
+    restoreCutawayMaterials(this.cutawayMap);
+    this.renderer.localClippingEnabled = this.cutawayEnabled;
+    if (this.cutawayEnabled && this.currentModel) {
+      applyCutawayToObject(this.currentModel, this.cutawayPlane, this.cutawayMap);
+    }
+    this.applyWireframe();
+  }
+
+  public getActiveManifestEntry(): EquipmentManifestEntry | null {
+    return this.currentManifestEntry;
+  }
+
+  public getActiveController(): EquipmentModelController | null {
+    return this.currentController;
+  }
+
+  public getModelSource(): "glb" | "procedural" | null {
+    return this.currentModelSource;
+  }
+
+  public applyStressRatio(ratio: number, targetPartName?: string): void {
+    this.currentController?.applyStressRatio(ratio, targetPartName);
+    this.requestRender();
+  }
+
+  public setMechanicalState(state: MechanicalStateInput): void {
+    this.currentController?.setMechanicalState(state);
+    this.requestRender();
+  }
+
+  public setModel(
+    key: Model3DKey | null,
+    variant?: string,
+    preferredSource: "glb" | "procedural" = "glb",
+    preserveCamera = false,
+    equipmentId?: string
+  ): void {
+    const token = ++this.loadToken;
+    this.releaseCurrentModel();
     this.referenceCasingObjects = [];
     this.referenceCasingVisible = true;
     this.partList = [];
-    if (this.currentModel) {
-      this.scene.remove(this.currentModel);
-      disposeObject3D(this.currentModel);
-      this.currentModel = null;
-    }
-    if (!key) {
+    if (!key && !equipmentId) {
       this.cameraTransition = null;
       this.onPartsChange?.([]);
       this.onHasCasingChange?.(false);
+      this.onManifestChange?.(null);
+      this.onModelSourceChange?.(null);
       this.requestRender();
       return;
     }
 
-    const mesh = createModelByKey(key, variant);
-    if (!mesh) {
-      this.cameraTransition = null;
-      this.onPartsChange?.([]);
-      this.onHasCasingChange?.(false);
-      this.requestRender();
-      return;
-    }
+    void loadEquipmentModel(key, variant, preferredSource, equipmentId).then((loaded) => {
+      if (this.disposed || token !== this.loadToken) {
+        if (loaded) {
+          loaded.controller.dispose();
+          if (loaded.source === "procedural") disposeObject3D(loaded.group);
+        }
+        return;
+      }
+      if (!loaded) {
+        this.cameraTransition = null;
+        this.onPartsChange?.([]);
+        this.onHasCasingChange?.(false);
+        this.onManifestChange?.(null);
+        this.onModelSourceChange?.(null);
+        this.requestRender();
+        return;
+      }
 
-    this.currentModel = mesh;
-    this.indexModelMetadata(mesh);
-    this.scene.add(mesh);
-    this.applyWireframe();
-    this.onPartsChange?.([...this.partList]);
-    this.onHasCasingChange?.(this.referenceCasingObjects.length > 0);
-    this.resetView();
-    this.requestRender();
+      this.currentModel = loaded.group;
+      this.currentModelSource = loaded.source;
+      this.currentManifestEntry = loaded.manifestEntry;
+      this.currentController = loaded.controller;
+      this.indexModelMetadata(loaded.group);
+      this.scene.add(loaded.group);
+
+      // Synthesize a translucent reference casing cylinder around downhole GLB tools
+      if (
+        loaded.source === "glb" &&
+        isDownholeManifestCategory(loaded.manifestEntry?.category)
+      ) {
+        const casing = createGlbReferenceCasing(loaded.group);
+        casing.visible = this.referenceCasingVisible;
+        this.glbCasingGroup = casing;
+        this.referenceCasingObjects.push(casing);
+        this.scene.add(casing);
+      }
+
+      this.applyCutawayState();
+      this.onPartsChange?.([...this.partList]);
+      this.onHasCasingChange?.(this.referenceCasingObjects.length > 0);
+      this.onManifestChange?.(loaded.manifestEntry);
+      this.onModelSourceChange?.(loaded.source);
+      if (!preserveCamera) {
+        this.resetView();
+      }
+      this.requestRender();
+    });
   }
 
   public hasReferenceCasing(): boolean {
@@ -450,14 +576,10 @@ export class EquipmentViewer3D {
     canvas.removeEventListener("pointerleave", this.handlePointerLeave);
     canvas.removeEventListener("pointerdown", this.handlePointerDown);
     canvas.removeEventListener("pointerup", this.handlePointerUp);
-    this.clearPartState();
+    this.loadToken++;
+    this.releaseCurrentModel();
     this.referenceCasingObjects = [];
     this.partList = [];
-    if (this.currentModel) {
-      this.scene.remove(this.currentModel);
-      disposeObject3D(this.currentModel);
-      this.currentModel = null;
-    }
     this.resizeObs.disconnect();
     this.controls.dispose();
     this.envRT.dispose();
@@ -536,11 +658,15 @@ export class EquipmentViewer3D {
   }
 
   private handleWheel = (event: WheelEvent): void => {
-    if (!event.ctrlKey) return;
-    event.preventDefault();
+    if (event.ctrlKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      const factor = Math.exp(event.deltaY * 0.01);
+      this.zoomBy(factor);
+      return;
+    }
+    // Keep normal touchpad/mouse-wheel scrolling scoped to the 3D viewport canvas.
     event.stopPropagation();
-    const factor = Math.exp(event.deltaY * 0.01);
-    this.zoomBy(factor);
   };
 
   private handlePointerDown = (event: PointerEvent): void => {

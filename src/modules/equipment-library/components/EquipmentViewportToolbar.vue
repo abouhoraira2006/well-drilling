@@ -10,6 +10,7 @@ import {
   Layers,
   RefreshCw,
   RotateCcw,
+  Scissors,
   X,
   ZoomIn,
   ZoomOut,
@@ -31,20 +32,26 @@ defineProps<{
   activeCompletionModel: CompletionModelKey | null;
   hasReferenceCasing: boolean;
   showReferenceCasing: boolean;
+  cutawayEnabled?: boolean;
   autoRotate: boolean;
   wireframe: boolean;
   showAnnotations: boolean;
   isRtl: boolean;
+  modelSource?: "glb" | "procedural" | null;
+  hasGlbVariant?: boolean;
+  isGlbFallback?: boolean;
 }>();
 
 const emit = defineEmits<{
   (event: "selectSubtype", id: string): void;
   (event: "clearSelection"): void;
   (event: "setViewMode", mode: "3d" | "2d"): void;
+  (event: "setModelSource", source: "glb" | "procedural"): void;
   (event: "applyPreset", preset: CameraPreset): void;
   (event: "zoomIn"): void;
   (event: "zoomOut"): void;
   (event: "toggleReferenceCasing"): void;
+  (event: "toggleCutaway"): void;
   (event: "toggleAutoRotate"): void;
   (event: "toggleWireframe"): void;
   (event: "resetView"): void;
@@ -144,6 +151,44 @@ const cameraPresets: Array<{ id: CameraPreset; key: string }> = [
       </div>
 
       <template v-if="viewMode === '3d' && activeModelKey">
+        <div
+          v-if="hasGlbVariant"
+          class="seg-toggle"
+          role="group"
+          :title="t('equipmentLib.compareSourceTitle')"
+        >
+          <button
+            type="button"
+            class="seg-btn seg-glb"
+            :class="{ active: modelSource === 'glb' }"
+            :aria-pressed="modelSource === 'glb'"
+            draggable="false"
+            @click="emit('setModelSource', 'glb')"
+          >
+            {{ t("equipmentLib.sourceGlb") }}
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            :class="{ active: modelSource === 'procedural' }"
+            :aria-pressed="modelSource === 'procedural'"
+            draggable="false"
+            @click="emit('setModelSource', 'procedural')"
+          >
+            {{ t("equipmentLib.sourceProcedural") }}
+          </button>
+        </div>
+        <span
+          v-else-if="modelSource"
+          class="tb-source-pill"
+          :class="{ pending: isGlbFallback }"
+        >
+          {{
+            isGlbFallback
+              ? t("equipmentLib.glbPendingFallback")
+              : t("equipmentLib.sourceProcedural")
+          }}
+        </span>
         <span class="tb-sep" />
         <button
           v-for="preset in cameraPresets"
@@ -202,6 +247,28 @@ const cameraPresets: Array<{ id: CameraPreset; key: string }> = [
               showReferenceCasing
                 ? t("equipmentLib.hideCasing")
                 : t("equipmentLib.showCasing")
+            }}
+          </span>
+        </button>
+        <button
+          type="button"
+          class="tb-btn"
+          :class="{ active: cutawayEnabled }"
+          :aria-pressed="Boolean(cutawayEnabled)"
+          :title="
+            cutawayEnabled
+              ? t('equipmentLib.cutawayDisable')
+              : t('equipmentLib.cutawayEnable')
+          "
+          draggable="false"
+          @click="emit('toggleCutaway')"
+        >
+          <Scissors :size="13" />
+          <span>
+            {{
+              cutawayEnabled
+                ? t("equipmentLib.cutawayDisable")
+                : t("equipmentLib.cutawayEnable")
             }}
           </span>
         </button>
@@ -409,6 +476,29 @@ const cameraPresets: Array<{ id: CameraPreset; key: string }> = [
   background: var(--border-subtle);
 }
 
+.tb-source-pill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.tb-source-pill.glb {
+  color: var(--accent-cyan, #06b6d4);
+  background: rgba(6, 182, 212, 0.12);
+  border-color: rgba(6, 182, 212, 0.35);
+}
+
+.tb-source-pill.pending {
+  color: var(--accent-gold);
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
 .seg-toggle {
   display: inline-flex;
   border: 1px solid var(--border-subtle);
@@ -434,6 +524,11 @@ const cameraPresets: Array<{ id: CameraPreset; key: string }> = [
 .seg-btn.active {
   background: rgba(245, 158, 11, 0.16);
   color: var(--accent-gold);
+}
+
+.seg-btn.seg-glb.active {
+  background: rgba(6, 182, 212, 0.16);
+  color: var(--accent-cyan, #06b6d4);
 }
 
 .tb-btn {

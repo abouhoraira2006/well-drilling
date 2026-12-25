@@ -8,6 +8,8 @@ import type {
 } from "../catalog";
 import type { InspectorTab } from "../catalogDisplay";
 import type { ViewerPartInfo } from "../EquipmentViewer3D";
+import type { EquipmentManifestEntry } from "../../../types/equipmentManifest";
+import EquipmentPhysicsSpecsCard from "./EquipmentPhysicsSpecsCard.vue";
 
 defineProps<{
   width: number;
@@ -27,6 +29,7 @@ defineProps<{
   selectedPart: ViewerPartInfo | null;
   detailsAccordionOpen: boolean;
   isRtl: boolean;
+  manifestEntry?: EquipmentManifestEntry | null;
 }>();
 
 const emit = defineEmits<{
@@ -78,6 +81,9 @@ const { t } = useI18n();
         <div v-if="confidenceText" class="confidence-banner">
           <span class="confidence-pill">{{ confidenceText }}</span>
         </div>
+
+        <!-- Manifest Physical Ratings Card (for integrated Blender .glb models) -->
+        <EquipmentPhysicsSpecsCard v-if="manifestEntry" :entry="manifestEntry" />
 
         <!-- Compact Active Variant Summary (no duplicate variant cards) -->
         <div v-if="activeSubtype" class="active-variant-summary">

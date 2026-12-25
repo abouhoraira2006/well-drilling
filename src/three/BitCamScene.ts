@@ -1,12 +1,25 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createPdcBitMesh, type PdcBitAssembly } from "./models/drillBit";
+import { createHydraulicJetPlumes, type HydraulicJetPlumes } from "./bitJetPlumes";
 import { disposeObject3D } from "./models/shared";
+import { alignBySnapBottom, loadGlbByManifestId } from "../services/equipmentModelLoader";
+import type { EquipmentModelController } from "../types/equipmentManifest";
+import type { Render3DMode } from "../stores/renderModeStore";
 
 export class BitCamScene {
   private renderer: THREE.WebGLRenderer;
+  private pmrem: THREE.PMREMGenerator;
+  private envRT: THREE.WebGLRenderTarget;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private pdcBit: PdcBitAssembly;
+  private glbJets: HydraulicJetPlumes;
+  private glbBitGroup: THREE.Group | null = null;
+  private glbBitController: EquipmentModelController | null = null;
+  private renderMode: Render3DMode = "glb";
+  private bitType: "pdc" | "tricone" = "pdc";
+  private loadToken = 0;
   private rockBase: THREE.Mesh;
   private cuttings: THREE.Mesh[] = [];
   private mudDrops: THREE.Mesh[] = [];
@@ -46,20 +59,27 @@ export class BitCamScene {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x070c17);
 
+    // Crisp 3/4 lower-side close-up focused on active bit face & cutters/cones
     this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 30);
-    this.camera.position.set(2.0, 0.85, 2.3);
-    this.camera.lookAt(0, -0.22, 0);
+    this.camera.position.set(1.55, 0.25, 1.9);
+    this.camera.lookAt(0, -0.34, 0);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
     container.appendChild(this.renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight(0xf1f5f9, 0x0f172a, 1.15);
-    const dir = new THREE.DirectionalLight(0xfef3c7, 1.7);
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
+    this.scene.environment = this.envRT.texture;
+
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.85);
+    const dir = new THREE.DirectionalLight(0xfffbeb, 1.35);
     dir.position.set(3, 5, 4);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.8);
-    rim.position.set(-3, 2, -3);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rim.position.set(-3, 1.5, -3);
     this.scene.add(hemi, dir, rim);
 
     // Textured Rock Formation Face
@@ -67,12 +87,18 @@ export class BitCamScene {
       new THREE.CylinderGeometry(2.3, 2.3, 0.75, 24),
       new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.92, metalness: 0.05 })
     );
-    this.rockBase.position.set(0, -1.15, 0);
+    this.rockBase.position.set(0, -1.16, 0);
     this.scene.add(this.rockBase);
 
-    // Shared High-Detail 3-Cone Tricone Drill Bit
+    // Shared Procedural 3-Cone Bit (shown only in Code 3D mode / fallback)
     this.pdcBit = createPdcBitMesh(1.0);
     this.scene.add(this.pdcBit.group);
+
+    // Soft translucent animated hydraulic jet plumes for GLB bits
+    this.glbJets = createHydraulicJetPlumes(6, 0.28, 0.68, 0.11);
+    this.glbJets.group.position.set(0, -0.58, 0);
+    this.glbJets.group.visible = false;
+    this.scene.add(this.glbJets.group);
 
     // Swirling drilling mud ring at bottomhole
     this.mudRing = new THREE.Mesh(
@@ -113,6 +139,63 @@ export class BitCamScene {
     this.resizeObs = new ResizeObserver(() => this.handleResize());
     this.resizeObs.observe(container);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    this.requestRender();
+  }
+
+  public setRenderMode(mode: Render3DMode): void {
+    this.renderMode = mode;
+    void this.refreshBitModel();
+  }
+
+  public setBitType(type: "pdc" | "tricone"): void {
+    if (this.bitType === type) return;
+    this.bitType = type;
+    void this.refreshBitModel();
+  }
+
+  private clearGlbBit(): void {
+    this.glbBitController?.dispose();
+    this.glbBitController = null;
+    if (this.glbBitGroup) {
+      this.scene.remove(this.glbBitGroup);
+      this.glbBitGroup = null;
+    }
+  }
+
+  private async refreshBitModel(): Promise<void> {
+    const token = ++this.loadToken;
+    this.clearGlbBit();
+
+    if (this.renderMode !== "glb") {
+      this.pdcBit.group.visible = true;
+      this.requestRender();
+      return;
+    }
+
+    const manifestId = this.bitType === "tricone" ? "drill_bit_tricone" : "drill_bit_pdc";
+    const loaded = await loadGlbByManifestId(manifestId);
+    if (this.disposed || token !== this.loadToken) {
+      loaded?.controller.dispose();
+      return;
+    }
+    if (!loaded) {
+      this.pdcBit.group.visible = true;
+      this.requestRender();
+      return;
+    }
+
+    const g = loaded.group;
+    g.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+    const scale = 1.45 / Math.max(size.y, 0.05);
+    g.scale.setScalar(scale);
+    alignBySnapBottom(g, new THREE.Vector3(0, -0.78, 0));
+    const finalBox = new THREE.Box3().setFromObject(g);
+    this.glbJets.group.position.set(0, finalBox.min.y + 0.05, 0);
+    this.scene.add(g);
+    this.glbBitGroup = g;
+    this.glbBitController = loaded.controller;
+    this.pdcBit.group.visible = false;
     this.requestRender();
   }
 
@@ -177,13 +260,26 @@ export class BitCamScene {
     const dt = st.isRunning && !st.isCasingOrCementing ? rawDt : 0; // Freeze & hide bit during Casing/Cementing
     this.phase += dt;
 
-    this.pdcBit.group.visible = !st.isCasingOrCementing;
+    const usingGlb = this.renderMode === "glb" && this.glbBitGroup !== null;
+    this.pdcBit.group.visible = !st.isCasingOrCementing && !usingGlb;
+    if (this.glbBitGroup) {
+      this.glbBitGroup.visible = !st.isCasingOrCementing && usingGlb;
+    }
     if (dt > 0 && st.rpm > 0) {
-      this.pdcBit.group.rotation.y += (st.rpm / 60) * Math.PI * 2 * dt;
+      const spinDelta = (st.rpm / 60) * Math.PI * 2 * dt;
+      this.pdcBit.group.rotation.y += spinDelta;
+      if (this.glbBitController && usingGlb) {
+        this.glbBitController.setMechanicalState({
+          bitSpinRad: this.phase * (st.rpm / 60) * Math.PI * 2,
+          triconeSpinRad: this.phase * (st.rpm / 30) * Math.PI * 2,
+        });
+      }
       this.rockBase.rotation.y -= 0.25 * dt;
     }
 
-    this.pdcBit.updateJets(dt > 0 ? st.spm : 0, this.phase);
+    const activeSpm = dt > 0 ? st.spm : 0;
+    this.pdcBit.updateJets(usingGlb ? 0 : activeSpm, this.phase);
+    this.glbJets.update(usingGlb ? activeSpm : 0, this.phase);
 
     const pumping = dt > 0 && st.spm > 1;
     this.mudRing.visible = pumping;
@@ -228,11 +324,16 @@ export class BitCamScene {
 
   public dispose() {
     this.disposed = true;
+    this.loadToken++;
     if (this.animId !== null) cancelAnimationFrame(this.animId);
     this.animId = null;
+    this.clearGlbBit();
+    this.glbJets.dispose();
     this.resizeObs.disconnect();
     document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     disposeObject3D(this.scene);
+    this.envRT.dispose();
+    this.pmrem.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentElement) {
       this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);

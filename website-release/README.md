@@ -1,14 +1,10 @@
 # PetroSim Lab — Public Releases & Landing Page
 
-Official public distribution portal and landing page for **PetroSim Lab** (Interactive 3D Petroleum Engineering Simulator).
-
-## Downloads
-- **Latest Release:** https://github.com/abouhoraira2006/petrosim-lab/releases/latest
-- **All Releases:** https://github.com/abouhoraira2006/petrosim-lab/releases
+Official distribution portal and product website for **PetroSim Lab** (Desktop Petroleum Engineering Simulator).
 
 ## Structure
-- `index.html` — Static showroom page (`AR` / `EN` / `FR`, light-first with dark mode support)
-- `styles/theme.css` & `styles/layout.css` — Theme variables and responsive RTL/LTR layout
-- `scripts/i18n.js` — Client-side localization & theme persistence
-- `scripts/releases.js` — Live GitHub Releases API fetcher with graceful fallback
-- `assets/screenshots/` — Showcase preview graphics
+- `index.html` — Product showroom (`AR` / `EN` / `FR`, Light-first with Dark mode)
+- `download.html` — Dedicated installer download page & release history
+- `styles/` — Theme tokens (`theme.css`), main layout (`layout.css`), download page (`download.css`)
+- `scripts/` — Localization (`i18n.js`), module tabs & lightbox (`showcase.js`), release fetcher (`releases.js`), curated highlights (`release-notes.js`)
+- `assets/media/` — Captured application screenshots and 3D rig motion loop

@@ -145,17 +145,24 @@ export function buildLowPolySurfaceTool(
   }
 
   if (item.model_key === "prod_choke") {
+    // Only skip if xmas_tree already includes its wing-mounted choke
+    const hasTree = state.string_items.some((i) => i.model_key === "xmas_tree");
+    if (hasTree) return null;
+    // Otherwise seat neatly on the surface tubing outlet rather than floating in air
     const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.075, 0.12, 12),
+      new THREE.CylinderGeometry(0.075, 0.075, 0.14, 12),
       mats.goldAccent
     );
     body.rotation.z = Math.PI / 2;
-    body.position.set(0.46, 0.68, 0);
+    body.position.set(0.24, 0.18, 0);
     g.add(body);
     return g;
   }
 
   if (item.model_key === "bpv_wellhead_plug") {
+    // BPV installs inside the tubing hanger bore; avoid floating above an empty spool
+    const hasSpool = state.string_items.some((i) => i.model_key === "wellhead_spool");
+    if (!hasSpool) return null;
     const plug = new THREE.Mesh(
       new THREE.CylinderGeometry(0.05, 0.05, 0.09, 12),
       mats.infoCyan

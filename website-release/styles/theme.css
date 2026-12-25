@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════
- * PetroSim Lab — Theme Variables (BMW Clean Showroom)
- * Light-first, dark-mode ready, unified sans-serif
+ * PetroSim Lab — BMW Calm Precision Tokens
+ * Light-first default, full dark mode, unified sans-serif
  * ═══════════════════════════════════════════ */
 
 :root {
@@ -8,83 +8,69 @@
   --font-arabic: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-btn: 7px;
+  --radius-frame: 11px;
+  --ease: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-  --transition-slow: 400ms ease;
+  --accent-amber: #D98B1C;
+  --accent-amber-soft: rgba(217, 139, 28, 0.14);
 }
 
-/* ── Light Theme (default) ── */
+/* ── Light Theme (Default) ── */
 [data-theme="light"] {
   --bg-primary: #FFFFFF;
-  --bg-secondary: #F7F8FA;
-  --bg-tertiary: #E2E6EC;
-  --bg-dark-band: #0A0C0F;
-  --bg-dark-band-alt: #0E1116;
+  --bg-surface: #F5F7FA;
+  --bg-dark-band: #0A0E14;
+  --bg-dark-card: #121821;
 
   --text-primary: #0E1116;
-  --text-secondary: #4A5568;
-  --text-tertiary: #718096;
-  --text-on-dark: #F7F8FA;
-  --text-on-dark-muted: #A0AEC0;
+  --text-secondary: #52606D;
+  --text-muted: #64748B;
+  --text-on-dark: #F1F5F9;
+  --text-on-dark-muted: #94A3B8;
 
   --accent-blue: #1C69D4;
   --accent-blue-hover: #1558B0;
-  --accent-blue-light: rgba(28, 105, 212, 0.08);
-  --accent-amber: #D69E2E;
-  --accent-amber-light: rgba(214, 158, 46, 0.12);
+  --accent-blue-soft: rgba(28, 105, 212, 0.09);
 
   --border-subtle: #E2E6EC;
-  --border-medium: #CBD5E0;
-  --border-strong: #A0AEC0;
+  --border-strong: #CBD5E1;
+  --border-dark-band: #1F2937;
 
-  --shadow-sm: 0 1px 2px rgba(14, 17, 22, 0.04);
-  --shadow-md: 0 4px 12px rgba(14, 17, 22, 0.06);
-  --shadow-lg: 0 8px 30px rgba(14, 17, 22, 0.08);
-  --shadow-xl: 0 16px 50px rgba(14, 17, 22, 0.10);
+  --shadow-frame: 0 12px 32px rgba(14, 17, 22, 0.08);
 }
 
 /* ── Dark Theme ── */
 [data-theme="dark"] {
-  --bg-primary: #0A0C0F;
-  --bg-secondary: #0E1116;
-  --bg-tertiary: #1A1D23;
-  --bg-dark-band: #060709;
-  --bg-dark-band-alt: #0A0C0F;
+  --bg-primary: #0A0E14;
+  --bg-surface: #121821;
+  --bg-dark-band: #070A0F;
+  --bg-dark-card: #121821;
 
-  --text-primary: #F7F8FA;
-  --text-secondary: #A0AEC0;
-  --text-tertiary: #718096;
-  --text-on-dark: #F7F8FA;
-  --text-on-dark-muted: #718096;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --text-on-dark: #F1F5F9;
+  --text-on-dark-muted: #94A3B8;
 
-  --accent-blue: #4299E1;
-  --accent-blue-hover: #63B3ED;
-  --accent-blue-light: rgba(66, 153, 225, 0.12);
-  --accent-amber: #D69E2E;
-  --accent-amber-light: rgba(214, 158, 46, 0.12);
+  --accent-blue: #3B82F6;
+  --accent-blue-hover: #60A5FA;
+  --accent-blue-soft: rgba(59, 130, 246, 0.14);
 
-  --border-subtle: #1A1D23;
-  --border-medium: #2D3748;
-  --border-strong: #4A5568;
+  --border-subtle: #1F2937;
+  --border-strong: #334155;
+  --border-dark-band: #1F2937;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.45);
-  --shadow-xl: 0 16px 50px rgba(0, 0, 0, 0.55);
+  --shadow-frame: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
-/* ── Theme Toggle ── */
+/* ── Theme Toggle Icons ── */
 [data-theme="light"] .theme-toggle-icon-dark,
 [data-theme="dark"] .theme-toggle-icon-light {
   display: none;
 }
 
-/* ── Direction & Enforced Sans Typography (Light & Dark) ── */
+/* ── Enforced Sans Typography (Light & Dark) ── */
 html[dir="rtl"],
 [dir="rtl"] body {
   font-family: var(--font-arabic);
@@ -104,4 +90,12 @@ textarea {
 
 .mono {
   font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

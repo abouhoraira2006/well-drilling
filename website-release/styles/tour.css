@@ -1,0 +1,175 @@
+/* ═══════════════════════════════════════════
+ * PetroSim Lab — Auto-Tour & Simulated Cursor
+ * ═══════════════════════════════════════════ */
+
+.showcase-shell {
+  position: relative;
+}
+
+.stage-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
+.stage-media[hidden] {
+  display: none;
+}
+
+.stage-media.fade-in {
+  animation: stageFade 220ms ease-out;
+}
+
+@keyframes stageFade {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* ── Auto-Tour Control Bar ── */
+.tour-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #121821;
+  border-top: 1px solid #1F2937;
+}
+
+.tour-auto-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-btn);
+  border: 1px solid #334155;
+  background: #0A0E14;
+  color: #CBD5E1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--ease), color var(--ease), background var(--ease);
+}
+
+.tour-auto-btn.active {
+  border-color: var(--accent-amber);
+  color: #F8FAFC;
+}
+
+.tour-auto-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748B;
+}
+
+.tour-auto-btn.active .tour-auto-dot {
+  background: var(--accent-amber);
+}
+
+.tour-step-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tour-step-pills[hidden] {
+  display: none;
+}
+
+.tour-pill {
+  background: #0A0E14;
+  border: 1px solid #1F2937;
+  color: #94A3B8;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color var(--ease), color var(--ease), background var(--ease);
+}
+
+.tour-pill:hover {
+  border-color: #475569;
+  color: #F1F5F9;
+}
+
+.tour-pill.active {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #FFFFFF;
+}
+
+.tour-progress-track {
+  width: 100%;
+  height: 2px;
+  background: #1F2937;
+  overflow: hidden;
+}
+
+.tour-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--accent-amber);
+}
+
+.tour-pulse {
+  box-shadow: 0 0 0 2px rgba(217, 139, 28, 0.45);
+}
+
+/* ── Simulated Antigravity Cursor ── */
+.tour-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+.tour-cursor.visible {
+  opacity: 1;
+}
+
+.tour-ripple {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-amber);
+  pointer-events: none;
+  z-index: 29;
+  opacity: 0;
+}
+
+.tour-ripple.pop {
+  animation: tourRipple 360ms ease-out forwards;
+}
+
+@keyframes tourRipple {
+  0% { opacity: 0.9; scale: 0.4; }
+  100% { opacity: 0; scale: 1.5; }
+}
+
+@media (max-width: 639px) {
+  .tour-cursor,
+  .tour-ripple {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-cursor,
+  .tour-ripple {
+    display: none !important;
+  }
+}

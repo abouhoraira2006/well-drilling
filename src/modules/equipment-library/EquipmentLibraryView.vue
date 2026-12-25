@@ -15,6 +15,10 @@ import EquipmentExplorerSidebar from "./components/EquipmentExplorerSidebar.vue"
 import EquipmentInspectorPanel from "./components/EquipmentInspectorPanel.vue";
 import EquipmentViewportToolbar from "./components/EquipmentViewportToolbar.vue";
 import type { CompletionModelKey } from "../../three/models/completion/types";
+import type { EquipmentManifestEntry } from "../../types/equipmentManifest";
+import { hasManifestEntryAsync } from "../../services/equipmentModelLoader";
+import { useRender3DMode } from "../../stores/renderModeStore";
+import { usePanelResize } from "./usePanelResize";
 import {
   completionSpecRows,
   EQUIPMENT_CATALOG,
@@ -74,35 +78,36 @@ function formatSpecRow(row: EquipmentSpecRow): string {
   return t(row.valueKey);
 }
 
-const SIDEBAR_WIDTH_KEY = "wd_equip_sidebar_width";
 const SIDEBAR_MIN_WIDTH = 260;
 const SIDEBAR_MAX_WIDTH = 480;
-const SIDEBAR_DEFAULT_WIDTH = 340;
-
-const INSPECTOR_WIDTH_KEY = "wd_equip_inspector_width";
 const INSPECTOR_MIN_WIDTH = 280;
 const INSPECTOR_MAX_WIDTH = 460;
-const INSPECTOR_DEFAULT_WIDTH = 330;
 
-function clampWidth(width: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, Math.round(width)));
-}
+const sidebarPanel = usePanelResize({
+  storageKey: "wd_equip_sidebar_width",
+  minWidth: SIDEBAR_MIN_WIDTH,
+  maxWidth: SIDEBAR_MAX_WIDTH,
+  defaultWidth: 340,
+  side: "start",
+});
+const inspectorPanel = usePanelResize({
+  storageKey: "wd_equip_inspector_width",
+  minWidth: INSPECTOR_MIN_WIDTH,
+  maxWidth: INSPECTOR_MAX_WIDTH,
+  defaultWidth: 330,
+  side: "end",
+});
 
-function readStoredWidth(
-  key: string,
-  min: number,
-  max: number,
-  fallback: number
-): number {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(key);
-    const parsed = raw === null ? NaN : Number(raw);
-    return Number.isFinite(parsed) ? clampWidth(parsed, min, max) : fallback;
-  } catch {
-    return fallback;
-  }
-}
+const sidebarWidth = sidebarPanel.width;
+const inspectorWidth = inspectorPanel.width;
+const startSidebarResize = sidebarPanel.startResize;
+const endSidebarResize = sidebarPanel.endResize;
+const resetSidebarWidth = sidebarPanel.resetWidth;
+const onSidebarResizerKeydown = sidebarPanel.onKeydown;
+const startInspectorResize = inspectorPanel.startResize;
+const endInspectorResize = inspectorPanel.endResize;
+const resetInspectorWidth = inspectorPanel.resetWidth;
+const onInspectorResizerKeydown = inspectorPanel.onKeydown;
 
 const searchQuery = ref("");
 const activeDomain = ref<DomainFilter>("all");
@@ -114,29 +119,18 @@ const wireframe = ref(false);
 const viewMode = ref<"3d" | "2d">("3d");
 const showAnnotations = ref(true);
 const showReferenceCasing = ref(true);
+const cutawayEnabled = ref(false);
 const hasReferenceCasing = ref(false);
 const modelParts = ref<ViewerPartInfo[]>([]);
+const activeManifestEntry = ref<EquipmentManifestEntry | null>(null);
+const activeModelSource = ref<"glb" | "procedural" | null>(null);
+const { render3DMode: preferredModelSource, setRender3DMode } = useRender3DMode();
+const hasGlbVariant = ref(false);
+let manifestCheckToken = 0;
 
 const sidebarOpen = ref(true);
-const sidebarWidth = ref<number>(
-  readStoredWidth(
-    SIDEBAR_WIDTH_KEY,
-    SIDEBAR_MIN_WIDTH,
-    SIDEBAR_MAX_WIDTH,
-    SIDEBAR_DEFAULT_WIDTH
-  )
-);
-
 const inspectorOpen = ref(false);
 const inspectorTab = ref<InspectorTab>("specs");
-const inspectorWidth = ref<number>(
-  readStoredWidth(
-    INSPECTOR_WIDTH_KEY,
-    INSPECTOR_MIN_WIDTH,
-    INSPECTOR_MAX_WIDTH,
-    INSPECTOR_DEFAULT_WIDTH
-  )
-);
 const detailsAccordionOpen = ref(false);
 
 const focusMode = ref(false);
@@ -148,13 +142,6 @@ const schematicRef = ref<InstanceType<typeof CompletionSchematic> | null>(null);
 
 let viewer: EquipmentViewer3D | null = null;
 let themeObserver: MutationObserver | null = null;
-let sidebarResize: { startX: number; startWidth: number; isRtl: boolean } | null =
-  null;
-let inspectorResize: {
-  startX: number;
-  startWidth: number;
-  isRtl: boolean;
-} | null = null;
 
 const catalogById = computed(() => {
   const map = new Map<string, EquipmentCatalogItem>();
@@ -252,6 +239,9 @@ const activeCompletionModel = computed<CompletionModelKey | null>(() => {
   const key = activeModelKey.value;
   return isCompletionModelKey(key) ? key : null;
 });
+const canRender3D = computed(() =>
+  Boolean(activeModelKey.value || hasGlbVariant.value)
+);
 
 const displayedSpecRows = computed<EquipmentSpecRow[]>(() => {
   if (!selectedItem.value) return [];
@@ -329,6 +319,8 @@ function clearSelection() {
   selectedItem.value = null;
   selectedSubtypeId.value = "";
   modelParts.value = [];
+  activeManifestEntry.value = null;
+  activeModelSource.value = null;
   hasReferenceCasing.value = false;
   showReferenceCasing.value = true;
   inspectorOpen.value = false;
@@ -370,9 +362,27 @@ function setViewMode(mode: "3d" | "2d") {
   viewMode.value = mode;
 }
 
+function setModelSource(source: "glb" | "procedural") {
+  setRender3DMode(source);
+  if (viewer && canRender3D.value && viewMode.value === "3d") {
+    viewer.setModel(
+      activeModelKey.value,
+      selectedSubtypeId.value,
+      source,
+      true,
+      selectedItem.value?.id
+    );
+  }
+}
+
 function toggleReferenceCasing() {
   showReferenceCasing.value = !showReferenceCasing.value;
   viewer?.setReferenceCasingVisible(showReferenceCasing.value);
+}
+
+function toggleCutaway() {
+  cutawayEnabled.value = !cutawayEnabled.value;
+  viewer?.setCutaway(cutawayEnabled.value);
 }
 
 function exportSnapshot() {
@@ -426,7 +436,7 @@ function applyPreset(preset: CameraPreset) {
 }
 
 function ensureViewer() {
-  if (!selectedItem.value || viewMode.value !== "3d" || !activeModelKey.value) {
+  if (!selectedItem.value || viewMode.value !== "3d" || !canRender3D.value) {
     return;
   }
   if (!canvasHost.value) return;
@@ -438,9 +448,12 @@ function ensureViewer() {
     viewer.onPartSelect = (part) => (selectedPart.value = part);
     viewer.onPartsChange = (parts) => (modelParts.value = parts);
     viewer.onHasCasingChange = (has) => (hasReferenceCasing.value = has);
+    viewer.onManifestChange = (entry) => (activeManifestEntry.value = entry);
+    viewer.onModelSourceChange = (src) => (activeModelSource.value = src);
     viewer.setWireframe(wireframe.value);
+    viewer.setCutaway(cutawayEnabled.value);
   }
-  viewer.setModel(activeModelKey.value, selectedSubtypeId.value);
+  viewer.setModel(activeModelKey.value, selectedSubtypeId.value, preferredModelSource.value, false, selectedItem.value.id);
   viewer.setReferenceCasingVisible(showReferenceCasing.value);
   viewer.setActive(true);
 }
@@ -449,124 +462,6 @@ function disposeViewer() {
   if (!viewer) return;
   viewer.dispose();
   viewer = null;
-}
-
-function persistWidth(key: string, value: number) {
-  try {
-    window.localStorage.setItem(key, String(Math.round(value)));
-  } catch {
-    // Ignore storage errors in restricted environments.
-  }
-}
-
-function startSidebarResize(event: PointerEvent) {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  sidebarResize = {
-    startX: event.clientX,
-    startWidth: sidebarWidth.value,
-    isRtl: document.documentElement.dir === "rtl",
-  };
-  window.addEventListener("pointermove", onSidebarResizeMove);
-  window.addEventListener("pointerup", endSidebarResize);
-  window.addEventListener("pointercancel", endSidebarResize);
-  document.body.style.cursor = "col-resize";
-  document.body.style.userSelect = "none";
-}
-
-function onSidebarResizeMove(event: PointerEvent) {
-  if (!sidebarResize) return;
-  const dx = event.clientX - sidebarResize.startX;
-  const delta = sidebarResize.isRtl ? -dx : dx;
-  sidebarWidth.value = clampWidth(
-    sidebarResize.startWidth + delta,
-    SIDEBAR_MIN_WIDTH,
-    SIDEBAR_MAX_WIDTH
-  );
-}
-
-function endSidebarResize() {
-  if (!sidebarResize) return;
-  sidebarResize = null;
-  window.removeEventListener("pointermove", onSidebarResizeMove);
-  window.removeEventListener("pointerup", endSidebarResize);
-  window.removeEventListener("pointercancel", endSidebarResize);
-  document.body.style.cursor = "";
-  document.body.style.userSelect = "";
-  persistWidth(SIDEBAR_WIDTH_KEY, sidebarWidth.value);
-}
-
-function resetSidebarWidth() {
-  sidebarWidth.value = SIDEBAR_DEFAULT_WIDTH;
-  persistWidth(SIDEBAR_WIDTH_KEY, sidebarWidth.value);
-}
-
-function onSidebarResizerKeydown(event: KeyboardEvent) {
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  const rtl = document.documentElement.dir === "rtl";
-  const grow = event.key === "ArrowRight" ? !rtl : rtl;
-  sidebarWidth.value = clampWidth(
-    sidebarWidth.value + (grow ? 16 : -16),
-    SIDEBAR_MIN_WIDTH,
-    SIDEBAR_MAX_WIDTH
-  );
-  persistWidth(SIDEBAR_WIDTH_KEY, sidebarWidth.value);
-  event.preventDefault();
-}
-
-function startInspectorResize(event: PointerEvent) {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  inspectorResize = {
-    startX: event.clientX,
-    startWidth: inspectorWidth.value,
-    isRtl: document.documentElement.dir === "rtl",
-  };
-  window.addEventListener("pointermove", onInspectorResizeMove);
-  window.addEventListener("pointerup", endInspectorResize);
-  window.addEventListener("pointercancel", endInspectorResize);
-  document.body.style.cursor = "col-resize";
-  document.body.style.userSelect = "none";
-}
-
-function onInspectorResizeMove(event: PointerEvent) {
-  if (!inspectorResize) return;
-  const dx = event.clientX - inspectorResize.startX;
-  const delta = inspectorResize.isRtl ? dx : -dx;
-  inspectorWidth.value = clampWidth(
-    inspectorResize.startWidth + delta,
-    INSPECTOR_MIN_WIDTH,
-    INSPECTOR_MAX_WIDTH
-  );
-}
-
-function endInspectorResize() {
-  if (!inspectorResize) return;
-  inspectorResize = null;
-  window.removeEventListener("pointermove", onInspectorResizeMove);
-  window.removeEventListener("pointerup", endInspectorResize);
-  window.removeEventListener("pointercancel", endInspectorResize);
-  document.body.style.cursor = "";
-  document.body.style.userSelect = "";
-  persistWidth(INSPECTOR_WIDTH_KEY, inspectorWidth.value);
-}
-
-function resetInspectorWidth() {
-  inspectorWidth.value = INSPECTOR_DEFAULT_WIDTH;
-  persistWidth(INSPECTOR_WIDTH_KEY, inspectorWidth.value);
-}
-
-function onInspectorResizerKeydown(event: KeyboardEvent) {
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  const rtl = document.documentElement.dir === "rtl";
-  const grow = event.key === "ArrowLeft" ? !rtl : rtl;
-  inspectorWidth.value = clampWidth(
-    inspectorWidth.value + (grow ? 16 : -16),
-    INSPECTOR_MIN_WIDTH,
-    INSPECTOR_MAX_WIDTH
-  );
-  persistWidth(INSPECTOR_WIDTH_KEY, inspectorWidth.value);
-  event.preventDefault();
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -629,19 +524,36 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
-watch([activeModelKey, selectedSubtypeId, viewMode], async ([key, , mode]) => {
-  clearPartState();
-  if (!selectedItem.value || mode !== "3d" || !key) {
-    disposeViewer();
-    if (!selectedItem.value) {
+watch(
+  [selectedItem, selectedSubtypeId, activeModelKey, viewMode, preferredModelSource],
+  async ([item, subtypeId, key, mode]) => {
+    const token = ++manifestCheckToken;
+    clearPartState();
+    if (!item) {
+      hasGlbVariant.value = false;
+      disposeViewer();
       modelParts.value = [];
       hasReferenceCasing.value = false;
+      return;
     }
-    return;
-  }
-  await nextTick();
-  ensureViewer();
-});
+
+    const exists = await hasManifestEntryAsync({
+      key,
+      equipmentId: item.id,
+      variantId: subtypeId,
+    });
+    if (token !== manifestCheckToken) return;
+    hasGlbVariant.value = exists;
+
+    if (mode !== "3d" || (!key && !exists)) {
+      disposeViewer();
+      return;
+    }
+    await nextTick();
+    ensureViewer();
+  },
+  { immediate: false }
+);
 
 watch(wireframe, (val) => viewer?.setWireframe(val));
 watch(autoRotate, (val) => {
@@ -763,21 +675,27 @@ onBeforeUnmount(() => {
           :subtype-name="subtypeName"
           :subtype-note="subtypeNote"
           :view-mode="viewMode"
-          :active-model-key="activeModelKey"
+          :active-model-key="canRender3D ? (activeModelKey ?? selectedItem.id) : null"
           :active-completion-model="activeCompletionModel"
           :has-reference-casing="hasReferenceCasing"
           :show-reference-casing="showReferenceCasing"
+          :cutaway-enabled="cutawayEnabled"
           :auto-rotate="autoRotate"
           :wireframe="wireframe"
           :show-annotations="showAnnotations"
           :is-rtl="isRtl"
+          :model-source="activeModelSource"
+          :has-glb-variant="hasGlbVariant"
+          :is-glb-fallback="preferredModelSource === 'glb' && activeModelSource === 'procedural' && !hasGlbVariant"
           @select-subtype="selectedSubtypeId = $event"
           @clear-selection="clearSelection"
           @set-view-mode="setViewMode"
+          @set-model-source="setModelSource"
           @apply-preset="applyPreset"
           @zoom-in="viewer?.zoomIn()"
           @zoom-out="viewer?.zoomOut()"
           @toggle-reference-casing="toggleReferenceCasing"
+          @toggle-cutaway="toggleCutaway"
           @toggle-auto-rotate="autoRotate = !autoRotate"
           @toggle-wireframe="wireframe = !wireframe"
           @reset-view="viewer?.resetView()"
@@ -810,7 +728,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div
-            v-else-if="viewMode === '3d' && activeModelKey"
+            v-else-if="viewMode === '3d' && canRender3D"
             ref="canvasHost"
             class="canvas-host"
           />
@@ -914,6 +832,7 @@ onBeforeUnmount(() => {
       :selected-part="selectedPart"
       :details-accordion-open="detailsAccordionOpen"
       :is-rtl="isRtl"
+      :manifest-entry="activeManifestEntry"
       @close="inspectorOpen = false"
       @toggle-accordion="detailsAccordionOpen = !detailsAccordionOpen"
       @select-structure-part="selectStructurePart"

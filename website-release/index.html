@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="app.title">PetroSim Lab — 3D Petroleum Engineering Simulator</title>
-  <meta name="description" content="Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D well completion, and 3D rig equipment inspection.">
+  <meta name="description" content="Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D well completion, and interactive 3D rig equipment.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="PetroSim Lab — Precision 3D Petroleum Engineering">
-  <meta property="og:description" content="Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D completion, and CAD-grade 3D rig equipment.">
+  <meta property="og:description" content="Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D completion, and 3D rig equipment.">
   <meta property="og:url" content="https://abouhoraira2006.github.io/petrosim-lab/">
   <meta property="og:image" content="https://abouhoraira2006.github.io/petrosim-lab/assets/og-preview.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -19,30 +19,30 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles/theme.css">
   <link rel="stylesheet" href="./styles/layout.css">
+  <link rel="stylesheet" href="./styles/tour.css">
 </head>
 <body data-theme="light">
 
   <header class="site-header">
     <div class="container header-inner">
       <a href="./index.html" class="brand">
-        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 12.5 12 7.5l9 5-9 5-9-5z" />
-          <path d="M3 12.5v2.8l9 5 9-5v-2.8M12 17.5v5" opacity="0.65" />
-          <path d="M7.2 12.9 12 15.6l4.8-2.7" opacity="0.45" />
-          <path d="M5 4.5c5.5 0 4.5 6 7.5 9s5.5 3.5 6 5.5" />
-          <circle cx="5" cy="4.5" r="1.25" fill="currentColor" stroke="none" />
-          <circle cx="12.5" cy="13.5" r="1.35" fill="currentColor" stroke="none" />
-          <circle cx="18.5" cy="19" r="1.1" fill="currentColor" stroke="none" />
-          <path d="M14.8 9.7h1.1l.9-1.7 1.3 3.1.9-1.4h1.3" opacity="0.6" />
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#0A0E14"/>
+          <path d="M16 5.5 10.5 21.5M16 5.5 21.5 21.5" stroke="#D98B1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12.6 15.5h6.8M8.5 21.5h15" stroke="#D98B1C" stroke-width="2" stroke-linecap="round"/>
+          <path d="M16 11.5v15" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="16" cy="5.5" r="1.5" fill="#D98B1C"/>
         </svg>
         <span>PetroSim Lab</span>
-        <span class="brand-tag">3D</span>
       </a>
 
       <nav class="nav">
-        <a href="#architecture" class="nav-link" data-i18n="nav.capabilities">Architecture</a>
-        <a href="#roadmap" class="nav-link" data-i18n="nav.roadmap">Roadmap</a>
-        <a href="./download.html" class="nav-link" data-i18n="nav.download">Download</a>
+        <div class="nav-links">
+          <a href="#modules" class="nav-link" data-i18n="nav.modules">Modules</a>
+          <a href="#gallery" class="nav-link" data-i18n="nav.gallery">Gallery</a>
+          <a href="#roadmap" class="nav-link" data-i18n="nav.roadmap">Roadmap</a>
+          <a href="./download.html" class="nav-link" data-i18n="nav.download">Download</a>
+        </div>
 
         <div class="nav-controls">
           <div class="lang-group" role="group" aria-label="Language">
@@ -50,67 +50,139 @@
             <button type="button" class="lang-btn active" data-lang="en">EN</button>
             <button type="button" class="lang-btn" data-lang="fr">FR</button>
           </div>
-          <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle theme">
+          <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme">
             <svg class="theme-toggle-icon-dark" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             <svg class="theme-toggle-icon-light" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          </button>
+          <button type="button" id="mobile-menu-btn" class="icon-btn mobile-menu-btn" aria-label="Menu" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
         </div>
       </nav>
     </div>
+    <div id="mobile-drawer" class="mobile-drawer">
+      <a href="#modules" data-i18n="nav.modules">Modules</a>
+      <a href="#gallery" data-i18n="nav.gallery">Gallery</a>
+      <a href="#roadmap" data-i18n="nav.roadmap">Roadmap</a>
+      <a href="./download.html" data-i18n="nav.download">Download</a>
+    </div>
   </header>
 
-  <section class="hero">
+  <section class="hero" id="modules">
     <div class="container">
       <div class="hero-head">
         <div class="hero-eyebrow">
           <span class="eyebrow-dot"></span>
-          <span data-i18n="hero.eyebrow">Hassi Messaoud 0–3,500 m TVD · Deterministic Rust Core</span>
+          <span data-i18n="hero.eyebrow">Hassi Messaoud 0–3,500 m TVD · Offline Desktop Suite</span>
         </div>
         <h1 class="hero-title" data-i18n="hero.title">Precision 3D Petroleum Engineering</h1>
         <p class="hero-subtitle" data-i18n="hero.subtitle">
-          Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D completion, and CAD-grade 3D rig equipment.
+          Offline desktop simulator for deep well drilling, IWCF well control, 2D/3D completion, and interactive 3D rig equipment.
         </p>
 
         <div class="hero-actions">
-          <a id="download-primary" href="./download.html" class="btn btn-primary">
-            Download for Windows
-          </a>
-          <a href="https://github.com/abouhoraira2006/petrosim-lab/releases" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" data-i18n="hero.allReleases">
-            All Releases
-          </a>
+          <a href="./download.html" class="btn btn-primary" data-i18n="hero.cta">Download PetroSim Lab</a>
+          <a href="#architecture" class="btn btn-ghost" data-i18n="hero.explore">Explore Modules</a>
         </div>
-        <div class="hero-meta" data-i18n="hero.meta">Windows 10/11 (x64) · Linux · Offline .wdr</div>
+        <div class="hero-meta" data-i18n="hero.meta">Windows 10/11 (x64) · Linux · Works Offline (.wdr)</div>
       </div>
 
-      <div class="showcase-tabs" role="tablist" aria-label="Simulator Modules">
-        <button type="button" class="showcase-tab active" data-panel="drilling" data-i18n="tab.drilling">Drilling 3D</button>
-        <button type="button" class="showcase-tab" data-panel="iwcf" data-i18n="tab.iwcf">IWCF Well Control</button>
-        <button type="button" class="showcase-tab" data-panel="completion" data-i18n="tab.completion">Well Completion 2D/3D</button>
-        <button type="button" class="showcase-tab" data-panel="equipment" data-i18n="tab.equipment">3D Equipment Library</button>
-      </div>
+      <div id="showcase-shell" class="showcase-shell">
+        <svg id="tour-cursor" class="tour-cursor" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 3l7.2 17 2.6-6.2L20 11 4 3z" fill="#FFFFFF" stroke="#0A0E14" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        <div id="tour-ripple" class="tour-ripple" aria-hidden="true"></div>
 
-      <div class="app-window">
-        <div class="app-chrome">
-          <div class="chrome-dots"><span></span><span></span><span></span></div>
-          <span data-i18n="chrome.title">PetroSim Lab — Desktop Viewport</span>
-          <span class="mono" data-i18n="chrome.spec">Tauri v2 · Rust · Three.js</span>
+        <div class="showcase-tabs" role="tablist" aria-label="Simulator Modules">
+          <button type="button" class="showcase-tab active" data-panel="drilling" data-i18n="tab.drilling">Drilling 3D</button>
+          <button type="button" class="showcase-tab" data-panel="iwcf" data-i18n="tab.iwcf">IWCF Well Control</button>
+          <button type="button" class="showcase-tab" data-panel="completion" data-i18n="tab.completion">Well Completion 2D/3D</button>
+          <button type="button" class="showcase-tab" data-panel="equipment" data-i18n="tab.equipment">3D Equipment Library</button>
         </div>
-        <div class="app-stage">
-          <div class="stage-panel active" data-panel="drilling">
-            <video autoplay loop muted playsinline poster="./assets/media/drilling-3d.webp">
+
+        <div class="app-window">
+          <div class="app-chrome">
+            <div class="chrome-dots"><span></span><span></span><span></span></div>
+            <span data-i18n="chrome.title">PetroSim Lab — Interactive Desktop Viewport</span>
+            <button type="button" id="showcase-zoom-btn" class="zoom-hint-btn" data-i18n="chrome.zoom">Zoom</button>
+          </div>
+          <div class="app-stage">
+            <img id="stage-image" class="stage-media" src="./assets/media/drilling-bit.webp" alt="PetroSim Lab Viewport" data-lb-src="./assets/media/drilling-bit.webp" data-lb-key="gal.1" />
+            <video id="stage-video" class="stage-media" autoplay loop muted playsinline hidden poster="./assets/media/drilling-3d.webp" data-lb-src="./assets/media/drilling-3d.webp" data-lb-key="gal.1">
               <source src="./assets/media/drilling-3d-loop.webm" type="video/webm" />
             </video>
           </div>
-          <div class="stage-panel" data-panel="iwcf">
-            <img src="./assets/media/iwcf-control.webp" alt="PetroSim Lab IWCF Well Control" loading="lazy" />
+
+          <div class="tour-progress-track">
+            <div id="tour-progress-fill" class="tour-progress-fill"></div>
           </div>
-          <div class="stage-panel" data-panel="completion">
-            <img src="./assets/media/completion-2d-3d.webp" alt="PetroSim Lab Well Completion 2D/3D" loading="lazy" />
-          </div>
-          <div class="stage-panel" data-panel="equipment">
-            <img src="./assets/media/equipment-library.webp" alt="PetroSim Lab 3D Equipment Library" loading="lazy" />
+
+          <div class="tour-bar">
+            <button type="button" id="tour-toggle-btn" class="tour-auto-btn active" aria-pressed="true">
+              <span class="tour-auto-dot"></span>
+              <span id="tour-toggle-label" data-i18n="tour.autoOn">Auto Tour</span>
+            </button>
+
+            <div class="tour-step-pills" data-panel="drilling">
+              <button type="button" class="tour-pill active" data-panel="drilling" data-step="bit" data-i18n="step.drill.bit">Bit Cam</button>
+              <button type="button" class="tour-pill" data-panel="drilling" data-step="floor" data-i18n="step.drill.floor">Rig Floor</button>
+              <button type="button" class="tour-pill" data-panel="drilling" data-step="overview" data-i18n="step.drill.overview">Wellbore 3D</button>
+            </div>
+            <div class="tour-step-pills" data-panel="iwcf" hidden>
+              <button type="button" class="tour-pill" data-panel="iwcf" data-step="kick" data-i18n="step.iwcf.kick">Kick Scenario</button>
+              <button type="button" class="tour-pill" data-panel="iwcf" data-step="bop" data-i18n="step.iwcf.bop">BOP &amp; Choke</button>
+            </div>
+            <div class="tour-step-pills" data-panel="completion" hidden>
+              <button type="button" class="tour-pill" data-panel="completion" data-step="2d" data-i18n="step.comp.2d">2D Schematic</button>
+              <button type="button" class="tour-pill" data-panel="completion" data-step="3d" data-i18n="step.comp.3d">3D String</button>
+              <button type="button" class="tour-pill" data-panel="completion" data-step="packer" data-i18n="step.comp.packer">Packer &amp; Zone</button>
+            </div>
+            <div class="tour-step-pills" data-panel="equipment" hidden>
+              <button type="button" class="tour-pill" data-panel="equipment" data-step="tree" data-i18n="step.eq.tree">X-mas Tree</button>
+              <button type="button" class="tour-pill" data-panel="equipment" data-step="bop" data-i18n="step.eq.bop">BOP Stack</button>
+              <button type="button" class="tour-pill" data-panel="equipment" data-step="bit" data-i18n="step.eq.bit">PDC Bit</button>
+              <button type="button" class="tour-pill" data-panel="equipment" data-step="pump" data-i18n="step.eq.pump">Mud Pump</button>
+            </div>
           </div>
         </div>
+      </div>
+
+      <div class="tab-bullets" data-panel="drilling">
+        <div class="tab-bullet-item" data-i18n="t1.b1">7 geological formations from surface to 3,500 m TVD</div>
+        <div class="tab-bullet-item" data-i18n="t1.b2">Live standpipe pressure, ECD, ROP, and bit wear tracking</div>
+        <div class="tab-bullet-item" data-i18n="t1.b3">4-stage casing program with cementing and leak-off tests</div>
+      </div>
+      <div class="tab-bullets" data-panel="iwcf" hidden>
+        <div class="tab-bullet-item" data-i18n="t2.b1">Kick detection, BOP shut-in, and remote choke control</div>
+        <div class="tab-bullet-item" data-i18n="t2.b2">Automated IWCF Kill Sheet and Driller's Method circulation</div>
+        <div class="tab-bullet-item" data-i18n="t2.b3">Real-time Bit Cam and pit-gain monitoring</div>
+      </div>
+      <div class="tab-bullets" data-panel="completion" hidden>
+        <div class="tab-bullet-item" data-i18n="t3.b1">Bottom-up tubing, packer, SCSSV, and liner assembly</div>
+        <div class="tab-bullet-item" data-i18n="t3.b2">Sequential commissioning with pressure and isolation checks</div>
+        <div class="tab-bullet-item" data-i18n="t3.b3">Synchronized 2D schematic and 3D wellbore cutaway</div>
+      </div>
+      <div class="tab-bullets" data-panel="equipment" hidden>
+        <div class="tab-bullet-item" data-i18n="t4.b1">20 drilling and completion components in interactive 3D</div>
+        <div class="tab-bullet-item" data-i18n="t4.b2">Cutaway views paired with 2D engineering schematics</div>
+        <div class="tab-bullet-item" data-i18n="t4.b3">Full specifications localized across AR, EN, and FR</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="built-for">
+    <div class="container built-grid">
+      <div class="built-col">
+        <h3 data-i18n="built.1.title">Petroleum Engineering Students</h3>
+        <p data-i18n="built.1.desc">Visualize subsurface strata, casing programs, and downhole equipment in interactive 3D.</p>
+      </div>
+      <div class="built-col">
+        <h3 data-i18n="built.2.title">Drilling &amp; Production Engineers</h3>
+        <p data-i18n="built.2.desc">Plan well trajectories, validate completion strings, and save portable .wdr campaigns.</p>
+      </div>
+      <div class="built-col">
+        <h3 data-i18n="built.3.title">IWCF Well Control Trainees</h3>
+        <p data-i18n="built.3.desc">Practice kick detection, BOP shut-in, and Kill Sheet circulation safely offline.</p>
       </div>
     </div>
   </section>
@@ -120,16 +192,16 @@
       <div class="container split-grid">
         <div>
           <div class="split-kicker" data-i18n="row1.kicker">Drilling &amp; IWCF</div>
-          <h2 class="split-title" data-i18n="row1.title">Full-Well Drilling &amp; IWCF Kill Sheet</h2>
+          <h2 class="split-title" data-i18n="row1.title">Full-Well Drilling &amp; IWCF Well Control</h2>
           <p class="split-desc" data-i18n="row1.desc">Execute a complete 0–3,500 m Hassi Messaoud drilling campaign with real-time hydraulics, leak-off tests, and IWCF kick mitigation.</p>
           <ul class="spec-list">
-            <li data-i18n="row1.b1">7 authentic geological strata with organic geohazards</li>
+            <li data-i18n="row1.b1">7 authentic geological strata with organic drilling hazards</li>
             <li data-i18n="row1.b2">BOP shut-in, remote choke control, and Driller's Method</li>
             <li data-i18n="row1.b3">Live 3D rig, subsurface wellbore, and Bit Cam</li>
           </ul>
         </div>
         <div class="split-media">
-          <img src="./assets/media/iwcf-control.webp" alt="Drilling and IWCF Well Control" loading="lazy" />
+          <img src="./assets/media/iwcf-bop-choke.webp" alt="IWCF BOP and Remote Choke Panel" loading="lazy" data-lb-src="./assets/media/iwcf-bop-choke.webp" data-lb-key="gal.2" />
         </div>
       </div>
     </section>
@@ -147,7 +219,7 @@
           </ul>
         </div>
         <div class="split-media">
-          <img src="./assets/media/completion-2d-3d.webp" alt="Well Completion 2D and 3D" loading="lazy" />
+          <img src="./assets/media/completion-3d.webp" alt="Well Completion 3D Cutaway" loading="lazy" data-lb-src="./assets/media/completion-3d.webp" data-lb-key="gal.4" />
         </div>
       </div>
     </section>
@@ -157,7 +229,7 @@
         <div>
           <div class="split-kicker" data-i18n="row3.kicker">Equipment Inspector</div>
           <h2 class="split-title" data-i18n="row3.title">Interactive 3D Equipment Library</h2>
-          <p class="split-desc" data-i18n="row3.desc">Inspect 20+ drilling and completion components in an interactive 3D cutaway showroom with matching 2D technical schematics.</p>
+          <p class="split-desc" data-i18n="row3.desc">Inspect 20 drilling and completion components in an interactive 3D cutaway showroom with matching 2D technical schematics.</p>
           <ul class="spec-list">
             <li data-i18n="row3.b1">Christmas trees, BOP stacks, PDC bits, mud pumps, and packers</li>
             <li data-i18n="row3.b2">3/4 Hero, Front Cutaway, Close-Up, and Auto-Rotate presets</li>
@@ -165,44 +237,74 @@
           </ul>
         </div>
         <div class="split-media">
-          <img src="./assets/media/equipment-library.webp" alt="3D Equipment Library" loading="lazy" />
+          <img src="./assets/media/equip-bop-stack.webp" alt="3D BOP Stack Cutaway" loading="lazy" data-lb-src="./assets/media/equip-bop-stack.webp" data-lb-key="gal.5" />
         </div>
       </div>
     </section>
 
-    <section class="split-band alt-band">
+    <section class="split-band surface-band">
       <div class="container split-grid reverse">
         <div>
-          <div class="split-kicker" data-i18n="row4.kicker">Workspace &amp; PVT</div>
-          <h2 class="split-title" data-i18n="row4.title">Portable .wdr Projects &amp; Black-Oil PVT Core</h2>
-          <p class="split-desc" data-i18n="row4.desc">Launch campaigns from a native desktop hub and store complete drilling, completion, and PVT fluid states in portable .wdr files.</p>
+          <div class="split-kicker" data-i18n="row4.kicker">Workspace &amp; Fluid Core</div>
+          <h2 class="split-title" data-i18n="row4.title">Portable .wdr Projects &amp; Fluid Foundations</h2>
+          <p class="split-desc" data-i18n="row4.desc">Launch campaigns from a native desktop hub and store complete drilling, completion, and fluid states in portable .wdr files.</p>
           <ul class="spec-list">
             <li data-i18n="row4.b1">Self-contained .wdr workspace persistence &amp; templates</li>
-            <li data-i18n="row4.b2">Built-in Black-Oil PVT calculation core (Standing &amp; Vasquez-Beggs)</li>
-            <li data-i18n="row4.b3">Zero-cloud offline execution with signed auto-updates</li>
+            <li data-i18n="row4.b2">Core Black-Oil fluid-property calculations built into the foundation</li>
+            <li data-i18n="row4.b3">Zero-cloud offline execution with in-app update checks</li>
           </ul>
         </div>
         <div class="split-media">
-          <img src="./assets/media/homehub.webp" alt="PetroSim Lab HomeHub and .wdr Workspace" loading="lazy" />
+          <img src="./assets/media/homehub.webp" alt="PetroSim Lab HomeHub and .wdr Workspace" loading="lazy" data-lb-src="./assets/media/homehub.webp" data-lb-key="gal.6" />
         </div>
       </div>
     </section>
   </div>
 
+  <section id="gallery" class="gallery-band">
+    <div class="container">
+      <div class="section-head">
+        <div class="split-kicker" data-i18n="gallery.kicker">Captured From Desktop</div>
+        <h2 class="section-title" data-i18n="gallery.title">Application Gallery</h2>
+      </div>
+      <div class="gallery-grid">
+        <button type="button" class="gallery-card" data-lb-src="./assets/media/drilling-3d.webp" data-lb-key="gal.1">
+          <img src="./assets/media/drilling-3d.webp" alt="3D Drilling Rig and Subsurface Wellbore" loading="lazy" />
+          <div class="gallery-caption" data-i18n="gal.1">3D Drilling Rig &amp; Subsurface Wellbore</div>
+        </button>
+        <button type="button" class="gallery-card" data-lb-src="./assets/media/iwcf-control.webp" data-lb-key="gal.2">
+          <img src="./assets/media/iwcf-control.webp" alt="IWCF Well Control and Bit Cam" loading="lazy" />
+          <div class="gallery-caption" data-i18n="gal.2">IWCF Well Control &amp; Bit Cam</div>
+        </button>
+        <button type="button" class="gallery-card" data-lb-src="./assets/media/completion-2d-3d.webp" data-lb-key="gal.3">
+          <img src="./assets/media/completion-2d-3d.webp" alt="2D Completion String Schematic" loading="lazy" />
+          <div class="gallery-caption" data-i18n="gal.3">2D Completion String Schematic</div>
+        </button>
+        <button type="button" class="gallery-card" data-lb-src="./assets/media/completion-packer-3d.webp" data-lb-key="gal.4">
+          <img src="./assets/media/completion-packer-3d.webp" alt="3D Completion Packer and Zone" loading="lazy" />
+          <div class="gallery-caption" data-i18n="gal.4">3D Completion Cutaway Assembly</div>
+        </button>
+        <button type="button" class="gallery-card" data-lb-src="./assets/media/equip-pdc-bit.webp" data-lb-key="gal.5">
+          <img src="./assets/media/equip-pdc-bit.webp" alt="PDC Fixed-Cutter Bit 3D" loading="lazy" />
+          <div class="gallery-caption" data-i18n="gal.5">3D Equipment Showroom</div>
+        </button>
+        <button type="button" class="gallery-card" data-lb-src="./assets/media/homehub.webp" data-lb-key="gal.6">
+          <img src="./assets/media/homehub.webp" alt="Desktop Hub and .wdr Workspace" loading="lazy" />
+          <div class="gallery-caption" data-i18n="gal.6">Desktop Hub &amp; .wdr Workspace</div>
+        </button>
+      </div>
+    </div>
+  </section>
+
   <section id="roadmap" class="roadmap">
     <div class="container">
-      <div class="roadmap-head">
-        <div>
-          <div class="split-kicker" data-i18n="road.kicker">Platform Roadmap</div>
-          <h2 class="roadmap-title" data-i18n="road.title">Release Progression</h2>
-        </div>
-      </div>
-
+      <div class="split-kicker" data-i18n="road.kicker">Platform Roadmap</div>
+      <h2 class="section-title" data-i18n="road.title">Release Progression</h2>
       <div class="roadmap-grid">
         <div class="road-item">
           <span class="road-status done" data-i18n="road.1.status">Available</span>
           <h4 data-i18n="road.1.title">Drilling &amp; IWCF Core</h4>
-          <p data-i18n="road.1.desc">Rust hydraulics, geohazards, and Kill Sheet.</p>
+          <p data-i18n="road.1.desc">Full-well hydraulics, geohazards, and Kill Sheet.</p>
         </div>
         <div class="road-item">
           <span class="road-status done" data-i18n="road.2.status">Available</span>
@@ -211,15 +313,23 @@
         </div>
         <div class="road-item">
           <span class="road-status" data-i18n="road.3.status">In Progress</span>
-          <h4 data-i18n="road.3.title">PVT UI &amp; Well Testing</h4>
-          <p data-i18n="road.3.desc">Black-Oil PVT core included; interactive PVT UI &amp; transient testing in progress.</p>
+          <h4 data-i18n="road.3.title">PVT &amp; Well Testing UI</h4>
+          <p data-i18n="road.3.desc">Core fluid-property calculations included; interactive PVT &amp; Well Testing interface in progress.</p>
         </div>
         <div class="road-item">
           <span class="road-status" data-i18n="road.4.status">Planned</span>
           <h4 data-i18n="road.4.title">Reservoir &amp; Sandbox</h4>
-          <p data-i18n="road.4.desc">3D porous-media grid and custom scenarios.</p>
+          <p data-i18n="road.4.desc">3D porous-media grid and custom training scenarios.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="final-cta">
+    <div class="container">
+      <h2 data-i18n="final.title">Ready to Simulate Offline</h2>
+      <p data-i18n="final.desc">Download the standalone desktop installer for Windows or Linux with full .wdr project support.</p>
+      <a href="./download.html" class="btn btn-primary" data-i18n="hero.cta">Download PetroSim Lab</a>
     </div>
   </section>
 
@@ -228,14 +338,30 @@
       <span data-i18n="footer.copy">PetroSim Lab · Desktop Petroleum Engineering Simulator</span>
       <div class="footer-links">
         <a href="./download.html" data-i18n="nav.download">Download</a>
-        <a href="https://github.com/abouhoraira2006/petrosim-lab/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.releases">Releases</a>
-        <a href="https://github.com/abouhoraira2006/petrosim-lab" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo">GitHub</a>
+        <a href="./download.html#releases" data-i18n="footer.releases">Releases</a>
+        <a href="https://github.com/abouhoraira2006/petrosim-lab" target="_blank" rel="noopener noreferrer" class="footer-icon-link" aria-label="GitHub" title="GitHub">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        </a>
       </div>
     </div>
   </footer>
 
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <div class="lightbox-controls">
+          <button type="button" id="lightbox-prev" class="lb-btn" aria-label="Previous">‹</button>
+          <button type="button" id="lightbox-next" class="lb-btn" aria-label="Next">›</button>
+          <button type="button" id="lightbox-close" class="lb-btn" aria-label="Close">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="./scripts/i18n.js"></script>
-  <script src="./scripts/releases.js"></script>
   <script src="./scripts/showcase.js"></script>
+  <script src="./scripts/showcase-tour.js"></script>
 </body>
 </html>

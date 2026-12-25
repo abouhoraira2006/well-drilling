@@ -21,6 +21,13 @@ export interface RigModelRefs {
   mudPitFluid: THREE.Mesh;
   flowPulses: THREE.Mesh[];
   blowoutPlume: THREE.Mesh;
+  setProceduralSurfaceVisible(visibleMap: {
+    bop?: boolean;
+    choke?: boolean;
+    mudPump?: boolean;
+    shaker?: boolean;
+    mudPits?: boolean;
+  }): void;
   update(params: {
     dt: number;
     rpm: number;
@@ -100,6 +107,15 @@ export function createRigModels(): RigModelRefs {
     mudPitFluid: mudSys.mudPitFluid,
     flowPulses: mudSys.flowPulses,
     blowoutPlume,
+    setProceduralSurfaceVisible(visibleMap) {
+      if (visibleMap.bop !== undefined) bop.group.visible = visibleMap.bop;
+      if (visibleMap.mudPump !== undefined) {
+        mudSys.group.visible =
+          visibleMap.mudPump !== false &&
+          visibleMap.shaker !== false &&
+          visibleMap.mudPits !== false;
+      }
+    },
     update({
       dt,
       rpm,

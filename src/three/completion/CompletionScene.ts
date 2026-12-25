@@ -25,6 +25,8 @@ import { Y_SURFACE, Y_TD, RADIAL_SEG, clamp } from "./constants";
 
 import { createPooledMaterials, type PooledMaterials } from "./materials";
 import { buildLowPolySurfaceTool, buildLowPolyDownholeTool } from "./lowPolyBuilders";
+import { GlbCompletionOverlay } from "./glbCompletionOverlay";
+import type { Render3DMode } from "../../stores/renderModeStore";
 export type CompletionCameraPreset = "full_string" | "surface_tree" | "packer_zone" | "reset";
 
 interface CameraTransition {
@@ -53,7 +55,9 @@ export class CompletionScene {
   private formationsGroup = new THREE.Group();
   private perfGroup = new THREE.Group();
   private casingsGroup = new THREE.Group();
+  private tubingRoot = new THREE.Group();
   private assemblyRoot = new THREE.Group();
+  private glbOverlay: GlbCompletionOverlay;
   private flowRoot = new THREE.Group();
   private flowParticles: { mesh: THREE.Mesh; speed: number; offset: number }[] = [];
   private flowIsGasLift: boolean | null = null;
@@ -129,7 +133,14 @@ export class CompletionScene {
 
     this.scene.add(this.formationsGroup);
     this.scene.add(this.casingsGroup);
+    this.scene.add(this.tubingRoot);
     this.scene.add(this.assemblyRoot);
+    this.glbOverlay = new GlbCompletionOverlay(() => {
+      const usingGlb = this.glbOverlay.hasEntries();
+      this.assemblyRoot.visible = !usingGlb;
+      this.requestRender();
+    });
+    this.scene.add(this.glbOverlay.group);
     this.scene.add(this.flowRoot);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -322,6 +333,16 @@ export class CompletionScene {
     this.requestRender();
   }
 
+  public setRenderMode(mode: Render3DMode): void {
+    this.glbOverlay.setMode(mode);
+    if (mode === "glb") {
+      void this.glbOverlay.rebuild(this.currentState);
+    } else {
+      this.assemblyRoot.visible = true;
+    }
+    this.requestRender();
+  }
+
   public setFormationsVisible(visible: boolean): void {
     this.formationsVisible = visible;
     this.formationsGroup.visible = visible;
@@ -347,6 +368,7 @@ export class CompletionScene {
     this.currentState = state;
     this.clearGroup(this.formationsGroup);
     this.clearGroup(this.casingsGroup);
+    this.clearGroup(this.tubingRoot);
     this.clearGroup(this.assemblyRoot);
     this.clearGroup(this.flowRoot);
     this.flowParticles = [];
@@ -368,6 +390,12 @@ export class CompletionScene {
 
     this.formationsGroup.visible = this.formationsVisible;
     this.casingsGroup.visible = this.casingsVisible;
+
+    if (this.glbOverlay.getMode() === "glb") {
+      void this.glbOverlay.rebuild(state);
+    } else {
+      this.assemblyRoot.visible = true;
+    }
 
     if (isFirstBuild) {
       this.frameToPreset("full_string", false);
@@ -415,6 +443,7 @@ export class CompletionScene {
       this.flowRoot.visible = false;
     }
 
+    this.glbOverlay.updateOperationalState(state);
     this.requestRender();
   }
 
@@ -527,22 +556,41 @@ export class CompletionScene {
       this.formationsGroup.add(mesh);
     }
 
-    // Lateral perforation tunnels piercing into the reservoir zone
+    // Lateral perforation tunnels piercing strictly BELOW the packer into the pay zone
     const isPerforated =
       state.perforated || state.phase === "perforated" || state.phase === "producing";
     this.perfGroup = new THREE.Group();
-    const perfGeo = new THREE.ConeGeometry(0.022, 0.28, 6);
-    const yStart = this.depthToY(td * 0.88, td);
-    const yEnd = this.depthToY(td * 0.97, td);
-    for (let i = 0; i < 12; i++) {
-      const angle = thetaStart + 0.2 + (i / 11) * (thetaLength - 0.4);
-      const py = yStart + ((i % 4) / 3) * (yEnd - yStart);
-      const r = 0.24;
-      const cone = new THREE.Mesh(perfGeo, this.mats.perfTunnel);
-      cone.position.set(Math.cos(angle) * r, py, Math.sin(angle) * r);
-      cone.rotation.z = -Math.PI / 2;
-      cone.rotation.y = -angle;
-      this.perfGroup.add(cone);
+    const perfGeo = new THREE.ConeGeometry(0.02, 0.26, 6);
+
+    const perfGun = state.string_items.find((i) => i.model_key === "perforating_gun");
+    const packers = state.string_items.filter((i) => i.slot === "packer");
+    const deepestPackerDepth = packers.length
+      ? Math.max(...packers.map((p) => p.depth_m))
+      : td * 0.82;
+    // Enforce a hard safety floor strictly below the packer bottom edge
+    const maxSafeTopY = this.depthToY(deepestPackerDepth, td) - 0.42;
+
+    let yStart = Math.min(this.depthToY(td * 0.91, td), maxSafeTopY);
+    let yEnd = this.depthToY(td * 0.985, td);
+
+    if (perfGun) {
+      const gunY = this.depthToY(perfGun.depth_m, td);
+      yStart = Math.min(gunY + 0.22, maxSafeTopY);
+      yEnd = Math.max(Y_TD + 0.08, gunY - 0.24);
+    }
+
+    // Only render perforations when there is a valid interval below the packer
+    if (yStart > yEnd + 0.04) {
+      for (let i = 0; i < 12; i++) {
+        const angle = thetaStart + 0.2 + (i / 11) * (thetaLength - 0.4);
+        const py = yStart + ((i % 4) / 3) * (yEnd - yStart);
+        const r = 0.28;
+        const cone = new THREE.Mesh(perfGeo, this.mats.perfTunnel);
+        cone.position.set(Math.cos(angle) * r, py, Math.sin(angle) * r);
+        cone.rotation.z = -Math.PI / 2;
+        cone.rotation.y = -angle;
+        this.perfGroup.add(cone);
+      }
     }
     this.perfGroup.visible = isPerforated;
     this.formationsGroup.add(this.perfGroup);
@@ -648,7 +696,7 @@ export class CompletionScene {
       this.mats.steelLight
     );
     tubingMesh.position.y = (yTubeTop + yTubeBot) / 2;
-    this.assemblyRoot.add(tubingMesh);
+    this.tubingRoot.add(tubingMesh);
 
     this.flowRangeTop = yTubeTop;
     this.flowRangeBottom = yTubeBot;
@@ -663,7 +711,7 @@ export class CompletionScene {
         this.mats.goldAccent
       );
       ctrlLine.position.set(-(tubeR + 0.022), (Y_SURFACE + 0.06 + yScssv) / 2, 0);
-      this.assemblyRoot.add(ctrlLine);
+      this.tubingRoot.add(ctrlLine);
     }
 
     const ctx = {
@@ -767,9 +815,11 @@ export class CompletionScene {
 
     this.clearGroup(this.formationsGroup);
     this.clearGroup(this.casingsGroup);
+    this.clearGroup(this.tubingRoot);
     this.clearGroup(this.assemblyRoot);
+    this.glbOverlay.dispose();
     this.clearGroup(this.flowRoot);
-    this.scene.remove(this.formationsGroup, this.casingsGroup, this.assemblyRoot, this.flowRoot);
+    this.scene.remove(this.formationsGroup, this.casingsGroup, this.tubingRoot, this.assemblyRoot, this.glbOverlay.group, this.flowRoot);
 
     for (const mat of this.sharedMaterialSet) {
       mat.dispose();

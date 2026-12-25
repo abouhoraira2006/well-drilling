@@ -6,6 +6,7 @@ import type { CompletionState } from "../../../types/completion";
 import { CompletionScene, type CompletionCameraPreset } from "../../../three/completion/CompletionScene";
 import { findPaletteEntry } from "../catalogMap";
 import WellDepthNavigator, { type DepthMarker } from "../../../components/WellDepthNavigator.vue";
+import { useRender3DMode } from "../../../stores/renderModeStore";
 
 const props = defineProps<{
   state: CompletionState | null;
@@ -13,6 +14,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const { render3DMode, setRender3DMode } = useRender3DMode();
 
 const containerRef = ref<HTMLElement | null>(null);
 const formationsVisible = ref(true);
@@ -99,6 +101,7 @@ function mountScene() {
   if (!containerRef.value || scene.value) return;
   const instance = markRaw(new CompletionScene(containerRef.value));
   instance.setTheme(props.theme);
+  instance.setRenderMode(render3DMode.value);
   instance.setFormationsVisible(formationsVisible.value);
   instance.setCasingsVisible(casingsVisible.value);
   instance.setOnDepthChange((d) => {
@@ -152,6 +155,10 @@ watch(
   }
 );
 
+watch(render3DMode, (mode) => {
+  scene.value?.setRenderMode(mode);
+});
+
 watch(geometrySignature, () => {
   scheduleRebuild();
 });
@@ -171,6 +178,22 @@ watch(operationalSignature, () => {
         <span class="toolbar-sub">{{ t("completion.view3d.liveLabel") }}</span>
       </div>
       <div class="toolbar-actions">
+        <button
+          type="button"
+          class="vp-btn"
+          :class="{ active: render3DMode === 'glb' }"
+          @click="setRender3DMode('glb')"
+        >
+          <span>{{ t("equipmentLib.sourceGlb") }}</span>
+        </button>
+        <button
+          type="button"
+          class="vp-btn"
+          :class="{ active: render3DMode === 'procedural' }"
+          @click="setRender3DMode('procedural')"
+        >
+          <span>{{ t("equipmentLib.sourceProcedural") }}</span>
+        </button>
         <button type="button" class="vp-btn" @click="setPreset('full_string')">
           <Layers3 :size="12" />
           <span>{{ t("completion.view3d.presets.fullString") }}</span>

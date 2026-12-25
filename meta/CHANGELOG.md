@@ -16,6 +16,26 @@ TEMPLATE FOR FUTURE RELEASES:
 - ...
 -->
 
+## [Unreleased]
+
+## [0.5.0] - 2026-12-25
+
+### Added
+- **Full Realistic 3D Oilfield Equipment Library (`public/models/`, `src/services/equipmentModelLoader.ts`, `src/services/equipmentModelController.ts`):**
+  - Integrated 30 realistic `.glb` equipment models across all 20 equipment families and 30 sub-variants (BOP Stack, X-mas Tree, PDC & Tricone Drill Bits, Permanent/Retrievable/Swellable Packers, EUE Production Tubing sizes, SPM, SSD, SCSSV/DHSV, Landing Nipple X/XN, Mule Shoe, Storm Choke/BPV, Tubing-Head Spool, Production Choke, Slotted Liner, Wire-Wrapped Screen, Perforating Gun, Choke Manifold, Triplex Mud Pump, Shale Shaker, Active Mud Pits, Top Drive TDS-11SA).
+  - Added cached GLB loading with `Snap_Bottom` / `Snap_Top` anchor alignment, strict local path validation, NaN/bounds sanity guards, request-token race protection, and lazy material cloning for stress tinting and cutaway inspection.
+- **Interactive Cutaway, Reference Casing & Physics Spec Display (`src/modules/equipment-library/`):**
+  - Added **Cutaway / Strip Housing** (`viewerCutawayHelper.ts`) and automatic downhole **Reference Casing** toggles working in both **Blender GLB** and **Code 3D** modes.
+  - Added physical ratings card (`EquipmentPhysicsSpecsCard.vue`) displaying pressure, yield strength, mass, OD/ID/bore, and operating limits alongside the 3D viewport.
+- **Unified GLB / Code 3D Pipeline Across Simulation Scenes (`src/stores/renderModeStore.ts`, `src/three/rigGlbIntegration.ts`, `src/components/WellControl3DViewport.vue`, `src/three/completion/glbCompletionOverlay.ts`):**
+  - Added persistent `GLB | Code 3D` renderer switching across **Equipment Explorer**, **Drilling 3D**, **Bit Cam** (with `PDC | TRI` bit swap), **Well Control 3D**, and **Well Completion 3D**.
+  - Added soft animated hydraulic mud-jet mist plumes (`src/three/bitJetPlumes.ts`), seamless bit-sub collar connection, and angular shaded cuttings in `SubsurfaceWellbore.ts`.
+
+### Fixed
+- **Equipment Explorer Mode Honesty:** Removed hardcoded 6-item GLB allowlist so all 30 manifest models display truthful `Blender GLB | Code 3D` toggles without cross-rendering.
+- **Drilling 3D & Bit Cam:** Hidden replaced procedural equipment cleanly when GLB mode is active and balanced `ACESFilmicToneMapping` exposure to eliminate metallic white glare.
+- **Well Completion 3D:** Kept continuous production tubing visible in GLB mode, stacked surface wellhead/tree components cleanly without overlap, eliminated floating procedural choke/BPV cylinders, and clamped perforation tunnels strictly below the Production Packer.
+
 ## [0.4.5] - 2026-12-24
 
 ### Changed

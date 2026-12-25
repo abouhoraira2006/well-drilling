@@ -4,6 +4,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import type { Formation } from "../types/physics";
 import { disposeObject3D } from "./models/shared";
 import { createRigModels, type RigModelRefs } from "./RigModels";
+import { RigGlbOverlay } from "./rigGlbIntegration";
+import type { Render3DMode } from "../stores/renderModeStore";
 import {
   createSubsurfaceWellbore,
   depthToWellboreY,
@@ -49,6 +51,7 @@ export class RigScene {
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
   private rigModels: RigModelRefs;
+  private glbOverlay: RigGlbOverlay;
   private wellbore: SubsurfaceWellboreRefs;
   private container: HTMLElement;
   private resizeObs: ResizeObserver;
@@ -90,7 +93,7 @@ export class RigScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.25;
+    this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
     // Procedural Studio Environment Map for crisp metallic reflections
@@ -112,30 +115,42 @@ export class RigScene {
     this.controls.maxDistance = 62;
     this.controls.minDistance = 4;
 
-    // 3-Point Studio Lighting + Rig Floor & Cellar Point Lights
-    const hemi = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 0.9);
+    // Balanced 3-Point Studio Lighting (prevents silver drill-collar glare)
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72);
     this.scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
     keyLight.position.set(18, 28, 20);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     this.scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.95);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.92);
     rimLight.position.set(-20, 14, -18);
     this.scene.add(rimLight);
 
-    const rigFloorLight = new THREE.PointLight(0xfef3c7, 2.2, 14);
+    const rigFloorLight = new THREE.PointLight(0xfef3c7, 1.4, 14);
     rigFloorLight.position.set(0, 7.2, 1.5);
     this.scene.add(rigFloorLight);
 
-    const cellarLight = new THREE.PointLight(0xf8fafc, 2.4, 9);
+    const cellarLight = new THREE.PointLight(0xe2e8f0, 1.15, 9);
     cellarLight.position.set(0, 2.2, 2.5);
     this.scene.add(cellarLight);
 
     this.rigModels = createRigModels();
     this.scene.add(this.rigModels.root);
+
+    this.glbOverlay = new RigGlbOverlay(() => {
+      const usingGlb = this.glbOverlay.hasActiveGlb();
+      this.rigModels.setProceduralSurfaceVisible({
+        bop: !usingGlb,
+        mudPump: !usingGlb,
+        shaker: !usingGlb,
+        mudPits: !usingGlb,
+      });
+      this.requestRender();
+    });
+    this.scene.add(this.glbOverlay.group);
 
     this.wellbore = createSubsurfaceWellbore(formations);
     this.scene.add(this.wellbore.root);
@@ -210,6 +225,25 @@ export class RigScene {
         this.targetLookAt = new THREE.Vector3(-6.4, 1.4, 0.8);
         break;
     }
+    this.requestRender();
+  }
+
+  public setRenderMode(mode: Render3DMode): void {
+    this.glbOverlay.setMode(mode);
+    this.wellbore.setRenderMode(mode, () => this.requestRender());
+    if (mode === "procedural") {
+      this.rigModels.setProceduralSurfaceVisible({
+        bop: true,
+        mudPump: true,
+        shaker: true,
+        mudPits: true,
+      });
+    }
+    this.requestRender();
+  }
+
+  public setBitType(type: "pdc" | "tricone"): void {
+    this.wellbore.setBitType(type, () => this.requestRender());
     this.requestRender();
   }
 
@@ -360,6 +394,18 @@ export class RigScene {
       isBlowout: st.isBlowout,
     });
 
+    this.glbOverlay.update({
+      dt,
+      rpm: st.isCasingOrCementing ? 0 : st.rpm,
+      spm: st.spm,
+      flowOutLpm: st.flowOutLpm,
+      bopClosed: st.bopClosed,
+      pitGainM3: st.pitGainM3,
+      lostCirculationActive: st.lostCirculationActive,
+      kickActive: st.kickActive,
+      isBlowout: st.isBlowout,
+    });
+
     this.wellbore.update({
       dt,
       bitDepthM: st.bitDepthM,
@@ -419,6 +465,8 @@ export class RigScene {
     this.renderer.domElement.removeEventListener("pointerdown", this.handlePointerDown);
     this.renderer.domElement.removeEventListener("pointerup", this.handlePointerUp);
     this.controls.dispose();
+    this.glbOverlay.dispose();
+    this.wellbore.dispose();
     disposeObject3D(this.scene);
     this.envRT.dispose();
     this.pmrem.dispose();
