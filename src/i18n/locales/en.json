@@ -1329,5 +1329,21 @@
     "tooltip": "Drag, click, or scroll to jump to a wellbore depth",
     "currentDepth": "Current focused depth",
     "targetDepth": "Target depth (TD)"
+  },
+  "layout": {
+    "customize": "Customize Workspace Layout",
+    "customizeShort": "Layout",
+    "resetLayout": "Reset to Auto Screen Fit",
+    "timeline": "Top Stage Timeline",
+    "kpiStrip": "KPI Strip",
+    "sidePanel": "Side Panel",
+    "bottomDock": "Bottom Control Dock",
+    "guidedFooter": "Guided Status Footer",
+    "equipmentPalette": "Equipment Palette",
+    "advisorPanel": "Advisor Panel",
+    "resizeSidePanel": "Resize side panel",
+    "resizeBottomDock": "Resize bottom control dock",
+    "dragSplitterHint": "Drag to resize · Drag to edge to collapse · Double-click to reset",
+    "restoreDockHint": "Click to restore bottom control dock"
   }
 }

@@ -4,10 +4,12 @@ import { useI18n } from "vue-i18n";
 import { FileDown, FileText, FolderOpen, Home, Save, Settings } from "lucide-vue-next";
 import PetroleumIcon from "./icons/PetroleumIcon.vue";
 import { useSim3dStore, type WellControlScenario } from "../stores/sim3dStore";
+import { useWorkspaceLayout } from "../core/workspaceLayout";
 import { isTauriRuntime } from "../core/workspaceStorage";
 import CustomSelect from "./CustomSelect.vue";
 
 const { t, tm } = useI18n();
+const { layout } = useWorkspaceLayout();
 const fileInputRef = ref<HTMLInputElement | null>(null);
 
 const {
@@ -184,7 +186,7 @@ const progressPct = computed(() => {
     </div>
 
     <!-- Horizontal 8-Step Timeline -->
-    <div v-if="isDrillingOrWc" class="timeline-row">
+    <div v-if="isDrillingOrWc && !layout.drillingTimelineCollapsed" class="timeline-row">
       <div class="steps-track">
         <div
           v-for="(lbl, idx) in activeSteps"

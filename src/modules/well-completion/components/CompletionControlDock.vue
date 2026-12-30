@@ -19,15 +19,28 @@ import type {
 } from "../../../types/completion";
 import type { CompletionActionError } from "../completionErrors";
 import { classifyCompletionError } from "../completionErrors";
+import type { DockDensity } from "../../../core/workspaceLayout";
 
-const props = defineProps<{
-  state: CompletionState | null;
-  output: CompletionStepOutput | null;
-  validationErrors: string[];
-  actionError: CompletionActionError | null;
-  hasSpm: boolean;
-  hasSandScreen: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    state: CompletionState | null;
+    output: CompletionStepOutput | null;
+    validationErrors: string[];
+    actionError: CompletionActionError | null;
+    hasSpm: boolean;
+    hasSandScreen: boolean;
+    density?: DockDensity;
+    heightPx?: number | null;
+  }>(),
+  {
+    density: "normal",
+    heightPx: null,
+  }
+);
+
+const dockStyle = computed(() =>
+  props.heightPx ? { height: `${props.heightPx}px` } : undefined
+);
 
 const emit = defineEmits<{
   (event: "validate"): void;
@@ -151,7 +164,11 @@ function onGasLiftInput(event: Event) {
 </script>
 
 <template>
-  <section class="control-dock">
+  <section
+    class="control-dock"
+    :class="`density-${props.density}`"
+    :style="dockStyle"
+  >
     <div class="dock-head">
       <span class="dock-title"><Wrench :size="13" />{{ t("completion.control.sequenceTitle") }}</span>
       <span class="phase-pill" :class="phase">
@@ -278,6 +295,38 @@ function onGasLiftInput(event: Event) {
   gap: 8px;
   user-select: none;
   -webkit-user-select: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.control-dock.density-compact {
+  padding: 5px 8px;
+  gap: 5px;
+}
+
+.control-dock.density-compact .op-btn {
+  padding: 3px 7px;
+  font-size: 0.67rem;
+}
+
+.control-dock.density-compact .production-row {
+  padding-top: 4px;
+  gap: 7px;
+}
+
+.control-dock.density-compact .slider-note {
+  display: none;
+}
+
+.control-dock.density-expanded {
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+.control-dock.density-expanded .op-btn {
+  padding: 6px 11px;
+  font-size: 0.75rem;
 }
 
 .dock-head {

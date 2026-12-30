@@ -14,7 +14,23 @@ import PetroleumIcon from "./icons/PetroleumIcon.vue";
 import { computeGuidedHighlightIds } from "../core/playbookEngine";
 import { useSim3dStore } from "../stores/sim3dStore";
 import { useCampaignStore } from "../stores/campaignStore";
+import type { DockDensity } from "../core/workspaceLayout";
 import { fmtMw, fmtWeight } from "../utils/units";
+
+const props = withDefaults(
+  defineProps<{
+    density?: DockDensity;
+    heightPx?: number | null;
+  }>(),
+  {
+    density: "normal",
+    heightPx: null,
+  }
+);
+
+const dockStyle = computed(() =>
+  props.heightPx ? { height: `${props.heightPx}px` } : undefined
+);
 
 const { t } = useI18n();
 const {
@@ -110,7 +126,12 @@ function openLotModal() {
 </script>
 
 <template>
-  <section v-if="st" class="control-strip">
+  <section
+    v-if="st"
+    class="control-strip"
+    :class="`density-${props.density}`"
+    :style="dockStyle"
+  >
     <!-- Playback, Separated Auto-Build (with Timer & Speeds) & Reset to Default -->
     <div class="ctrl-block playback-blk">
       <!-- Dedicated Auto-Build Section (Drilling Module Only) -->
@@ -357,25 +378,111 @@ function openLotModal() {
 <style scoped>
 .control-strip {
   background: var(--bg-secondary);
-  border-top: 2px solid var(--border-strong);
-  padding: 8px 14px;
+  border-top: 1px solid var(--border-strong);
+  padding: 6px 12px;
   display: grid;
-  grid-template-columns: minmax(210px, 240px) minmax(0, 1.9fr) minmax(200px, 0.9fr);
-  gap: 10px;
+  grid-template-columns: minmax(196px, 224px) minmax(0, 2.4fr) minmax(196px, 240px);
+  gap: 8px;
   align-items: stretch;
   flex-shrink: 0;
   min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.control-strip.density-compact {
+  padding: 4px 10px;
+  gap: 6px;
+}
+
+.control-strip.density-compact .ctrl-block {
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+
+.control-strip.density-compact .auto-box {
+  padding: 3px 4px;
+  gap: 3px;
+}
+
+.control-strip.density-compact .auto-build-btn,
+.control-strip.density-compact .auto-timer,
+.control-strip.density-compact .reset-default-btn,
+.control-strip.density-compact .restart-zero-btn {
+  padding: 3px 6px;
+  font-size: 0.65rem;
+}
+
+.control-strip.density-compact .aspd-btn {
+  padding: 2px 3px;
+  font-size: 0.62rem;
+}
+
+.control-strip.density-compact .sl-box {
+  padding: 4px 7px;
+  gap: 4px;
+  border-radius: 5px;
+}
+
+.control-strip.density-compact .sl-top {
+  font-size: 0.63rem;
+}
+
+.control-strip.density-compact .sl-val {
+  font-size: 0.61rem;
+  padding: 0 4px;
+}
+
+.control-strip.density-compact .sl-step {
+  width: 17px;
+  height: 17px;
+  font-size: 0.72rem;
+}
+
+.control-strip.density-compact .ops-blk {
+  gap: 3px;
+}
+
+.control-strip.density-compact .op-btn {
+  padding: 3px 6px;
+  font-size: 0.66rem;
+}
+
+.control-strip.density-expanded {
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+.control-strip.density-expanded .sl-box {
+  padding: 9px 11px;
+  gap: 9px;
+}
+
+.control-strip.density-expanded .sl-top {
+  font-size: 0.74rem;
+}
+
+.control-strip.density-expanded .op-btn {
+  padding: 7px 10px;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1480px) {
+  .control-strip {
+    grid-template-columns: minmax(195px, 224px) minmax(0, 1.85fr) minmax(185px, 224px);
+  }
 }
 
 @media (max-width: 1366px) {
   .control-strip {
-    padding: 6px 10px;
-    gap: 8px;
-    grid-template-columns: minmax(205px, 240px) minmax(0, 1.45fr) minmax(0, 1fr);
+    padding: 5px 10px;
+    gap: 7px;
+    grid-template-columns: minmax(196px, 220px) minmax(0, 1.45fr) minmax(180px, 1fr);
   }
 
   .ctrl-block {
-    padding: 5px 8px;
+    padding: 5px 7px;
   }
 
   .sl-top {
@@ -386,7 +493,7 @@ function openLotModal() {
 @media (max-width: 1150px) {
   .control-strip {
     grid-template-columns: 1fr 1fr;
-    max-height: 30vh;
+    max-height: 36vh;
     overflow-y: auto;
   }
 
@@ -594,21 +701,21 @@ function openLotModal() {
 
 .sliders-blk {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(5, minmax(118px, 1fr));
+  gap: 6px;
   align-items: stretch;
 }
 
-@media (max-width: 1560px) {
+@media (max-width: 1460px) {
   .sliders-blk {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 5px;
   }
 }
 
 @media (max-width: 1150px) {
   .sliders-blk {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   }
 }
 
@@ -639,6 +746,7 @@ function openLotModal() {
   gap: 4px;
   min-width: 0;
   overflow: hidden;
+  flex: 1 1 auto;
 }
 
 .sl-lbl span {

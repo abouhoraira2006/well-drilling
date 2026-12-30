@@ -1329,5 +1329,21 @@
     "tooltip": "Glissez, cliquez ou faites défiler pour atteindre une profondeur",
     "currentDepth": "Profondeur ciblée actuelle",
     "targetDepth": "Profondeur finale (TD)"
+  },
+  "layout": {
+    "customize": "Personnaliser l'espace de travail",
+    "customizeShort": "Disposition",
+    "resetLayout": "Réinitialiser (auto écran)",
+    "timeline": "Barre des étapes",
+    "kpiStrip": "Bandeau KPI",
+    "sidePanel": "Panneau latéral",
+    "bottomDock": "Dock de contrôle inférieur",
+    "guidedFooter": "Barre de guidage",
+    "equipmentPalette": "Catalogue d'équipements",
+    "advisorPanel": "Panneau conseiller",
+    "resizeSidePanel": "Redimensionner le panneau latéral",
+    "resizeBottomDock": "Redimensionner le dock inférieur",
+    "dragSplitterHint": "Glisser pour ajuster · Vers le bord pour masquer · Double-clic pour réinitialiser",
+    "restoreDockHint": "Cliquer pour afficher le dock inférieur"
   }
 }

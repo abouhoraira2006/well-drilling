@@ -18,10 +18,29 @@ import CompletionWellbore2D from "./components/CompletionWellbore2D.vue";
 import CompletionWellbore3D from "./components/CompletionWellbore3D.vue";
 import CompletionControlDock from "./components/CompletionControlDock.vue";
 import CompletionAdvisorPanel from "./components/CompletionAdvisorPanel.vue";
+import DockSplitter from "../../components/layout/DockSplitter.vue";
+import ToolWindowEdge from "../../components/layout/ToolWindowEdge.vue";
+import WorkspaceLayoutMenu, {
+  type LayoutToggleItem,
+} from "../../components/layout/WorkspaceLayoutMenu.vue";
+import {
+  DOCK_COLLAPSE_SNAP_PX,
+  useWorkspaceLayout,
+} from "../../core/workspaceLayout";
 
 const { t } = useI18n();
 const completion = useCompletionStore();
 const { s3d, markWorkspaceDirty } = useSim3dStore();
+const {
+  layout,
+  effectiveCompletionBottomHeight,
+  completionDockDensity,
+  setCompletionBottomHeight,
+  setCompletionBottomCollapsed,
+  toggleCompletionBottom,
+  toggleCompletionKpi,
+  resetAllWorkspaceLayouts,
+} = useWorkspaceLayout();
 
 const PALETTE_WIDTH_KEY = "wc_palette_width_px";
 const ADVISOR_WIDTH_KEY = "wc_advisor_width_px";
@@ -280,6 +299,42 @@ async function onResetCompletion() {
   markWorkspaceDirty();
 }
 
+let completionDockStartH = 150;
+function onCompletionDockDragStart() {
+  completionDockStartH = effectiveCompletionBottomHeight.value;
+}
+function onCompletionDockDragDelta(dy: number) {
+  const next = completionDockStartH - dy;
+  if (next < DOCK_COLLAPSE_SNAP_PX) {
+    setCompletionBottomCollapsed(true);
+    return;
+  }
+  if (layout.completionBottomCollapsed) setCompletionBottomCollapsed(false);
+  setCompletionBottomHeight(next);
+}
+function onCompletionDockKeyNudge(dy: number) {
+  setCompletionBottomHeight(effectiveCompletionBottomHeight.value - dy);
+}
+const completionLayoutItems = computed<LayoutToggleItem[]>(() => [
+  { id: "kpi", label: t("layout.kpiStrip"), visible: !layout.completionKpiCollapsed },
+  { id: "palette", label: t("layout.equipmentPalette"), visible: !paletteCollapsed.value },
+  { id: "advisor", label: t("layout.advisorPanel"), visible: !advisorCollapsed.value },
+  { id: "dock", label: t("layout.bottomDock"), visible: !layout.completionBottomCollapsed },
+]);
+function onToggleCompletionLayoutItem(id: string) {
+  if (id === "kpi") toggleCompletionKpi();
+  else if (id === "palette") paletteCollapsed.value = !paletteCollapsed.value;
+  else if (id === "advisor") advisorCollapsed.value = !advisorCollapsed.value;
+  else if (id === "dock") toggleCompletionBottom();
+}
+function onResetCompletionLayout() {
+  resetAllWorkspaceLayouts();
+  paletteCollapsed.value = false;
+  advisorCollapsed.value = false;
+  resetPaletteWidth();
+  resetAdvisorWidth();
+}
+
 async function switchScenario(id: CompletionScenarioId) {
   if (id === completion.scenario.value) return;
   await completion.initScenario(id);
@@ -333,6 +388,11 @@ onUnmounted(() => {
       </div>
 
       <div class="wc-top-right">
+        <WorkspaceLayoutMenu
+          :items="completionLayoutItems"
+          @toggle="onToggleCompletionLayoutItem"
+          @reset="onResetCompletionLayout"
+        />
         <div class="view-toggle" role="group" :aria-label="t('completion.viewLabel')">
           <button
             type="button"
@@ -379,7 +439,7 @@ onUnmounted(() => {
     </header>
 
     <!-- Live KPI Strip -->
-    <section class="wc-kpi-strip" aria-label="Completion telemetry">
+    <section v-if="!layout.completionKpiCollapsed" class="wc-kpi-strip" aria-label="Completion telemetry">
       <div class="kpi-cell">
         <span class="kpi-lbl">{{ t("completion.kpi.qo") }}</span>
         <span class="kpi-val mono">{{ (out?.oil_rate_m3_d ?? 0).toFixed(1) }} <small>m³/d</small></span>
@@ -491,17 +551,37 @@ onUnmounted(() => {
           :theme="s3d.theme"
         />
 
+        <DockSplitter
+          v-if="!layout.completionBottomCollapsed"
+          orientation="horizontal"
+          :label="t('layout.resizeBottomDock')"
+          :title="t('layout.dragSplitterHint')"
+          @drag-start="onCompletionDockDragStart"
+          @drag-delta="onCompletionDockDragDelta"
+          @reset="setCompletionBottomHeight(null)"
+          @key-nudge="onCompletionDockKeyNudge"
+        />
         <CompletionControlDock
+          v-if="!layout.completionBottomCollapsed"
           :state="state"
           :output="out"
           :validation-errors="completion.validationErrors.value"
           :action-error="completion.actionError.value"
           :has-spm="completion.hasSpm.value"
           :has-sand-screen="completion.hasSandScreen.value"
+          :density="completionDockDensity"
+          :height-px="effectiveCompletionBottomHeight"
           @validate="onValidate"
           @trigger="(e) => onTrigger(e as CompletionEvent)"
           @set-choke="onSetChoke"
           @set-gas-lift="onSetGasLift"
+        />
+        <ToolWindowEdge
+          v-else
+          :label="t('layout.bottomDock')"
+          :restore-hint="t('layout.restoreDockHint')"
+          :summary="t(`completion.phase.${phase}`)"
+          @restore="setCompletionBottomCollapsed(false)"
         />
       </div>
 

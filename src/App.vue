@@ -8,9 +8,18 @@ import { useSimulatorStore } from "./stores/simulatorStore";
 import { SUITE_MODULES, type SuiteModuleId } from "./modules/registry";
 import { physicsBridge } from "./core/physicsBridge";
 import { isTauriRuntime } from "./core/workspaceStorage";
+import {
+  DOCK_COLLAPSE_SNAP_PX,
+  useWorkspaceLayout,
+} from "./core/workspaceLayout";
 import HomeHub from "./views/HomeHub.vue";
 import TopStepTracker from "./components/TopStepTracker.vue";
 import AppUpdater from "./components/AppUpdater.vue";
+import DockSplitter from "./components/layout/DockSplitter.vue";
+import ToolWindowEdge from "./components/layout/ToolWindowEdge.vue";
+import WorkspaceLayoutMenu, {
+  type LayoutToggleItem,
+} from "./components/layout/WorkspaceLayoutMenu.vue";
 import pkg from "../package.json";
 
 // Phase 0: Lazy-load heavy views, 3D scenes & modals so HomeHub boots instantaneously
@@ -89,6 +98,19 @@ const {
   setSidePanelWidth,
 } = useSim3dStore();
 
+const {
+  layout,
+  effectiveDrillingBottomHeight,
+  drillingDockDensity,
+  setDrillingBottomHeight,
+  setDrillingBottomCollapsed,
+  toggleDrillingBottom,
+  toggleDrillingKpi,
+  toggleDrillingTimeline,
+  toggleDrillingFooter,
+  resetAllWorkspaceLayouts,
+} = useWorkspaceLayout();
+
 function switchViewportMode(mode: ViewportMode) {
   setViewportMode(mode);
   if (s3d.activeSubTab !== "rig_3d") {
@@ -96,25 +118,79 @@ function switchViewportMode(mode: ViewportMode) {
   }
 }
 
-function startPanelResize(e: PointerEvent) {
-  e.preventDefault();
-  const startX = e.clientX;
+let sideDragStartW = 300;
+function onSideDragStart() {
   const aside = document.querySelector(".left-panel") as HTMLElement | null;
-  const startW = s3d.sidePanelWidthPx ?? aside?.getBoundingClientRect().width ?? 300;
-  const isRtl = document.documentElement.dir === "rtl";
-
-  const onMove = (ev: PointerEvent) => {
-    const dx = ev.clientX - startX;
-    const delta = isRtl ? dx : -dx;
-    setSidePanelWidth(startW + delta);
-  };
-  const onUp = () => {
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-  };
-  window.addEventListener("pointermove", onMove);
-  window.addEventListener("pointerup", onUp);
+  sideDragStartW = s3d.sidePanelWidthPx ?? aside?.getBoundingClientRect().width ?? 300;
 }
+
+function onSideDragDelta(dx: number) {
+  const isRtl = document.documentElement.dir === "rtl";
+  const delta = isRtl ? dx : -dx;
+  const next = sideDragStartW + delta;
+  if (next < 185) {
+    s3d.sidePanelOpen = false;
+    return;
+  }
+  s3d.sidePanelOpen = true;
+  setSidePanelWidth(next);
+}
+
+function onSideKeyNudge(dx: number) {
+  const isRtl = document.documentElement.dir === "rtl";
+  const delta = isRtl ? dx : -dx;
+  const cur = s3d.sidePanelWidthPx ?? 300;
+  setSidePanelWidth(cur + delta);
+}
+
+let bottomDragStartH = 120;
+function onBottomDragStart() {
+  bottomDragStartH = effectiveDrillingBottomHeight.value;
+}
+
+function onBottomDragDelta(dy: number) {
+  const next = bottomDragStartH - dy;
+  if (next < DOCK_COLLAPSE_SNAP_PX) {
+    setDrillingBottomCollapsed(true);
+    return;
+  }
+  if (layout.drillingBottomCollapsed) {
+    setDrillingBottomCollapsed(false);
+  }
+  setDrillingBottomHeight(next);
+}
+
+function onBottomKeyNudge(dy: number) {
+  setDrillingBottomHeight(effectiveDrillingBottomHeight.value - dy);
+}
+
+function onResetDrillingLayout() {
+  resetAllWorkspaceLayouts();
+  setSidePanelWidth(null);
+  s3d.sidePanelOpen = true;
+}
+
+const drillingLayoutItems = computed<LayoutToggleItem[]>(() => [
+  { id: "timeline", label: t("layout.timeline"), visible: !layout.drillingTimelineCollapsed },
+  { id: "kpi", label: t("layout.kpiStrip"), visible: !layout.drillingKpiCollapsed },
+  { id: "side", label: t("layout.sidePanel"), visible: s3d.sidePanelOpen },
+  { id: "dock", label: t("layout.bottomDock"), visible: !layout.drillingBottomCollapsed },
+  { id: "footer", label: t("layout.guidedFooter"), visible: !layout.drillingFooterCollapsed },
+]);
+
+function onToggleDrillingLayoutItem(id: string) {
+  if (id === "timeline") toggleDrillingTimeline();
+  else if (id === "kpi") toggleDrillingKpi();
+  else if (id === "side") toggleSidePanel();
+  else if (id === "dock") toggleDrillingBottom();
+  else if (id === "footer") toggleDrillingFooter();
+}
+
+const collapsedDockSummary = computed(() => {
+  const st = s3d.lastOutput?.state ?? s3d.campaignState;
+  if (!st) return "";
+  return `${st.tvd_m.toFixed(0)} m · MW ${st.mud_weight_sg.toFixed(2)} · WOB ${st.wob_tons.toFixed(1)} · RPM ${st.rpm.toFixed(0)}`;
+});
 const { state: simState, initStore } = useSimulatorStore();
 
 let bootWarmupPromise: Promise<void> | null = null;
@@ -308,7 +384,7 @@ onBeforeUnmount(() => {
     />
 
     <template v-else>
-      <KpiStrip v-if="!s3d.simFullscreen" />
+      <KpiStrip v-if="!s3d.simFullscreen && !layout.drillingKpiCollapsed" />
 
       <div class="main-workspace">
         <!-- Center-Right: Sub-Tabs & Active Viewport -->
@@ -324,6 +400,11 @@ onBeforeUnmount(() => {
               <span>{{ tab.label }}</span>
             </button>
             <div class="subtab-right-controls">
+              <WorkspaceLayoutMenu
+                :items="drillingLayoutItems"
+                @toggle="onToggleDrillingLayoutItem"
+                @reset="onResetDrillingLayout"
+              />
               <div
                 class="view-mode-toggle"
                 role="group"
@@ -374,20 +455,49 @@ onBeforeUnmount(() => {
           </div>
         </main>
 
-        <!-- Draggable Workspace Splitter -->
-        <div
+        <!-- Draggable Workspace Splitter (IDE-style, drag past edge to collapse) -->
+        <DockSplitter
           v-if="!s3d.simFullscreen && s3d.sidePanelOpen"
-          class="panel-resizer"
-          @pointerdown="startPanelResize"
-          @dblclick="setSidePanelWidth(null)"
+          class="hide-compact-splitter"
+          orientation="vertical"
+          :label="t('layout.resizeSidePanel')"
+          :title="t('layout.dragSplitterHint')"
+          @drag-start="onSideDragStart"
+          @drag-delta="onSideDragDelta"
+          @reset="setSidePanelWidth(null)"
+          @key-nudge="onSideKeyNudge"
         />
 
         <!-- Left Column: Live Pressure Chart, Limits & Scorecard -->
         <LeftAnalyticsPanel v-if="!s3d.simFullscreen && s3d.sidePanelOpen" />
       </div>
 
-      <DrillersControlBar v-if="!s3d.simFullscreen" />
-      <GuidedFooter v-if="!s3d.simFullscreen" />
+      <!-- Bottom Control Dock: Resizable & Drag-to-Collapse -->
+      <template v-if="!s3d.simFullscreen">
+        <DockSplitter
+          v-if="!layout.drillingBottomCollapsed"
+          orientation="horizontal"
+          :label="t('layout.resizeBottomDock')"
+          :title="t('layout.dragSplitterHint')"
+          @drag-start="onBottomDragStart"
+          @drag-delta="onBottomDragDelta"
+          @reset="setDrillingBottomHeight(null)"
+          @key-nudge="onBottomKeyNudge"
+        />
+        <DrillersControlBar
+          v-if="!layout.drillingBottomCollapsed"
+          :density="drillingDockDensity"
+          :height-px="effectiveDrillingBottomHeight"
+        />
+        <ToolWindowEdge
+          v-else
+          :label="t('layout.bottomDock')"
+          :restore-hint="t('layout.restoreDockHint')"
+          :summary="collapsedDockSummary"
+          @restore="setDrillingBottomCollapsed(false)"
+        />
+        <GuidedFooter v-if="!layout.drillingFooterCollapsed" />
+      </template>
     </template>
 
     <!-- Native 24px Desktop Status Bar (HomeHub & Settings) -->
@@ -538,21 +648,8 @@ onBeforeUnmount(() => {
   padding: 6px 10px;
 }
 
-.panel-resizer {
-  width: 6px;
-  cursor: col-resize;
-  border-radius: 4px;
-  background: transparent;
-  transition: background 0.15s ease;
-  flex-shrink: 0;
-}
-
-.panel-resizer:hover {
-  background: rgba(245, 158, 11, 0.45);
-}
-
 @media (max-width: 1150px) {
-  .panel-resizer {
+  .hide-compact-splitter {
     display: none;
   }
 }
